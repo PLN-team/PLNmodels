@@ -211,10 +211,10 @@ mixture_models$criteria %>% knitr::kable()
 
 | param | nb_param |    loglik |       BIC |       ICL |
 |------:|---------:|----------:|----------:|----------:|
-|     1 |       18 | -1158.758 | -1193.785 | -2179.896 |
-|     2 |       37 | -1104.907 | -1176.906 | -2030.186 |
-|     3 |       56 | -1071.246 | -1180.217 | -1950.727 |
-|     4 |       75 | -1039.964 | -1185.908 | -1842.654 |
+|     1 |       18 | -1158.438 | -1193.465 | -2154.685 |
+|     2 |       37 | -1104.174 | -1176.173 | -1981.953 |
+|     3 |       56 | -1070.288 | -1179.259 | -1887.301 |
+|     4 |       75 | -1038.421 | -1184.364 | -1745.052 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -226,10 +226,10 @@ mixture_models$convergence  %>% knitr::kable()
 
 |       | param | nb_param | objective | convergence  | outer_iterations |
 |:------|------:|:---------|:----------|:-------------|:-----------------|
-| out   |     1 | 18       | 1158.758  | 0.0004542649 | 3                |
-| elt   |     2 | 37       | 1104.907  | 0.00061787   | 5                |
-| elt.1 |     3 | 56       | 1071.246  | 0.0006504216 | 5                |
-| elt.2 |     4 | 75       | 1039.964  | 0.0006970669 | 7                |
+| out   |     1 | 18       | 1158.438  | 1.006113e-09 | 2                |
+| elt   |     2 | 37       | 1104.174  | 4.523511e-08 | 2                |
+| elt.1 |     3 | 56       | 1070.288  | 3.367715e-08 | 2                |
+| elt.2 |     4 | 75       | 1038.421  | 5.389312e-08 | 2                |
 
 A visual representation of the optimization can be obtained be
 representing the objective function
@@ -357,19 +357,19 @@ sigma(myMix_BIC) %>% purrr::map(as.matrix) %>% purrr::map(diag)
 
     ## [[1]]
     ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 
+    ## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 
     ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 0.8397512 
+    ## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 
     ##       Sta 
-    ## 0.8397512 
+    ## 0.7180187 
     ## 
     ## [[2]]
-    ##      Che      Hyc      Hym      Hys      Psy      Aga      Glo      Ath 
-    ## 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 
-    ##      Cea      Ced      Set      All      Han      Hfo      Hsp      Hve 
-    ## 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 1.014301 
-    ##      Sta 
-    ## 1.014301
+    ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
+    ## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 
+    ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
+    ## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 
+    ##       Sta 
+    ## 0.9622784
 
 - the regression coefficient matrix and other model of parameters
   (results not shown here, redundant with other fields)
@@ -391,12 +391,12 @@ myMix_BIC$group_means %>% head() %>% knitr::kable(digits = 2)
 
 |     | Intercept | Intercept.1 |
 |:----|----------:|------------:|
-| Che |     -7.23 |      -13.41 |
-| Hyc |     -8.44 |       -7.71 |
+| Che |     -7.16 |      -13.83 |
+| Hyc |     -8.32 |       -7.71 |
 | Hym |     -2.68 |       -4.87 |
-| Hys |     -6.64 |       -8.38 |
+| Hys |     -6.59 |       -8.40 |
 | Psy |     -0.51 |       -0.93 |
-| Aga |     -3.76 |       -6.96 |
+| Aga |     -3.72 |       -6.97 |
 
 In turn, each component of a `PLNmixturefit` is a `PLNfit` object (see
 the corresponding
@@ -410,7 +410,7 @@ myMix_BIC$components[[1]]
     ## A multivariate Poisson Lognormal fit with spherical covariance model.
     ## ==================================================================
     ##  nb_param   loglik      BIC      AIC       ICL
-    ##        18 -828.888 -863.914 -846.888 -1680.346
+    ##        18 -828.196 -863.223 -846.196 -1636.047
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par

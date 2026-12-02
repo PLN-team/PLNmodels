@@ -37,9 +37,9 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 model <- PLN(Abundance ~ 1, data = trichoptera)
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 AIC(model)
-#> [1] -1299.629
+#> [1] -1299.544
 ```

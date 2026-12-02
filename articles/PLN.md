@@ -122,7 +122,7 @@ myPLN <- PLN(Abundance ~ 1, trichoptera)
 
     ## 
     ##  Initialization...
-    ##  Adjusting a full covariance PLN model with nlopt optimizer
+    ##  Adjusting a full covariance PLN model with builtin optimizer
     ##  Post-treatments...
     ##  DONE!
 
@@ -147,7 +147,7 @@ myPLN
     ## A multivariate Poisson Lognormal fit with full covariance model.
     ## ==================================================================
     ##  nb_param    loglik       BIC       AIC       ICL
-    ##       170 -1129.629 -1460.434 -1299.629 -2270.268
+    ##       170 -1129.544 -1460.349 -1299.544 -2308.536
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par
@@ -170,7 +170,7 @@ a traditional list, *e.g.*,
 c(myPLN$loglik, myPLN$BIC, myPLN$ICL)
 ```
 
-    ## [1] -1129.629 -1460.434 -2270.268
+    ## [1] -1129.544 -1460.349 -2308.536
 
 ``` r
 
@@ -178,7 +178,7 @@ myPLN$criteria
 ```
 
     ##   nb_param    loglik       BIC       AIC       ICL
-    ## 1      170 -1129.629 -1460.434 -1299.629 -2270.268
+    ## 1      170 -1129.544 -1460.349 -1299.544 -2308.536
 
 #### GLM-like interface
 
@@ -269,8 +269,8 @@ rbind(
 
 | nb_param |    loglik |       BIC |       AIC |       ICL |
 |---------:|----------:|----------:|----------:|----------:|
-|      170 | -1129.629 | -1460.434 | -1299.629 | -2270.268 |
-|      170 | -1051.726 | -1382.531 | -1221.726 | -2217.600 |
+|      170 | -1129.544 | -1460.349 | -1299.544 | -2308.536 |
+|      170 | -1051.671 | -1382.475 | -1221.671 | -2202.025 |
 
 Let us try to correct for the wind effect in our model:
 
@@ -281,7 +281,7 @@ myPLN_wind <- PLN(Abundance ~ 1 + Wind + offset(log(Offset)), data = trichoptera
 
     ## 
     ##  Initialization...
-    ##  Adjusting a full covariance PLN model with nlopt optimizer
+    ##  Adjusting a full covariance PLN model with builtin optimizer
     ##  Post-treatments...
     ##  DONE!
 
@@ -298,8 +298,8 @@ rbind(
 
 | nb_param |    loglik |       BIC |       AIC |       ICL |
 |---------:|----------:|----------:|----------:|----------:|
-|      170 | -1051.726 | -1382.531 | -1221.726 | -2217.600 |
-|      187 | -1027.912 | -1391.797 | -1214.912 | -2065.125 |
+|      170 | -1051.671 | -1382.475 | -1221.671 | -2202.025 |
+|      187 | -1027.789 | -1391.674 | -1214.789 | -2047.998 |
 
 ### Covariance models (full, diagonal, spherical)
 
@@ -344,7 +344,7 @@ myPLN_default <-
 
     ## 
     ##  Initialization...
-    ##  Adjusting a full covariance PLN model with nlopt optimizer
+    ##  Adjusting a full covariance PLN model with builtin optimizer
     ##  Post-treatments...
     ##  DONE!
 
@@ -356,7 +356,7 @@ myPLN_full <-
 
     ## 
     ##  Initialization...
-    ##  Adjusting a full covariance PLN model with nlopt optimizer
+    ##  Adjusting a full covariance PLN model with builtin optimizer
     ##  Post-treatments...
     ##  DONE!
 
@@ -378,9 +378,9 @@ rbind(
 
 |           | nb_param |    loglik |       BIC |       AIC |       ICL |
 |:----------|---------:|----------:|----------:|----------:|----------:|
-| full      |      170 | -1051.726 | -1382.531 | -1221.726 | -2217.600 |
-| diagonal  |       34 | -1109.649 | -1175.810 | -1143.649 | -2070.039 |
-| spherical |       18 | -1158.440 | -1193.467 | -1176.440 | -2153.219 |
+| full      |      170 | -1051.671 | -1382.475 | -1221.671 | -2202.025 |
+| diagonal  |       34 | -1109.399 | -1175.559 | -1143.399 | -1958.225 |
+| spherical |       18 | -1158.438 | -1193.465 | -1176.438 | -2154.687 |
 
 A final model that we can try is the diagonal one with the wind as a
 covariate, which gives a slight improvement.
@@ -401,9 +401,9 @@ rbind(
 
 | nb_param |    loglik |       BIC |       AIC |       ICL |
 |---------:|----------:|----------:|----------:|----------:|
-|      187 | -1027.912 | -1391.797 | -1214.912 | -2065.125 |
-|       34 | -1109.649 | -1175.810 | -1143.649 | -2070.039 |
-|       51 | -1073.089 | -1172.330 | -1124.089 | -1793.277 |
+|      187 | -1027.789 | -1391.674 | -1214.789 | -2047.998 |
+|       34 | -1109.399 | -1175.559 | -1143.399 | -1958.225 |
+|       51 | -1072.804 | -1172.046 | -1123.804 | -1610.688 |
 
 ## References
 

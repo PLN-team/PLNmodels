@@ -37,9 +37,9 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 model <- PLN(Abundance ~ 1, data = trichoptera)
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 logLik(model)
-#> 'log Lik.' -1129.629 (df=170)
+#> 'log Lik.' -1129.544 (df=170)
 ```

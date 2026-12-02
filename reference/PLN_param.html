@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PLNmodels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.2.9650</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.2.9700</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,7 +52,7 @@
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">PLN_param</span><span class="op">(</span></span>
-<span>  backend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"nlopt"</span>, <span class="st">"builtin"</span>, <span class="st">"torch"</span><span class="op">)</span>,</span>
+<span>  backend <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"builtin"</span>, <span class="st">"nlopt"</span>, <span class="st">"torch"</span><span class="op">)</span>,</span>
 <span>  trace <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  covariance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"full"</span>, <span class="st">"diagonal"</span>, <span class="st">"spherical"</span>, <span class="st">"fixed"</span>, <span class="st">"genpop"</span><span class="op">)</span>,</span>
 <span>  Omega <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -69,11 +69,13 @@
 
 
 <dl><dt id="arg-backend">backend<a class="anchor" aria-label="anchor" href="#arg-backend"></a></dt>
-<dd><p>optimization backend, either <code>"nlopt"</code> (default), <code>"builtin"</code> or <code>"torch"</code>.
-<code>"nlopt"</code> (CCSAQ, with <code>config_optim$profiled = TRUE</code>) is consistently faster than <code>"builtin"</code>.
-<code>"builtin"</code> is the built-in envelope-theorem Newton optimizer; it can reach a slightly better
-optimum, an advantage that tends to grow with p — prefer it when the last bit of ELBO matters
-more than speed, typically for large p.
+<dd><p>optimization backend, either <code>"builtin"</code> (default), <code>"nlopt"</code> or <code>"torch"</code>.
+<code>"builtin"</code> is the built-in Newton optimizer: EM loop accelerated by SQUAREM, VE steps by Newton on
+the variational means and log-variances, convergence tests on the bound with its constants (see
+details). Since version 1.3.3 it reaches a better bound than <code>"nlopt"</code> on every benchmark data set,
+in about the same time (and much better on large data sets: +235 on a data set with n = 880 and
+p = 259 with full covariance). <code>"nlopt"</code> (CCSAQ, with <code>config_optim$profiled = TRUE</code>), the default
+until version 1.3.2, optimizes the variational parameters jointly with B and Omega profiled.
 <code>"torch"</code> is <strong>experimental</strong>: it may converge to suboptimal solutions or fail on some datasets.</p></dd>
 
 
@@ -142,10 +144,25 @@ set to FALSE to recover the EM loop.</p></li>
 <li><p>"step_sizes" pair of minimal (default: 1e-6) and maximal (default: 50) allowed step sizes. Only used in RPROP</p></li>
 <li><p>"etas" pair of multiplicative increase and decrease factors. Default is (0.5, 1.2). Only used in RPROP</p></li>
 <li><p>"centered" if TRUE, compute the centered RMSProp where the gradient is normalized by an estimation of its variance weight_decay (L2 penalty). Default to FALSE. Only used in RMSPROP</p></li>
-</ul><p>When "builtin" backend is used, the following entries are relevant</p><ul><li><p>"maxeval" stop when the number of Newton steps in the inner loop exceeds maxeval. Default is 10000</p></li>
-<li><p>"ftol_in" stop the inner loop when the objective changes by less than ftol_in (relative). Default is 1e-8</p></li>
-<li><p>"maxit_em" stop the EM outer loop when the number of EM iterations exceeds maxit_em. Default is 50</p></li>
-<li><p>"ftol_em" stop the EM outer loop when the ELBO changes by less than ftol_em (relative). Default is 1e-8</p></li>
+</ul><p>When "builtin" backend is used, the following entries are relevant (defaults of <code><a href="PLN.html">PLN()</a></code>, <code><a href="PLNLDA.html">PLNLDA()</a></code>, and of the
+PLN fits within <code><a href="PLNmixture.html">PLNmixture()</a></code> and <code><a href="PLNnetwork.html">PLNnetwork()</a></code>)</p><ul><li><p>"maxeval" stop a VE step when its number of Newton steps exceeds maxeval. Default is 10000</p></li>
+<li><p>"ftol_in" stop a VE step of the EM loop when the objective changes by less than ftol_in (relative). Default is 1e-4:
+the VE steps need not be precise within the EM loop. A VE step solved on its own (fixed covariance,
+predictions) stops at the tighter of ftol_in and ftol_em</p></li>
+<li><p>"maxit_em" stop the EM loop when the number of EM iterations exceeds maxit_em. Default is 1000</p></li>
+<li><p>"ftol_em" stop the EM loop when the ELBO changes by less than ftol_em (relative). Default is 1e-7</p></li>
+<li><p>"accelerate" if TRUE, accelerate the EM loop by SQUAREM (Varadhan and Roland, 2008): two EM iterations, then an
+extrapolated point, kept when it does better. The EM loop of the PLN model converges linearly, slowly when the
+latent means of small counts are poorly determined. Default is TRUE</p></li>
+<li><p>"objective_constant" if TRUE, the relative convergence tests are made on the bound with its constant term,
+\(\sum_i w_i \sum_j \log(Y_{ij}!)\), which the objectives of the optimizers omit. On large counts this
+term dominates them, and the relative tests are then much looser than they read. Default is TRUE (this
+entry also applies to the "nlopt" backend, where it is FALSE by default)</p></li>
+<li><p>"cg_max" maximal number of conjugate gradient iterations of the Newton step of the VE step. With 1, the Newton
+step is computed cell-wise, ignoring the coupling of the variational means through Omega and the covariates;
+above 1, it is a truncated Newton step computed by conjugate gradients preconditioned by the cell-wise
+step. Default is 1, and 5 with <code>covariance = "fixed"</code>, where the VE step is the whole optimization</p></li>
+<li><p>"cg_tol" relative tolerance of the conjugate gradients. Default is 0.1</p></li>
 </ul><p>The list of parameters <code>config_post</code> controls the post-treatment processing (for most <code>PLN*()</code> functions), with the following entries (defaults may vary depending on the specific function, check <code>config_post_default_*</code> for defaults values):</p><ul><li><p>jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.</p></li>
 <li><p>bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).</p></li>
 <li><p>variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.</p></li>

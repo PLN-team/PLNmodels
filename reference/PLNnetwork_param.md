@@ -30,13 +30,11 @@ PLNnetwork_param(
 - backend:
 
   optimization backend, either `"builtin"` (Newton, default) or
-  `"nlopt"` (CCSAQ) or `"torch"`. The default combines `"builtin"` with
-  `maxit_ve = 1` and `inception_niter = 5` (see `maxit_ve` and
-  `inception_backend`): this consistently finds a better ELBO than plain
-  `"nlopt"`, at essentially the same speed. Without a good inception,
-  `"builtin"` alone (`maxit_ve = NULL`) can converge to a poor basin on
-  large datasets — use `"nlopt"` if you want to opt out of the whole
-  combination.
+  `"nlopt"` (CCSAQ) or `"torch"`. With `"builtin"`, the VE steps are
+  partial by default (`maxit_ve = 1`), and the inception has the
+  defaults of
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) (with
+  `inception_niter = 5` for a full inception).
 
 - inception_cov:
 
@@ -70,14 +68,18 @@ PLNnetwork_param(
 
 - maxit_ve:
 
-  integer or `NULL`. Maximum number of inner VE-step iterations per
-  outer GLASSO alternation turn. Default is `1L` when
-  `backend = "builtin"` (`NULL`, i.e. full convergence — `maxit_em` for
-  `"builtin"`, `maxeval` for `"nlopt"` — otherwise). `maxit_ve = 1`
-  implements a **partial E-step** (generalized EM): one Newton step per
-  outer turn prevents over-convergence that causes oscillations with the
-  GLASSO M-step — see `backend` for the full default combination and its
-  benchmark.
+  integer or `NULL`. Maximum number of inner VE-step iterations per turn
+  of the alternating loop (graphical Lasso, then VE step at fixed
+  Omega): Newton steps for `"builtin"`, function evaluations / 10 for
+  `"nlopt"`, `NULL` for a VE step to convergence. Default is `1L` when
+  `backend = "builtin"`, `NULL` otherwise. `maxit_ve = 1` implements a
+  **partial E-step** (generalized EM). Until version 1.3.2, `maxit_ve`
+  capped `maxit_em` with `"builtin"`, which the VE step at fixed Omega
+  ignores: the VE steps ran to convergence. In simulations with a known
+  network, the partial and complete VE steps recover the network equally
+  well, in about the same time, and so does an alternating loop run to a
+  tighter tolerance, in twice the time (see
+  `inst/simus_PLNnetwork/optim_settings/`).
 
 - trace:
 
@@ -245,18 +247,50 @@ following entries are relevant:
   Default to FALSE. Only used in RMSPROP
 
 When "builtin" backend is used, the following entries are relevant
+(defaults of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md),
+[`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md),
+and of the PLN fits within
+[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+and
+[`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md))
 
-- "maxeval" stop when the number of Newton steps in the inner loop
-  exceeds maxeval. Default is 10000
+- "maxeval" stop a VE step when its number of Newton steps exceeds
+  maxeval. Default is 10000
 
-- "ftol_in" stop the inner loop when the objective changes by less than
-  ftol_in (relative). Default is 1e-8
+- "ftol_in" stop a VE step of the EM loop when the objective changes by
+  less than ftol_in (relative). Default is 1e-4: the VE steps need not
+  be precise within the EM loop. A VE step solved on its own (fixed
+  covariance, predictions) stops at the tighter of ftol_in and ftol_em
 
-- "maxit_em" stop the EM outer loop when the number of EM iterations
-  exceeds maxit_em. Default is 50
+- "maxit_em" stop the EM loop when the number of EM iterations exceeds
+  maxit_em. Default is 1000
 
-- "ftol_em" stop the EM outer loop when the ELBO changes by less than
-  ftol_em (relative). Default is 1e-8
+- "ftol_em" stop the EM loop when the ELBO changes by less than ftol_em
+  (relative). Default is 1e-7
+
+- "accelerate" if TRUE, accelerate the EM loop by SQUAREM (Varadhan and
+  Roland, 2008): two EM iterations, then an extrapolated point, kept
+  when it does better. The EM loop of the PLN model converges linearly,
+  slowly when the latent means of small counts are poorly determined.
+  Default is TRUE
+
+- "objective_constant" if TRUE, the relative convergence tests are made
+  on the bound with its constant term, \\\sum_i w_i \sum_j
+  \log(Y\_{ij}!)\\, which the objectives of the optimizers omit. On
+  large counts this term dominates them, and the relative tests are then
+  much looser than they read. Default is TRUE (this entry also applies
+  to the "nlopt" backend, where it is FALSE by default)
+
+- "cg_max" maximal number of conjugate gradient iterations of the Newton
+  step of the VE step. With 1, the Newton step is computed cell-wise,
+  ignoring the coupling of the variational means through Omega and the
+  covariates; above 1, it is a truncated Newton step computed by
+  conjugate gradients preconditioned by the cell-wise step. Default is
+  1, and 5 with `covariance = "fixed"`, where the VE step is the whole
+  optimization
+
+- "cg_tol" relative tolerance of the conjugate gradients. Default is 0.1
 
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries
@@ -284,13 +318,18 @@ processing (for most `PLN*()` functions), with the following entries
 ## Outer-loop optimization parameters
 
 `PLNnetwork_param()` adds two parameters controlling the alternating
-GLASSO/VEM loop:
+GLASSO/VEM loop; the other entries of `config_optim` control the
+inception PLN and the VE steps, with the defaults of
+[`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md):
 
-- "ftol_em" outer alternating solver stops when the objective changes by
-  less than ftol_em (relative). Default is 1e-5
+- "ftol_out" outer alternating solver stops when the objective changes
+  by less than ftol_out (relative). Default is 1e-5
 
-- "maxit_em" outer alternating solver stops when the number of
-  iterations exceeds maxit_em. Default is 20
+- "maxit_out" outer alternating solver stops when the number of
+  iterations exceeds maxit_out. Default is 20
+
+Until version 1.3.2, the alternating loop was controlled by `ftol_em`
+and `maxit_em`, which the inception PLN then shared.
 
 ## Scale of the penalty
 

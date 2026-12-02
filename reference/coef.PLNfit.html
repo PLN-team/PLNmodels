@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PLNmodels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.2.9650</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.2.9700</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -87,89 +87,89 @@
 <span class="r-in"><span><span class="va">myPLN</span> <span class="op">&lt;-</span> <span class="fu"><a href="PLN.html">PLN</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting a full covariance PLN model with nlopt optimizer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting a full covariance PLN model with builtin optimizer</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">)</span> <span class="co">## B</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   Che       Hyc       Hym       Hys        Psy       Aga</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -8.060283 -8.208095 -2.975098 -7.078884 -0.5349252 -4.059658</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -8.164218 -8.313815 -2.975538 -7.086136 -0.5347803 -4.059787</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   Glo       Ath       Cea       Ced       Set       All</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -6.347157 -6.034269 -7.125879 -3.639105 -4.441514 -4.896896</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -6.347257 -6.039212 -7.085459 -3.640403 -4.441018 -4.898505</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                   Han       Hfo       Hsp       Hve       Sta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -4.905737 -6.255267 -4.345657 -6.813882 -2.887256</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) -4.907047 -6.254599 -4.347038 -6.827894 -2.888119</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN</span>, type <span class="op">=</span> <span class="st">"covariance"</span><span class="op">)</span> <span class="co">## Sigma</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>              Che          Hyc         Hym         Hys           Psy</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che  2.329448658  0.002711557  0.36729283  0.44498616 -1.991895e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  0.002711557  1.786164485  0.11854574  0.26832135 -1.422811e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.367292828  0.118545745  1.24587455  0.86523793 -1.169880e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.444986158  0.268321351  0.86523793  2.64703335 -1.441253e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.019918953 -0.142281075 -0.11698797 -0.14412528  7.574167e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  0.305879968 -0.114607986  0.51662470  0.43093073  2.168663e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.089471915  0.164315905  0.20858626  0.33793001 -4.858705e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.343170179  0.108153405  0.38791172  0.60447736 -4.655050e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.013242300  0.008633214 -0.03214705 -0.02315817  6.987299e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.333943895  0.220761908  0.50888643  0.67879551 -9.736560e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set -0.061118691  0.457225761 -0.18932975  0.12928790 -9.122642e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.273819000 -0.238378251  0.68390741  0.37614278 -5.378324e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.173037840  0.611924741  0.19870389  0.12300597 -2.907711e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.366035435  0.542364300 -0.41638192 -0.20602197 -1.475861e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.443099492  0.651008852 -0.36085573 -0.20745191 -1.924960e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.298148885 -0.120061140  0.16893946  0.24749179  4.389525e-02</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.357794680  0.258460478  0.47792503  0.61278565 -1.214698e-01</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>               Aga          Glo          Ath           Cea          Ced</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che  0.3058799679  0.089471915  0.343170179 -1.324230e-02  0.333943895</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc -0.1146079855  0.164315905  0.108153405  8.633214e-03  0.220761908</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.5166246992  0.208586258  0.387911720 -3.214705e-02  0.508886433</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.4309307285  0.337930013  0.604477365 -2.315817e-02  0.678795511</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy  0.0002168663 -0.048587049 -0.046550497  6.987299e-05 -0.097365604</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  1.0971577953 -0.060417031  0.201757368 -3.397819e-02  0.221115662</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo -0.0604170306  1.116459967  0.221526691  3.080376e-03  0.224502149</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.2017573679  0.221526691  1.362285013 -9.169102e-03  0.441079489</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.0339781942  0.003080376 -0.009169102  7.834646e-02 -0.009815097</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.2211156622  0.224502149  0.441079489 -9.815097e-03  0.957537466</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set -0.3010556584  0.290122939  0.089913958  2.487570e-02  0.192030520</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.5904364116 -0.073616898  0.094518135 -3.879445e-02  0.083021170</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.1753397432 -0.197948131 -0.206577957  7.921033e-03  0.052357331</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.8257586807  0.299528084 -0.175385301  4.270760e-02 -0.143764839</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.7896175094  0.246322929 -0.240000099  3.936591e-02 -0.129204897</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.1873225866  0.089784942  0.242858522 -1.037903e-02  0.206580944</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.4397937138  0.016233894  0.307594962 -1.941868e-02  0.434501556</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>             Set          All          Han        Hfo         Hsp         Hve</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che -0.06111869  0.273819000 -0.173037840 -0.3660354 -0.44309949  0.29814888</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  0.45722576 -0.238378251  0.611924741  0.5423643  0.65100885 -0.12006114</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym -0.18932975  0.683907414  0.198703888 -0.4163819 -0.36085573  0.16893946</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.12928790  0.376142782  0.123005967 -0.2060220 -0.20745191  0.24749179</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.09122642 -0.005378324 -0.290771137 -0.1475861 -0.19249598  0.04389525</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga -0.30105566  0.590436412 -0.175339743 -0.8257587 -0.78961751  0.18732259</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.29012294 -0.073616898 -0.197948131  0.2995281  0.24632293  0.08978494</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.08991396  0.094518135 -0.206577957 -0.1753853 -0.24000010  0.24285852</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea  0.02487570 -0.038794446  0.007921033  0.0427076  0.03936591 -0.01037903</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.19203052  0.083021170  0.052357331 -0.1437648 -0.12920490  0.20658094</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set  1.60284726 -0.684606852 -0.040652707  0.8315189  0.78433896 -0.04255513</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All -0.68460685  1.800978049  0.023622827 -0.7557851 -0.66919806  0.14969072</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.04065271  0.023622827  3.752869648  0.6446063  1.01500323 -0.59949661</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo  0.83151888 -0.755785104  0.644606344  2.8704608  1.69936937 -0.35116639</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp  0.78433896 -0.669198061  1.015003230  1.6993694  2.62294967 -0.49061940</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve -0.04255513  0.149690722 -0.599496612 -0.3511664 -0.49061940  1.32620318</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.05535383  0.199957338  0.470218208 -0.2601888 -0.19882241  0.14543755</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che  2.528102814 -0.012964120  0.36330929  0.44673413 -0.0170623254</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc -0.012964120  1.915481081  0.10467664  0.26210300 -0.1454571605</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.363309292  0.104676638  1.24654086  0.86505303 -0.1169259605</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.446734129  0.262103004  0.86505303  2.65843300 -0.1442852682</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.017062325 -0.145457160 -0.11692596 -0.14428527  0.0757388569</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  0.309863217 -0.129720505  0.51655865  0.43043531  0.0001377745</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.089155069  0.167345917  0.20810957  0.33843256 -0.0483820732</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.353727827  0.103945316  0.38619982  0.60544333 -0.0462168408</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.008212725  0.003935453 -0.01832985 -0.01432787  0.0004687366</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.338530993  0.218397296  0.50820590  0.67930120 -0.0972197071</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set -0.063919240  0.479928378 -0.18933491  0.13056348 -0.0912040557</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.275008258 -0.264728428  0.68421189  0.37467558 -0.0049741275</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.191905978  0.631217640  0.19853671  0.12287290 -0.2908893491</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.379639206  0.571763023 -0.41650590 -0.20507323 -0.1473354463</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.464724719  0.683863962 -0.36121553 -0.20682983 -0.1924884952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.314137990 -0.132438893  0.16476651  0.24488384  0.0454293695</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.362924348  0.256836856  0.47728754  0.61282498 -0.1214861844</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               Aga           Glo          Ath           Cea          Ced</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che  0.3098632174  0.0891550685  0.353727827 -0.0082127250  0.338530993</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc -0.1297205050  0.1673459173  0.103945316  0.0039354532  0.218397296</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.5165586506  0.2081095666  0.386199820 -0.0183298487  0.508205902</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.4304353082  0.3384325639  0.605443331 -0.0143278720  0.679301202</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy  0.0001377745 -0.0483820732 -0.046216841  0.0004687366 -0.097219707</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  1.0971999918 -0.0603409678  0.200928585 -0.0183361573  0.221363951</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo -0.0603409678  1.1159937454  0.221937572  0.0009404136  0.223995550</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.2009285847  0.2219375718  1.370455399 -0.0061664970  0.441369220</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.0183361573  0.0009404136 -0.006166497  0.0343587850 -0.007036513</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.2213639512  0.2239955503  0.441369220 -0.0070365131  0.957885785</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set -0.3006623752  0.2899854377  0.090727728  0.0120159226  0.191913661</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.5906804213 -0.0742939733  0.092563121 -0.0202543117  0.082455025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.1747953815 -0.1992497800 -0.209169416  0.0029508255  0.052022386</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.8252882543  0.2991288708 -0.175283791  0.0222353747 -0.144699668</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.7898573187  0.2460594484 -0.240935567  0.0205310887 -0.130124477</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.1860799494  0.0898066774  0.244323552 -0.0058373429  0.205650816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.4398415581  0.0157313629  0.307050478 -0.0119487550  0.434459255</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             Set          All          Han         Hfo         Hsp          Hve</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che -0.06391924  0.275008258 -0.191905978 -0.37963921 -0.46472472  0.314137990</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  0.47992838 -0.264728428  0.631217640  0.57176302  0.68386396 -0.132438893</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym -0.18933491  0.684211892  0.198536715 -0.41650590 -0.36121553  0.164766507</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.13056348  0.374675578  0.122872904 -0.20507323 -0.20682983  0.244883841</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.09120406 -0.004974128 -0.290889349 -0.14733545 -0.19248850  0.045429369</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga -0.30066238  0.590680421 -0.174795381 -0.82528825 -0.78985732  0.186079949</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.28998544 -0.074293973 -0.199249780  0.29912887  0.24605945  0.089806677</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.09072773  0.092563121 -0.209169416 -0.17528379 -0.24093557  0.244323552</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea  0.01201592 -0.020254312  0.002950825  0.02223537  0.02053109 -0.005837343</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.19191366  0.082455025  0.052022386 -0.14469967 -0.13012448  0.205650816</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set  1.60082720 -0.686284729 -0.040624357  0.83078234  0.78477522 -0.042862169</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All -0.68628473  1.804805485  0.022005362 -0.75726426 -0.67210570  0.148306163</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han -0.04062436  0.022005362  3.756202072  0.64322591  1.01498360 -0.609513948</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo  0.83078234 -0.757264256  0.643225907  2.86943896  1.69993042 -0.353323184</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp  0.78477522 -0.672105701  1.014983595  1.69993042  2.62687608 -0.495763657</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve -0.04286217  0.148306163 -0.609513948 -0.35332318 -0.49576366  1.346523615</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  0.05558407  0.199122007  0.471128941 -0.26075355 -0.19939946  0.143008269</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             Sta</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che  0.35779468</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  0.25846048</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.47792503</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.61278565</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.12146984</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  0.43979371</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.01623389</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.30759496</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.01941868</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.43450156</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set  0.05535383</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.19995734</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han  0.47021821</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.26018878</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.19882241</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.14543755</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  1.03029398</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che  0.36292435</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  0.25683686</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  0.47728754</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  0.61282498</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.12148618</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  0.43984156</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  0.01573136</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  0.30705048</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -0.01194875</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  0.43445926</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set  0.05558407</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All  0.19912201</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han  0.47112894</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -0.26075355</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -0.19939946</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve  0.14300827</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  1.03105825</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -20,7 +20,9 @@ PLNLDA_param(
 
 - backend:
 
-  optimization back used, either "nlopt" or "torch". Default is "nlopt"
+  optimization backend, either "builtin" (default), "nlopt" or "torch".
+  See
+  [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md).
 
 - trace:
 
@@ -132,18 +134,50 @@ following entries are relevant:
   Default to FALSE. Only used in RMSPROP
 
 When "builtin" backend is used, the following entries are relevant
+(defaults of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md),
+[`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md),
+and of the PLN fits within
+[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+and
+[`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md))
 
-- "maxeval" stop when the number of Newton steps in the inner loop
-  exceeds maxeval. Default is 10000
+- "maxeval" stop a VE step when its number of Newton steps exceeds
+  maxeval. Default is 10000
 
-- "ftol_in" stop the inner loop when the objective changes by less than
-  ftol_in (relative). Default is 1e-8
+- "ftol_in" stop a VE step of the EM loop when the objective changes by
+  less than ftol_in (relative). Default is 1e-4: the VE steps need not
+  be precise within the EM loop. A VE step solved on its own (fixed
+  covariance, predictions) stops at the tighter of ftol_in and ftol_em
 
-- "maxit_em" stop the EM outer loop when the number of EM iterations
-  exceeds maxit_em. Default is 50
+- "maxit_em" stop the EM loop when the number of EM iterations exceeds
+  maxit_em. Default is 1000
 
-- "ftol_em" stop the EM outer loop when the ELBO changes by less than
-  ftol_em (relative). Default is 1e-8
+- "ftol_em" stop the EM loop when the ELBO changes by less than ftol_em
+  (relative). Default is 1e-7
+
+- "accelerate" if TRUE, accelerate the EM loop by SQUAREM (Varadhan and
+  Roland, 2008): two EM iterations, then an extrapolated point, kept
+  when it does better. The EM loop of the PLN model converges linearly,
+  slowly when the latent means of small counts are poorly determined.
+  Default is TRUE
+
+- "objective_constant" if TRUE, the relative convergence tests are made
+  on the bound with its constant term, \\\sum_i w_i \sum_j
+  \log(Y\_{ij}!)\\, which the objectives of the optimizers omit. On
+  large counts this term dominates them, and the relative tests are then
+  much looser than they read. Default is TRUE (this entry also applies
+  to the "nlopt" backend, where it is FALSE by default)
+
+- "cg_max" maximal number of conjugate gradient iterations of the Newton
+  step of the VE step. With 1, the Newton step is computed cell-wise,
+  ignoring the coupling of the variational means through Omega and the
+  covariates; above 1, it is a truncated Newton step computed by
+  conjugate gradients preconditioned by the cell-wise step. Default is
+  1, and 5 with `covariance = "fixed"`, where the VE step is the whole
+  optimization
+
+- "cg_tol" relative tolerance of the conjugate gradients. Default is 0.1
 
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries

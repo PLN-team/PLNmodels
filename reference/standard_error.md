@@ -107,14 +107,14 @@ myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera,
               control = PLN_param(config_post = list(sandwich_var = TRUE)))
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 standard_error(myPLN)
-#>                   Che       Hyc       Hym       Hys        Psy       Aga
-#> (Intercept) 0.6711782 0.5739127 0.1890913 0.4849342 0.04807564 0.2074121
-#>                   Glo       Ath       Cea       Ced       Set       All
-#> (Intercept) 0.3438438 0.3427361 0.2516142 0.1884576 0.2583449 0.2802217
-#>                   Han       Hfo     Hsp       Hve       Sta
-#> (Intercept) 0.3719648 0.3898942 0.30394 0.4026935 0.1777174
+#>                   Che       Hyc       Hym      Hys        Psy      Aga
+#> (Intercept) 0.6871869 0.5955279 0.1892085 0.486193 0.04810791 0.207365
+#>                   Glo       Ath      Cea      Ced       Set       All       Han
+#> (Intercept) 0.3437958 0.3432832 0.246747 0.188594 0.2583259 0.2802691 0.3720163
+#>                   Hfo       Hsp       Hve       Sta
+#> (Intercept) 0.3897847 0.3040616 0.4039311 0.1777963
 ```

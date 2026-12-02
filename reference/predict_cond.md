@@ -84,7 +84,7 @@ trichoptera_prep <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ Temperature + Wind, trichoptera_prep)
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 #Condition on the set of the first two species in the dataset (Hym, Hys) at the ten first sites

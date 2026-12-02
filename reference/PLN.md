@@ -62,7 +62,7 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ 1, data = trichoptera)
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 ```

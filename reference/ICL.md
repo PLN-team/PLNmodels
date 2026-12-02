@@ -45,11 +45,11 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 model <- PLN(Abundance ~ 1, data = trichoptera)
 #> 
 #>  Initialization...
-#>  Adjusting a full covariance PLN model with nlopt optimizer
+#>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
 ICL(model)
-#> [1] -2270.268
+#> [1] -2308.536
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #> Warning: ! There are no matching names in `counts` and `covariates`.
