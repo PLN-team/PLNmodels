@@ -119,6 +119,60 @@ struct CovTraitsBase {
         out_psi = (h_mm % r_psi - h_mp % r_M  ) / det;
     }
 
+    // Truncated Newton step (Newton-CG) in (M, ψ = log S²), Omega fixed, B profiled.
+    // The cell-wise 2×2 step ignores the coupling of the cells through Omega (off its
+    // diagonal) and through the profiling of B; on small counts (A ≈ 0) the diagonal of the
+    // Hessian is far from dominant and that step converges slowly. Here the Newton system
+    //   H_mm v = w ⊙ (A ⊙ v + Q v Omega),  H_mp = h_mp,  H_pp = h_pp  (cell-wise)
+    // is solved by at most cg_max conjugate gradient iterations preconditioned by the 2×2
+    // blocks (the first iterate is the cell-wise step, up to its length), stopped at a
+    // relative residual cg_tol. Q is the projection of the profiling of B (`project`,
+    // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, for which Q'WQ = WQ). Each iteration
+    // costs one product by Omega; the step, Q step and Q step Omega are accumulated along
+    // the iterations, so that the line search needs no further product.
+    // Outputs: the gradient (grad_M, grad_psi), MO = M Omega, the step and its projections.
+    template <typename State, typename Project>
+    static void newton_cg_step(
+        const arma::mat & M, const State & s,
+        const arma::mat & A, const arma::mat & S2,
+        const arma::mat & Y, const arma::vec & w,
+        Project && project, int cg_max, double cg_tol,
+        arma::mat & grad_M, arma::mat & grad_psi, arma::mat & MO,
+        arma::mat & step_M, arma::mat & step_psi,
+        arma::mat & Q_step, arma::mat & QstepO)
+    {
+        arma::mat h_mm, h_mp, h_pp, det;
+        joint_blocks(M, s, A, S2, Y, w, grad_M, grad_psi, MO, h_mm, h_mp, h_pp, det);
+        step_M.zeros(arma::size(grad_M)); step_psi.zeros(arma::size(grad_M));
+        Q_step.zeros(arma::size(grad_M)); QstepO.zeros(arma::size(grad_M));
+        arma::mat r_M = grad_M, r_psi = grad_psi, z_M, z_psi;
+        solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
+        arma::mat s_M = z_M, s_psi = z_psi;
+        double rz = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
+        const double tol = cg_tol * std::sqrt(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
+        for (int k = 0; k < cg_max; k++) {
+            const arma::mat Qs  = project(s_M);
+            const arma::mat QsO = Derived::times_Omega(Qs, s);
+            arma::mat H_M = A % s_M + QsO;  H_M.each_col() %= w;  H_M += h_mp % s_psi;
+            const arma::mat H_psi = h_mp % s_M + h_pp % s_psi;
+            const double curv = arma::accu(s_M % H_M) + arma::accu(s_psi % H_psi);
+            if (curv <= 0.0) {
+                // negative curvature: keep the iterate, or the preconditioned gradient
+                if (k == 0) { step_M = s_M; step_psi = s_psi; Q_step = Qs; QstepO = QsO; }
+                break;
+            }
+            const double a = rz / curv;
+            step_M += a * s_M; step_psi += a * s_psi; Q_step += a * Qs; QstepO += a * QsO;
+            r_M -= a * H_M; r_psi -= a * H_psi;
+            if (std::sqrt(arma::accu(arma::square(r_M)) + arma::accu(arma::square(r_psi))) <= tol) break;
+            solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
+            const double rz_new = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
+            s_M   = z_M   + (rz_new / rz) * s_M;
+            s_psi = z_psi + (rz_new / rz) * s_psi;
+            rz = rz_new;
+        }
+    }
+
 private:
     // Shared core: A, MO, gradients and the data-fit term (no covariance penalty —
     // callers above add either the explicit penalty_M/penalty_S or -elbo_cov).
