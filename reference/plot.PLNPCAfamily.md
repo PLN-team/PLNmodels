@@ -56,7 +56,12 @@ myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks 
 #>  Initialization...
 #> 
 #>  Adjusting 5 PLN models for PCA analysis.
-#>   Rank approximation = 1      Rank approximation = 2      Rank approximation = 3      Rank approximation = 4      Rank approximation = 5 
+#>   Rank approximation = 1 
+     Rank approximation = 2 
+     Rank approximation = 3 
+     Rank approximation = 4 
+     Rank approximation = 5 
+
 #>  Post-treatments
 #>  DONE!
 if (FALSE) { # \dontrun{

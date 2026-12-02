@@ -108,6 +108,36 @@ myZIPLNs <- ZIPLNnetwork(Abundance ~ 1, data = trichoptera, zi = "single")
 #> 
 #>  Initialization...
 #>  Adjusting 30 ZI-PLN with sparse inverse covariance estimation and single specific parameter(s) in Zero inflation component.
-#>  sparsifying penalty = 0.7468446     sparsifying penalty = 0.6898385     sparsifying penalty = 0.6371838     sparsifying penalty = 0.5885481     sparsifying penalty = 0.5436247     sparsifying penalty = 0.5021303     sparsifying penalty = 0.4638031     sparsifying penalty = 0.4284014     sparsifying penalty = 0.3957019     sparsifying penalty = 0.3654983     sparsifying penalty = 0.3376001     sparsifying penalty = 0.3118314     sparsifying penalty = 0.2880296     sparsifying penalty = 0.2660445     sparsifying penalty = 0.2457376     sparsifying penalty = 0.2269807     sparsifying penalty = 0.2096554     sparsifying penalty = 0.1936526     sparsifying penalty = 0.1788713     sparsifying penalty = 0.1652182     sparsifying penalty = 0.1526072     sparsifying penalty = 0.1409588     sparsifying penalty = 0.1301996     sparsifying penalty = 0.1202615     sparsifying penalty = 0.1110821     sparsifying penalty = 0.1026033     sparsifying penalty = 0.09477166    sparsifying penalty = 0.08753782    sparsifying penalty = 0.08085613    sparsifying penalty = 0.07468446 
+#>  sparsifying penalty = 0.7468444 
+    sparsifying penalty = 0.6898384 
+    sparsifying penalty = 0.6371836 
+    sparsifying penalty = 0.5885479 
+    sparsifying penalty = 0.5436246 
+    sparsifying penalty = 0.5021302 
+    sparsifying penalty = 0.463803 
+    sparsifying penalty = 0.4284013 
+    sparsifying penalty = 0.3957018 
+    sparsifying penalty = 0.3654982 
+    sparsifying penalty = 0.3376001 
+    sparsifying penalty = 0.3118313 
+    sparsifying penalty = 0.2880295 
+    sparsifying penalty = 0.2660445 
+    sparsifying penalty = 0.2457375 
+    sparsifying penalty = 0.2269806 
+    sparsifying penalty = 0.2096554 
+    sparsifying penalty = 0.1936525 
+    sparsifying penalty = 0.1788712 
+    sparsifying penalty = 0.1652181 
+    sparsifying penalty = 0.1526072 
+    sparsifying penalty = 0.1409588 
+    sparsifying penalty = 0.1301995 
+    sparsifying penalty = 0.1202615 
+    sparsifying penalty = 0.1110821 
+    sparsifying penalty = 0.1026033 
+    sparsifying penalty = 0.09477164 
+    sparsifying penalty = 0.0875378 
+    sparsifying penalty = 0.08085612 
+    sparsifying penalty = 0.07468444 
+
 #>  DONE!
 ```

@@ -111,11 +111,11 @@ data.frame(
 
 | model                  |   loglik |      BIC |       ICL |
 |:-----------------------|---------:|---------:|----------:|
-| PLN                    | -51716.2 | -53699.3 | -100954.0 |
-| ZIPLN (single)         | -48790.2 | -50776.7 |  -91026.5 |
-| ZIPLN (row)            | -46798.4 | -51764.7 |  -90658.9 |
-| ZIPLN (col)            | -48703.5 | -50788.3 |  -90155.3 |
-| ZIPLN (site-dependent) | -47593.7 | -49983.7 |  -81232.5 |
+| PLN                    | -51699.4 | -53682.5 | -101283.7 |
+| ZIPLN (single)         | -48788.5 | -50775.0 |  -91458.1 |
+| ZIPLN (row)            | -46794.4 | -51760.7 |  -90886.6 |
+| ZIPLN (col)            | -48559.4 | -50644.3 |  -85147.7 |
+| ZIPLN (site-dependent) | -46919.0 | -49309.0 |  -79747.6 |
 
 Accounting for zero-inflation brings a large improvement over plain
 `PLN`, and letting the zero-inflation probability depend on the body

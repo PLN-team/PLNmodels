@@ -69,7 +69,37 @@ nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 #>  Initialization...
 #>  Adjusting 30 PLN with sparse inverse covariance estimation
 #>  Joint optimization alternating gradient descent and graphical-lasso
-#>  sparsifying penalty = 0.3985143     sparsifying penalty = 0.368096  sparsifying penalty = 0.3399996     sparsifying penalty = 0.3140477     sparsifying penalty = 0.2900767     sparsifying penalty = 0.2679354     sparsifying penalty = 0.2474841     sparsifying penalty = 0.2285939     sparsifying penalty = 0.2111455     sparsifying penalty = 0.1950289     sparsifying penalty = 0.1801425     sparsifying penalty = 0.1663924     sparsifying penalty = 0.1536918     sparsifying penalty = 0.1419607     sparsifying penalty = 0.1311249     sparsifying penalty = 0.1211163     sparsifying penalty = 0.1118716     sparsifying penalty = 0.1033325     sparsifying penalty = 0.09544523    sparsifying penalty = 0.08815998    sparsifying penalty = 0.0814308     sparsifying penalty = 0.07521526    sparsifying penalty = 0.06947414    sparsifying penalty = 0.06417124    sparsifying penalty = 0.0592731     sparsifying penalty = 0.05474884    sparsifying penalty = 0.05056991    sparsifying penalty = 0.04670995    sparsifying penalty = 0.04314462    sparsifying penalty = 0.03985143 
+#>  sparsifying penalty = 0.3985143 
+    sparsifying penalty = 0.368096 
+    sparsifying penalty = 0.3399996 
+    sparsifying penalty = 0.3140477 
+    sparsifying penalty = 0.2900767 
+    sparsifying penalty = 0.2679354 
+    sparsifying penalty = 0.2474841 
+    sparsifying penalty = 0.2285939 
+    sparsifying penalty = 0.2111455 
+    sparsifying penalty = 0.1950289 
+    sparsifying penalty = 0.1801425 
+    sparsifying penalty = 0.1663924 
+    sparsifying penalty = 0.1536918 
+    sparsifying penalty = 0.1419607 
+    sparsifying penalty = 0.1311249 
+    sparsifying penalty = 0.1211163 
+    sparsifying penalty = 0.1118716 
+    sparsifying penalty = 0.1033325 
+    sparsifying penalty = 0.09544523 
+    sparsifying penalty = 0.08815998 
+    sparsifying penalty = 0.0814308 
+    sparsifying penalty = 0.07521526 
+    sparsifying penalty = 0.06947414 
+    sparsifying penalty = 0.06417124 
+    sparsifying penalty = 0.0592731 
+    sparsifying penalty = 0.05474884 
+    sparsifying penalty = 0.05056991 
+    sparsifying penalty = 0.04670995 
+    sparsifying penalty = 0.04314462 
+    sparsifying penalty = 0.03985143 
+
 #>  Post-treatments
 #>  DONE!
 if (FALSE) { # \dontrun{

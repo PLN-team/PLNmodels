@@ -81,7 +81,6 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 ## Use different models for zero-inflation...
 myZIPLN_single <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single")
 #> 
-#>  Initialization...
 #>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
 if (FALSE) { # \dontrun{

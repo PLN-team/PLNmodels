@@ -18,7 +18,8 @@ ZIPLNnetwork_param(
   latent_floor = 0.001,
   config_post = list(),
   config_optim = list(),
-  inception = NULL
+  inception = NULL,
+  init = c("best", "lm", "positive")
 )
 ```
 
@@ -125,6 +126,11 @@ ZIPLNnetwork_param(
   log-transformed data, and with the same formula as the one provided by
   the user. However, the user can provide a PLNfit (typically obtained
   from a previous fit), which sometimes speeds up the inference.
+
+- init:
+
+  starting point of the inception, see
+  [`ZIPLN_param()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN_param.md).
 
 ## Value
 

@@ -42,6 +42,8 @@ Other contributors:
 
 - Giovanni Poggiato <giov.poggiato@gmail.com> \[contributor\]
 
+- Daniel Agyapong <da2343@nau.edu> \[contributor\]
+
 - Cole Trapnell <coletrap@uw.edu> \[contributor\]
 
 - Maddy Duran <duran@uw.edu> \[contributor\]

@@ -44,7 +44,6 @@ data(scRNA)
 subset <- sample.int(nrow(scRNA), 100)
 myPLN  <- ZIPLN(counts[, 1:50] ~ 1 + offset(log(total_counts)), subset = subset, data = scRNA)
 #> 
-#>  Initialization...
 #>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
 ```

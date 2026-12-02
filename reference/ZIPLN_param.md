@@ -18,7 +18,8 @@ ZIPLN_param(
   latent_floor = 0.001,
   config_post = list(),
   config_optim = list(),
-  inception = NULL
+  inception = NULL,
+  init = c("best", "lm", "positive")
 )
 ```
 
@@ -111,6 +112,24 @@ ZIPLN_param(
   the user. However, the user can provide a PLNfit (typically obtained
   from a previous fit), which sometimes speeds up the inference.
 
+- init:
+
+  starting point of the optimization: `"best"` (default) fits the model
+  from the two starting points of
+  [`compute_ZIPLN_starting_point()`](https://pln-team.github.io/PLNmodels/reference/compute_ZIPLN_starting_point.md)
+  and keeps the one with the best variational bound, `"lm"` or
+  `"positive"` fits it from that starting point only (faster). The
+  variational bound has distinct local optima, where the zeros are
+  mostly explained by the latent variance or by the zero inflation:
+  `"lm"` tends to reach the former, `"positive"` the latter. With
+  `"best"`, the fit from `"lm"` comes first, and the fit from
+  `"positive"` is abandoned as soon as the extrapolation of its
+  objective shows that it cannot do better (except for a sparse fit).
+  The starting point kept, the bound reached from each and the starting
+  points abandoned are given by `$optim_par$init`,
+  `$optim_par$objective_starts` and `$optim_par$abandoned_starts`.
+  Ignored when `inception` is given.
+
 ## Value
 
 list of parameters used during the fit and post-processing steps
@@ -129,4 +148,29 @@ ZIPLN_param() has two parameters controlling the outer EM loop:
   value of the parameter. Default is 1e-6
 
 - "maxit_out" outer solver stops when the number of iteration exceeds
-  `maxit_out`. Default is 200 for "builtin", 100 for "nlopt"
+  `maxit_out`. Default is 500 for "builtin", 100 for "nlopt"
+
+- "accelerate" logical: should the outer loop be accelerated by SQUAREM
+  (Varadhan and Roland, 2008)? Default is `TRUE`. Each cycle makes two
+  outer iterations, then one from the extrapolated state, kept if it
+  does better; `maxit_out` counts all of them. Not used with a sparse
+  covariance.
+
+and, for the "builtin" backend, two parameters controlling the VE step
+(a Newton method in the variational parameters):
+
+- "cg_max" integer: the Newton system is solved by at most `cg_max`
+  conjugate gradient iterations, preconditioned by the cell-wise 2x2
+  Newton step (truncated Newton, or Newton-CG), which takes into account
+  the coupling of the variational parameters through the covariance and
+  through the regression coefficients. `cg_max = 1` gives the cell-wise
+  step, which ignores it and converges slowly on the zero counts.
+  Default is 5, 1 with a sparse covariance.
+
+- "cg_tol" relative residual at which the conjugate gradient iterations
+  stop. Default is 0.1
+
+- "ftol_in" the VE step stops when a Newton step changes the variational
+  bound (constants included when `cg_max > 1`) by less than `ftol_in`
+  times its absolute value. Default is 1e-6, 1e-8 with a sparse
+  covariance.

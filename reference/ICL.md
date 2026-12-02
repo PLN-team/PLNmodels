@@ -49,7 +49,7 @@ model <- PLN(Abundance ~ 1, data = trichoptera)
 #>  Post-treatments...
 #>  DONE!
 ICL(model)
-#> [1] -2270.936
+#> [1] -2270.268
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #> Warning: ! There are no matching names in `counts` and `covariates`.
@@ -61,9 +61,8 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #> ℹ `covariates` has <0> row(s).
 model <- ZIPLN(Abundance ~ 1, data = trichoptera)
 #> 
-#>  Initialization...
 #>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
 ICL(model)
-#> [1] -2345.788
+#> [1] -2353.592
 ```

@@ -96,7 +96,6 @@ fit <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(penalty = 
 #>   penalties as they are, without this message.
 #> This message is displayed once per session.
 #> 
-#>  Initialization...
 #>  Adjusting a ZI-PLN model with sparse covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
 if (FALSE) { # \dontrun{

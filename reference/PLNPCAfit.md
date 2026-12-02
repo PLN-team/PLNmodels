@@ -674,7 +674,12 @@ myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks 
 #>  Initialization...
 #> 
 #>  Adjusting 5 PLN models for PCA analysis.
-#>   Rank approximation = 1      Rank approximation = 2      Rank approximation = 3      Rank approximation = 4      Rank approximation = 5 
+#>   Rank approximation = 1 
+     Rank approximation = 2 
+     Rank approximation = 3 
+     Rank approximation = 4 
+     Rank approximation = 5 
+
 #>  Post-treatments
 #>  DONE!
 myPCA <- getBestModel(myPCAs)
@@ -683,8 +688,8 @@ class(myPCA)
 print(myPCA)
 #> Poisson Lognormal with rank constrained for PCA (rank = 3)
 #> ==================================================================
-#>  nb_param    loglik       BIC       AIC       ICL
-#>        65 -1056.865 -1183.349 -1121.865 -1241.534
+#>  nb_param    loglik      BIC       AIC       ICL
+#>        65 -1056.666 -1183.15 -1121.666 -1241.904
 #> ==================================================================
 #> * Useful fields
 #>     $model_par, $latent, $latent_pos, $var_par, $optim_par
