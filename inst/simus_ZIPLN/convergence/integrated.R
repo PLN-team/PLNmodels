@@ -15,7 +15,7 @@ out <- parallel::mclapply(seq_len(nrow(grid)), function(i) {
   ctrl <- ZIPLN_param(trace = 0, init = pk[2],
                       config_optim = list(accelerate = g$accelerate, ftol_out = g$ftol, maxit_out = 20000))
   dd <- cs$data
-  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl))))[["elapsed"]]
+  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(zi_arg(cs)), control = ctrl))))[["elapsed"]]
   data.frame(case = pk[1], accelerate = g$accelerate, ftol = g$ftol, gap = ref$ref_loglik[ref$case == pk[1]] - f$loglik,
              iterations = f$optim_par$iterations, time = round(t, 1), message = f$optim_par$message)
 }, mc.cores = 12, mc.preschedule = FALSE)

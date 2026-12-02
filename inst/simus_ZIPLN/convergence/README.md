@@ -3,6 +3,13 @@
 Scripts behind the SQUAREM acceleration of `ZIPLNfit$optimize()` and the default
 `maxit_out = 500` (branch `zipln-convergence`). Cases: `cases.R` (13 real data sets).
 
+The three cases `site|site` and `tree|tree` (`zi = "covar"` in `cases.R`) are fitted with a
+zero inflation that depends on covariates, given by the zero-inflation part of their formula
+(`Abundance ~ 0 + site | 0 + site`). `ZIPLN()` fits that model whatever its argument `zi`, so
+the scripts pass `zi = "single"` for them through `zi_arg()`. On `mollusk site|site`,
+`zi = "single"` and `zi = "col"` give the same fit, with `B0` of dimension 8 x 32 and
+`$zi_model` equal to `"covar"`.
+
 - `diagnose.R`, `slow_mode.R`: the loop converges linearly (rates up to 0.996); the slow mode
   is the latent means of the zero counts (EM with much missing information).
 - `squarem.R`: prototype of SQUAREM on the state (M, log S2, logit R, B0), with the reference
