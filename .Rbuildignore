@@ -42,3 +42,4 @@
 ^\.claude$
 snowflake.log
 ^inst/HANDOFF.*\.md$
+^CLAUDE\.md$

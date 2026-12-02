@@ -80,3 +80,6 @@ snowflake.log
 
 /.quarto/
 **/*.quarto_ipynb
+
+# Claude Code instructions (local copy only)
+/CLAUDE.md
