@@ -12,7 +12,7 @@ out <- parallel::mclapply(seq_len(nrow(grid)), function(i) {
   co <- list(maxit_out = g$maxit_out); if (g$maxit_ve > 0) co$maxit_ve <- g$maxit_ve
   ctrl <- ZIPLN_param(trace = 0, init = kept$kept[kept$case == cs$name], config_optim = co)
   t <- system.time(f <- suppressWarnings(eval(bquote(ZIPLN(.(cs$formula), data = dd,
-         zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl)))))[["elapsed"]]
+         zi = .(zi_arg(cs)), control = ctrl)))))[["elapsed"]]
   data.frame(case = cs$name, maxit_ve = g$maxit_ve, maxit_out = g$maxit_out, loglik = f$loglik,
              time = round(t, 1), iterations = f$optim_par$iterations, message = f$optim_par$message)
 }, mc.cores = 13, mc.preschedule = FALSE)
