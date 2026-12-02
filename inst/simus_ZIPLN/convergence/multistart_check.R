@@ -5,7 +5,7 @@ suppressMessages(devtools::load_all(".", quiet = TRUE))
 source("inst/simus_ZIPLN/convergence/cases.R")
 fit <- function(cs, ...) {
   dd <- cs$data; ctrl <- ZIPLN_param(trace = 0, ...)
-  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl))))[["elapsed"]]
+  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(zi_arg(cs)), control = ctrl))))[["elapsed"]]
   list(loglik = f$loglik, time = t, VE = f$optim_par$iterations, init = f$optim_par$init,
        abandoned = paste(f$optim_par$abandoned_starts, collapse = ","))
 }

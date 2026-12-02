@@ -7,7 +7,7 @@ out <- parallel::mclapply(seq_len(nrow(jobs)), function(i) {
   RhpcBLASctl::blas_set_num_threads(1)
   cs <- cases[[jobs$k[i]]]; dd <- cs$data
   ctrl <- ZIPLN_param(trace = 0, init = jobs$init[i])
-  f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl)))
+  f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(zi_arg(cs)), control = ctrl)))
   list(case = cs$name, init = jobs$init[i], objective = f$optim_par$objective, VE = f$optim_par$iterations)
 }, mc.cores = 13, mc.preschedule = FALSE)
 saveRDS(Filter(is.list, out), "inst/simus_ZIPLN/convergence/abandon_trajectories.rds")

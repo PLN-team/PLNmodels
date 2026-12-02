@@ -10,7 +10,7 @@ out <- parallel::mclapply(tr, function(o) {
   init <- if (o$case %in% names(inits)) inits[[o$case]] else "lm"
   ctrl <- ZIPLN_param(trace = 0, init = init, config_optim = list(accelerate = FALSE))
   dd <- cs$data
-  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl))))[["elapsed"]]
+  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(zi_arg(cs)), control = ctrl))))[["elapsed"]]
   data.frame(case = o$case, objective = tail(f$optim_par$objective, 1), VE = f$optim_par$iterations,
              message = f$optim_par$message, time = round(t, 1))
 }, mc.cores = 13, mc.preschedule = FALSE)

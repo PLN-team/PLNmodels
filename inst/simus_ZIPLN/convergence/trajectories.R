@@ -15,7 +15,7 @@ out <- parallel::mclapply(pick, function(pk) {
   cs <- Filter(function(x) x$name == pk[1], cases)[[1]]
   ctrl <- ZIPLN_param(trace = 0, init = pk[2], config_optim = list(ftol_out = 1e-9, maxit_out = 20000))
   dd <- cs$data; trace_env$evals <- integer(0)
-  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(if (cs$zi == "covar") "single" else cs$zi), control = ctrl))))[["elapsed"]]
+  t <- system.time(f <- eval(bquote(ZIPLN(.(cs$formula), data = dd, zi = .(zi_arg(cs)), control = ctrl))))[["elapsed"]]
   list(case = pk[1], objective = f$optim_par$objective, evals = c(1L, trace_env$evals), time = t,
        iterations = f$optim_par$iterations, loglik = f$loglik)
 }, mc.cores = 13, mc.preschedule = FALSE)
