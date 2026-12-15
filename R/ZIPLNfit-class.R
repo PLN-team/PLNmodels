@@ -814,7 +814,9 @@ ZIPLNfit_sparse <- R6Class(
     objective_is_comparable = function() {
       !private$newly_floored
     },
-    ## The floor changes the map of the iterations
+    ## Not accelerated: with the penalty fixed along the fit, SQUAREM works (better bounds on
+    ## real data), but in simulations with a known network it recovers the same networks
+    ## for 20 to 45 % more time (December 2026)
     accelerable = FALSE,
     n_floor = 0L,   # cells at the floor in the last iteration
     ## As in PLNnetworkfit, the floor applies to a species once its latent

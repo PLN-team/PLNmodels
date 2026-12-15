@@ -89,6 +89,29 @@ CRAN, ce n'est pas une rupture de plus.
 Limite : le critère dépend du point de départ, donc du chemin. `pen_loglik` compare des réglages
 d'optimisation pour un même modèle, pas des modèles entre eux.
 
+## Optimiseur, une fois le critère fixe
+
+Avec un critère fixe, `pen_loglik` permet enfin de comparer des réglages d'optimisation. Bancs
+sur trichoptera, barents, mollusk, oaks et microcosm (chemins de 30 pénalités, builds `-O2`,
+un thread BLAS) :
+
+- **Pente exacte dans la recherche linéaire de l'étape VE**, et un seul chemin de code pour le
+  pas de Newton : bornes, tours et arêtes inchangés aux réglages par défaut. Retenu (code plus
+  simple).
+- **Préconditionneur à deux niveaux (`coarse`)** : mitigé pour PLNnetwork (mollusk +116, oaks
+  +28, microcosm −3 450 à 20 tours, −2 012 à 200 tours) comme pour ZIPLNnetwork (oaks +173,
+  mollusk −154). Le conditionnement de l'étape VE n'est pas le goulot des réseaux : il reste
+  désactivé.
+- **SQUAREM sur la boucle alternée de PLNnetwork** : presque aucun gain, même à tolérance
+  serrée (oaks : 2 937 → 2 553 tours, 25 → 24 s). Le support du glasso change d'un tour à
+  l'autre : l'application n'est lisse que par morceaux, et l'extrapolation échoue. Non retenu.
+- **Profondeur de l'étape VE partielle** (`maxit_ve` de 1 à 10) : sans effet notable, l'étape VE
+  converge déjà en quelques pas. La lenteur vient de l'alternance elle-même.
+- **SQUAREM sur la boucle de ZIPLNnetwork** : meilleures bornes sur données réelles (oaks +576 à
+  budget égal, convergence serrée atteinte en 1.5 à 3 fois moins d'itérations), mais sur les
+  blocs `zi` et `contaminated` (480 jeux de données) les mêmes réseaux pour 20 à 45 % de temps
+  en plus. Non retenu par défaut.
+
 ## Fichiers
 
 - `sim_frozen_scale.R` : `Rscript sim_frozen_scale.R <bloc> [répétitions] [cœurs]` ; résultats

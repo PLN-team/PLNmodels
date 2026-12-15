@@ -52,13 +52,8 @@ PLNnetworkfit <- R6Class(
     optimize = function(data, config) {
       ## the optimizer works with the normalized covariates: private$B holds B_sc until the end
       nrm  <- normalize_covariates(data$X)
-      B_sc <- sweep(private$B, 1, nrm$scales, "*")
+      private$B <- sweep(private$B, 1, nrm$scales, "*")
 
-      cond <- FALSE; iter <- 0
-      objective     <- numeric(config$maxit_out)
-      pen_objective <- numeric(config$maxit_out)
-      convergence   <- numeric(config$maxit_out)
-      objective.old <- Inf
       ## species bounded by the floor so far along the path (see Networkfamily$optimize)
       floored <- if (is.null(config$floored)) rep(FALSE, self$p) else config$floored
       config$floored <- NULL
@@ -69,69 +64,88 @@ PLNnetworkfit <- R6Class(
         if (config$backend == "builtin") inner_config$maxeval <- as.integer(config$maxit_ve)
         else                             inner_config$maxeval <- as.integer(config$maxit_ve) * 10L
       }
-      args <- list(data   = list(Y = data$Y, X = nrm$X_sc, O = data$O, w = data$w),
-                   params = list(B = B_sc, M = private$M, S2 = private$S2),
-                   config = inner_config)
-      M_res_init <- private$M - nrm$X_sc %*% B_sc
-      private$Sigma <- crossprod(M_res_init)/self$n + diag(colMeans(private$S2), self$p, self$p)
+      ve_data <- list(Y = data$Y, X = nrm$X_sc, O = data$O, w = data$w)
+      w <- data$w; w_pos <- w > .Machine$double.eps
+      XtWX <- crossprod(nrm$X_sc, w * nrm$X_sc)
+      if (!is.null(private$floor)) log_factorial <- .logfactorial(data$Y)
+      ## residual covariance of the variational parameters, B being profiled
+      residual_cov <- function(M, S2) {
+        R <- M - nrm$X_sc %*% solve(XtWX, crossprod(nrm$X_sc, w * M))
+        (crossprod(R, w * R) + diag(colSums(w * S2), self$p, self$p)) / sum(w)
+      }
       ## penalty matrix, on the scale of the starting point (correlation scale): fixed
       ## along the fit, so that the loop is an ascent of pen_loglik (#203), whose relative
       ## change is the convergence test
+      private$Sigma <- residual_cov(private$M, private$S2)
       rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale)
-      glasso_nonconv <- 0L; glasso_stalled <- 0L; glasso_indefinite <- 0L; n_floor <- 0L
-      last_glasso <- NULL # graphical Lasso output of the last iterate kept
-      failure <- NULL
-      w_pos <- data$w > .Machine$double.eps
-      if (!is.null(private$floor)) log_factorial <- .logfactorial(data$Y)
-      while (!cond) {
-        iter <- iter + 1
-        if (config$trace > 1) cat("", iter)
-        ## M step: graphical Lasso for Omega
-        glasso_out <- graphical_lasso(private$Sigma, rho = rho)
-        if (!glasso_out$converged) glasso_nonconv <- glasso_nonconv + 1L
-        if (!all(is.finite(glasso_out$wi))) {
-          failure <- paste("the graphical Lasso failed (", glasso_out$status, ")", sep = "")
-          break
-        }
-        if (glasso_out$status == "stalled") glasso_stalled <- glasso_stalled + 1L
-        if (glasso_out$shift > 0) glasso_indefinite <- glasso_indefinite + 1L
-        ## (the torch backend reads Omega from the object)
-        previous_Omega <- private$Omega
-        private$Omega <- args$params$Omega <- Matrix::symmpart(glasso_out$wi)
+      glasso_nonconv <- 0L; glasso_stalled <- 0L; glasso_indefinite <- 0L
 
-        ## VE step and B, at fixed Omega
-        optim_out <- do.call(private$optimizer$main, args)
+      ## One turn of the alternating optimization from the variational parameters (M, S2):
+      ## graphical Lasso on their residual covariance (M step), then VE step at this Omega,
+      ## and the floor. Returns the new parameters and minus the penalized bound.
+      step <- function(par) {
+        glasso_out <- graphical_lasso(residual_cov(par$M, par$S2), rho = rho)
+        if (!glasso_out$converged) glasso_nonconv <<- glasso_nonconv + 1L
+        if (!all(is.finite(glasso_out$wi)))
+          return(list(parameters = par, objective = Inf,
+                      failure = paste("the graphical Lasso failed (", glasso_out$status, ")", sep = "")))
+        if (glasso_out$status == "stalled") glasso_stalled <<- glasso_stalled + 1L
+        if (glasso_out$shift > 0) glasso_indefinite <<- glasso_indefinite + 1L
+        Omega <- Matrix::symmpart(glasso_out$wi)
+        private$Omega <- Omega # (the torch backend reads Omega from the object)
+        B <- solve(XtWX, crossprod(nrm$X_sc, w * par$M))
+        optim_out <- private$optimizer$main(data = ve_data, config = inner_config,
+                                            params = list(B = B, M = par$M, S2 = par$S2, Omega = Omega))
         ## the floor applies to a species once its latent variance has exceeded
         ## the threshold of the degenerate species
+        floored <- par$floored; n_floor <- 0L
         if (!is.null(private$floor)) {
           floored <- floored | diag(as.matrix(optim_out$Sigma)) > latent_variance_threshold()
-          optim_out <- project_latent_floor(optim_out, args$data, args$params$Omega, private$floor, floored,
-                                            log_factorial)
+          optim_out <- project_latent_floor(optim_out, ve_data, Omega, private$floor, floored, log_factorial)
           n_floor <- optim_out$n_floor; optim_out$n_floor <- NULL
         }
+        loglik_obj <- -sum(w[w_pos] * optim_out$Ji[w_pos])
+        if (!is.finite(loglik_obj))
+          return(list(parameters = par, objective = Inf, failure = "the objective is not finite"))
+        list(parameters = list(M = optim_out$M, S2 = optim_out$S2, floored = floored),
+             objective  = loglik_obj + .5 * sum(w) * sum(abs(rho * as.matrix(Omega))),
+             loglik_obj = loglik_obj, Omega = Omega, optim_out = optim_out, glasso_out = glasso_out,
+             n_floor = n_floor)
+      }
 
-        ## an iterate with a non-finite objective is not kept
-        new_objective <- -sum(data$w[w_pos] * optim_out$Ji[w_pos])
-        if (!is.finite(new_objective)) {
-          private$Omega <- previous_Omega
-          failure <- "the objective is not finite"
-          break
-        }
-        do.call(self$update, optim_out)  # private$B now holds B_sc
-        last_glasso <- glasso_out
+      par <- list(M = private$M, S2 = private$S2, floored = floored)
+      accepted_Omega <- private$Omega
+      objective     <- numeric(config$maxit_out)   # minus the bound
+      pen_objective <- numeric(config$maxit_out)   # minus the penalized bound
+      convergence   <- numeric(config$maxit_out)
+      objective.old <- Inf
+      ## (SQUAREM does not speed this loop up: the map of the turns is only piecewise smooth,
+      ## the support of the graphical Lasso changing along the turns)
+      iter <- 0L; n_floor <- 0L
+      last_glasso <- NULL # graphical Lasso output of the last iterate kept
+      failure <- NULL
+      repeat {
+        if (config$trace > 1) cat("", iter + 1L)
+        new <- step(par)
+        ## an iterate that failed is not kept
+        if (!is.null(new$failure)) { failure <- new$failure; break }
+        iter <- iter + 1L
+        do.call(self$update, new$optim_out)  # private$B now holds B_sc
+        accepted_Omega <- new$Omega
+        last_glasso <- new$glasso_out
         private$rho_glasso <- rho
+        n_floor <- new$n_floor
 
         ## Check convergence
-        objective[iter]     <- new_objective
-        pen_objective[iter] <- new_objective + .5 * sum(data$w) * sum(abs(rho * as.matrix(private$Omega)))
-        convergence[iter]   <- abs(pen_objective[iter] - objective.old)/abs(pen_objective[iter])
-        if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
-
-        ## Prepare next iterate (private$B = B_sc from self$update above)
-        args$params <- list(B = private$B, M = private$M, S2 = private$S2)
-        objective.old <- pen_objective[iter]
+        objective[iter]     <- new$loglik_obj
+        pen_objective[iter] <- new$objective
+        convergence[iter]   <- abs(new$objective - objective.old)/abs(new$objective)
+        par <- new$parameters
+        objective.old <- new$objective
+        if (convergence[iter] < config$ftol_out || iter >= config$maxit_out) break
       }
-      if (!is.null(failure)) iter <- iter - 1 # the iterations actually kept
+      private$Omega <- accepted_Omega
+      floored <- par$floored
 
       ## Restore B to original scale before leaving
       private$B <- sweep(private$B, 1, nrm$scales, "/")
@@ -164,7 +178,7 @@ PLNnetworkfit <- R6Class(
       }
       ## a stalled solve has stopped moving: only the numerical failures are reported
       if (is.null(failure) && last_glasso$status %in% c("degenerate", "inner_failure", "max_iter"))
-        warning("The graphical Lasso failed to converge (", glasso_out$status,
+        warning("The graphical Lasso failed to converge (", last_glasso$status,
                 ") for penalty ", format(self$penalty),
                 ": the estimated network may be unreliable.", call. = FALSE)
     },
