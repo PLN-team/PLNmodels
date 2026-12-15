@@ -1,57 +1,48 @@
-Submitting PLNmodels version 1.3.2 to CRAN
+Submitting PLNmodels version 1.4.0 to CRAN
 
-This release replaces the dependency on glassoFast by an internal graphical
-Lasso solver, and fixes a constant in PLNPCA's variational bound. There is no
-change to the package's existing API; one function is added.
+This release changes the default optimizers of most models and the default
+penalty of the network models, and adds tools for inference on the regression
+coefficients. Fitted values change for most models: every change of default is
+listed in NEWS.md, with the arguments that restore the former behavior. No
+exported function is removed; one argument is deprecated, with a warning.
 
-## Main change
+## Main changes
 
-`PLNnetwork()` and `ZIPLNnetwork()` called `glassoFast::glassoFast()` at every
-step of their alternating optimization. glassoFast's Fortran routine can loop
-forever on a nearly collapsed covariance matrix: its inner coordinate descent
-has no bound, and since it never returns to R, no R-level timeout can stop it.
-This was observed in practice in large simulation campaigns.
+* `PLN()`, `PLNLDA()`, `PLNmixture()` and `PLNnetwork()` now use the package's
+  own C++ Newton optimizer by default instead of NLOPT, which remains
+  available. It reaches a better variational bound in the same time or faster.
+  `ZIPLN()` keeps this optimizer and gets better starting points. `PLNPCA()`
+  keeps NLOPT by default.
+* `PLNnetwork()` and `ZIPLNnetwork()` penalize residual correlations instead of
+  covariances, which removes artificial hubs; penalty paths and selected
+  networks change.
+* New `confint()` method, `test_coefficients()` and `test_covariates()`, based
+  on an exact sandwich estimator of the variance of the regression
+  coefficients, computed on demand. New `structural_zeros()`.
 
-The package now ships its own C++ port of the same algorithm
-(`src/graphical_lasso.h`, shared with the normalblockr package), which:
+## Reverse dependencies
 
-* always terminates (non-finite input and zero-variance coordinates are
-  rejected up front, the inner loop is bounded) and reports non-convergence;
-* checks for user interrupts and R time limits regularly;
-* gives the same results as glassoFast on ordinary input, up to machine
-  precision.
+There are two reverse dependencies on CRAN:
 
-It is exported as `graphical_lasso()`. glassoFast moves from `Imports` to
-`Suggests`, where it is only used by tests checking the equivalence of the two
-solvers (skipped when it is not installed). `Rcpp (>= 1.0.10)` is now required,
-for its unwind-protect mechanism.
-
-## Other changes
-
-`PLNPCA()`'s variational bound carried a spurious constant, making the reported
-log-likelihood (and hence BIC and ICL) too high by `n * p / 2`. Reported by a
-user comparing a full-rank `PLNPCA()` fit with a `PLN()` one. The values
-returned by `PLNPCA()` therefore change in this release; the selected rank does
-not, the term being constant across ranks. The package has no reverse
-dependencies on CRAN.
-
-`PLNnetwork()` and `ZIPLNnetwork()` no longer fail outright when one model along
-the penalty path cannot be fitted (contributed by Ryan Friedman, added to the
-authors as a contributor).
+* colvR (Imports): `R CMD check` against this version is OK. colvR passes the
+  configuration of `PLNPCA_param()` to its own NLOPT code; this is why the
+  default optimizer of `PLNPCA()` is left unchanged.
+* mzimp (Suggests): it lists PLNmodels in Suggests without calling it.
 
 ## Test environments
 
-* local Linux (Ubuntu 24.04, R 4.6.1): `R CMD check --as-cran`, no ERROR, no
-  WARNING. Its two NOTEs are specific to the local machine (a non-portable
-  compilation flag from Ubuntu's R toolchain defaults; HTML Tidy not installed).
-* GitHub Actions: Linux (R-devel, R-release), macOS and Windows (R-devel,
-  R-release, R-oldrel).
+* local Linux (Ubuntu 24.04, R 4.6.2): `R CMD check --as-cran`, no ERROR, no
+  WARNING. Its NOTE is specific to the local machine (a non-portable
+  compilation flag from Ubuntu's R toolchain defaults).
+* GitHub Actions: Linux (R-devel, R-release), macOS (R-release) and Windows
+  (R-release, R-oldrel).
 * R-hub containers, given the amount of new C++ code in this release:
-  `gcc-asan` (ASAN + UBSAN), `clang-asan`, `clang-ubsan` and `atlas`, all OK.
-* win-builder (R-devel, R-release, R-oldrel): all OK with no NOTE.
+  `gcc-asan` (ASAN + UBSAN), `clang-asan`, `clang-ubsan` and `atlas`.
+* win-builder (R-devel, R-release, R-oldrel).
 
 ## R CMD check results
 
 Possibly one NOTE, unchanged from previous submissions:
 
-* installed size (~34Mb, `libs`: RcppArmadillo, nlopt, torch).
+* installed size (~40Mb, of which 34Mb in `libs`: the shared library of
+  templated C++ code built on RcppArmadillo).
