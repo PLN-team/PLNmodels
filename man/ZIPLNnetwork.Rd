@@ -28,7 +28,8 @@ ZIPLNnetwork(
 \item "single" (default, one parameter shared by all counts)
 \item "col" (one parameter per variable / feature)
 \item "row" (one parameter per sample / individual).
-If covariates are specified in the formula RHS (see details) this parameter is ignored.
+When the formula has a zero-inflation part (see details), the zero inflation depends on its covariates (model
+\code{"covar"}, see the field \code{zi_model} of the fit) and this argument is ignored, with a message if it is set.
 }}
 
 \item{penalties}{an optional vector of positive real number controlling the level of sparsity of the underlying network. if NULL (the default), will be set internally. See \code{PLNnetwork_param()} for additional tuning of the penalty. With the default \code{penalty_scale = "correlation"}, the penalties apply on the scale of the correlations and lie between 0 and 1; until version 1.3.2 they were on the covariance scale, which \code{PLNnetwork_param(penalty_scale = "covariance")} gives back. When penalties above 1 are given without choosing the scale, they are taken as penalties on the covariance scale and converted, with a warning (see \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).}

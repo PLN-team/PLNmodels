@@ -25,6 +25,21 @@ test_that("ZIPLN: Check that ZIPLN is running and robust",  {
 
 })
 
+test_that("ZIPLN: the zi argument is validated, and ignored with a message under a zero-inflation formula (#204)",  {
+  ctrl <- ZIPLN_param(trace = 0)
+  expect_error(ZIPLN(Abundance ~ 1, data = trichoptera, zi = "foo", control = ctrl), "must be one of")
+  expect_error(ZIPLN(Abundance ~ 1 | Wind, data = trichoptera, zi = "foo", control = ctrl), "must be one of")
+  expect_silent(fit <- ZIPLN(Abundance ~ 1 | Wind, data = trichoptera, control = ctrl))
+  expect_equal(fit$zi_model, "covar")
+  expect_message(fit <- ZIPLN(Abundance ~ 1 | Wind, data = trichoptera, zi = "row", control = ctrl), "ignored")
+  expect_equal(fit$zi_model, "covar")
+  expect_equal(ZIPLN(Abundance ~ 1, data = trichoptera, zi = "co", control = ctrl)$zi_model, "col")
+  expect_message(net <- ZIPLNnetwork(Abundance ~ 1 | Wind, data = trichoptera, zi = "col", penalties = 0.5,
+                                     control = ZIPLNnetwork_param(trace = 0)), "ignored")
+  expect_equal(net$models[[1]]$zi_model, "covar")
+  expect_error(ZIPLNnetwork(Abundance ~ 1, data = trichoptera, zi = "foo"), "must be one of")
+})
+
 test_that("ZIPLN: Routine comparison between the different covariance models",  {
   model_full      <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(covariance = "full"     , trace = 0))
   model_diagonal  <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(covariance = "diagonal" , trace = 0))

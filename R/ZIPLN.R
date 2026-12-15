@@ -9,7 +9,8 @@
 #' - "single" (default, one parameter shared by all counts)
 #' - "col" (one parameter per variable / feature)
 #' - "row" (one parameter per sample / individual).
-#' If covariates are specified in the formula RHS (see details) this parameter is ignored.
+#' When the formula has a zero-inflation part (see details), the zero inflation depends on its covariates (model
+#' `"covar"`, see the field `zi_model` of the fit) and this argument is ignored, with a message if it is set.
 #'
 #' @details
 #' Covariates for the Zero-Inflation parameter (using a logistic regression model) can be specified in the formula RHS using the pipe
@@ -38,7 +39,7 @@ ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control
 
   ## extract the data matrices and weights
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
-  control$ziparam <- ifelse((data_$zicovar), "covar", match.arg(zi))
+  control$ziparam <- zi_model(zi, !missing(zi), data_$zicovar)
 
   ## initialization and optimization, from each starting point
   if (control$trace > 0) cat("\n Adjusting a ZI-PLN model with",
@@ -161,4 +162,16 @@ ZIPLN_param <- function(
     inception     = inception ,
     init          = init      ), class = "PLNmodels_param")
 
+}
+
+## Model of the zero inflation (#204): zi, validated, or "covar" when the formula has a
+## zero-inflation part, zi being then ignored, with a message if it was set
+zi_model <- function(zi, zi_set, zicovar) {
+  choices <- c("single", "row", "col")
+  zi <- tryCatch(match.arg(zi, choices), error = function(e)
+    cli::cli_abort("{.arg zi} must be one of {.or {.val {choices}}}.", call = NULL))
+  if (!zicovar) return(zi)
+  if (zi_set)
+    cli::cli_inform(c("i" = "The formula has a zero-inflation part: the zero inflation depends on its covariates (model {.val covar}), and {.code zi = \"{zi}\"} is ignored."))
+  "covar"
 }

@@ -89,6 +89,10 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   term, and preconditioned in two levels as in `PLN()` (`coarse = TRUE`, new). Better,
   and mostly faster; `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE
   step. Not used with a sparse covariance nor in `ZIPLNnetwork()`.
+* **The argument `zi` is always validated** (#204): an invalid value is an error, even
+  when the formula has a zero-inflation part (`Y ~ X | X0`). In the latter case the zero
+  inflation depends on the covariates of that part (model `"covar"`, see `$zi_model`) and
+  `zi` is ignored, now with a message when it is set. Same in `ZIPLNnetwork()`.
 
 ## Degenerate species and structural zeros
 

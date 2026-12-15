@@ -24,7 +24,7 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 
   ## extract the data matrices and weights
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
-  control$ziparam <- ifelse((data_$zicovar), "covar", match.arg(zi))
+  control$ziparam <- zi_model(zi, !missing(zi), data_$zicovar)
 
   ## initialization
   if (control$trace > 0) cat("\n Initialization...")
