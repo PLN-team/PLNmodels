@@ -18,28 +18,14 @@ residual_covariance <- function(fit, X, w = rep(1, nrow(X))) {
 }
 
 ## Penalty matrix of the graphical Lasso: penalty * weights, times
-## sqrt(D_ii D_jj) on the correlation scale (graphical Lasso on the correlations),
-## with D = diag(S), or the variances D given (frozen scale, see frozen_scale())
-glasso_penalty <- function(penalty, weights, S, scale = "covariance", D = NULL) {
+## sqrt(S_ii S_jj) on the correlation scale (graphical Lasso on the correlations).
+## Network fits pass the residual covariance of their starting point, so that the
+## penalty, hence the criterion maximized by the alternating loop, is fixed along
+## the fit (#203)
+glasso_penalty <- function(penalty, weights, S, scale = "covariance") {
   rho <- penalty * weights
-  if (identical(scale, "correlation")) {
-    if (is.null(D)) D <- diag(as.matrix(S))
-    rho <- rho * tcrossprod(sqrt(D))
-  }
+  if (identical(scale, "correlation")) rho <- rho * tcrossprod(sqrt(diag(as.matrix(S))))
   rho
-}
-
-## Variances that set the correlation scale of the penalty once for all, so that the
-## alternating optimization of a network fit maximizes a fixed criterion (#203):
-## config_optim$scale_frozen is "none" (recomputed at every M step), "inception" (the
-## diagonal of the residual covariance of the inception, D_inception, for the whole
-## path) or "model" (that of the starting point of each fit, S_start).
-frozen_scale <- function(config, D_inception, S_start) {
-  switch(if (is.null(config$scale_frozen)) "none" else config$scale_frozen,
-         "none"      = NULL,
-         "inception" = if (is.null(D_inception)) diag(as.matrix(S_start)) else D_inception,
-         "model"     = diag(as.matrix(S_start)),
-         stop("scale_frozen must be \"none\", \"inception\" or \"model\".", call. = FALSE))
 }
 
 ## Penalty weights of a network fit: all ones by default, symmetric and

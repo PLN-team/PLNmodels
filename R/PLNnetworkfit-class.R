@@ -43,8 +43,6 @@ PLNnetworkfit <- R6Class(
       private$rho    <- check_penalty_weights(control$penalty_weights, self$p, control$penalize_diagonal)
       if (!is.null(control$penalty_scale)) private$scale <- control$penalty_scale
       private$floor  <- control$latent_floor
-      if (!is.null(control$inception))
-        private$D_inception <- diag(as.matrix(residual_covariance(control$inception, data$X, data$w)))
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -57,10 +55,10 @@ PLNnetworkfit <- R6Class(
       B_sc <- sweep(private$B, 1, nrm$scales, "*")
 
       cond <- FALSE; iter <- 0
-      objective   <- numeric(config$maxit_out)
-      convergence <- numeric(config$maxit_out)
-      ## start from the standard PLN at initialization
-      objective.old <- -self$loglik
+      objective     <- numeric(config$maxit_out)
+      pen_objective <- numeric(config$maxit_out)
+      convergence   <- numeric(config$maxit_out)
+      objective.old <- Inf
       ## species bounded by the floor so far along the path (see Networkfamily$optimize)
       floored <- if (is.null(config$floored)) rep(FALSE, self$p) else config$floored
       config$floored <- NULL
@@ -76,12 +74,10 @@ PLNnetworkfit <- R6Class(
                    config = inner_config)
       M_res_init <- private$M - nrm$X_sc %*% B_sc
       private$Sigma <- crossprod(M_res_init)/self$n + diag(colMeans(private$S2), self$p, self$p)
-      ## frozen scale of the penalty, if any: the loop then maximizes a fixed criterion,
-      ## pen_loglik, whose relative change is the convergence test
-      private$D_scale <- frozen_scale(config, private$D_inception, private$Sigma)
-      fixed_criterion <- !is.null(private$D_scale)
-      pen_objective <- numeric(config$maxit_out)
-      if (fixed_criterion) objective.old <- Inf
+      ## penalty matrix, on the scale of the starting point (correlation scale): fixed
+      ## along the fit, so that the loop is an ascent of pen_loglik (#203), whose relative
+      ## change is the convergence test
+      rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale)
       glasso_nonconv <- 0L; glasso_stalled <- 0L; glasso_indefinite <- 0L; n_floor <- 0L
       last_glasso <- NULL # graphical Lasso output of the last iterate kept
       failure <- NULL
@@ -91,7 +87,6 @@ PLNnetworkfit <- R6Class(
         iter <- iter + 1
         if (config$trace > 1) cat("", iter)
         ## M step: graphical Lasso for Omega
-        rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale, private$D_scale)
         glasso_out <- graphical_lasso(private$Sigma, rho = rho)
         if (!glasso_out$converged) glasso_nonconv <- glasso_nonconv + 1L
         if (!all(is.finite(glasso_out$wi))) {
@@ -129,13 +124,12 @@ PLNnetworkfit <- R6Class(
         ## Check convergence
         objective[iter]     <- new_objective
         pen_objective[iter] <- new_objective + .5 * sum(data$w) * sum(abs(rho * as.matrix(private$Omega)))
-        current <- if (fixed_criterion) pen_objective[iter] else objective[iter]
-        convergence[iter] <- abs(current - objective.old)/abs(current)
+        convergence[iter]   <- abs(pen_objective[iter] - objective.old)/abs(pen_objective[iter])
         if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
 
         ## Prepare next iterate (private$B = B_sc from self$update above)
         args$params <- list(B = private$B, M = private$M, S2 = private$S2)
-        objective.old <- current
+        objective.old <- pen_objective[iter]
       }
       if (!is.null(failure)) iter <- iter - 1 # the iterations actually kept
 
@@ -158,7 +152,7 @@ PLNnetworkfit <- R6Class(
       if (is.null(last_glasso)) {
         ## Not a single iterate kept: the fit is marked as failed (its criteria
         ## are NA), with the precision matrix of the empty network
-        private$rho_glasso <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale, private$D_scale)
+        private$rho_glasso <- rho
         private$Omega <- diag(1 / (diag(as.matrix(private$Sigma)) + diag(private$rho_glasso)), self$p, self$p)
         private$Ji    <- rep(NA_real_, self$n)
         warning("The alternating optimization failed at its first iteration for penalty ",
@@ -239,8 +233,6 @@ PLNnetworkfit <- R6Class(
     rho    = NA,  # the p x p penalty weight
     rho_glasso = NULL, # the penalty matrix of the graphical Lasso of the iterate kept
     scale  = "covariance", # the scale of the penalty: "covariance" or "correlation"
-    D_inception = NULL, # diagonal of the residual covariance of the inception, if any
-    D_scale = NULL, # variances setting the correlation scale when frozen (see frozen_scale())
     floor  = NULL, # lower bound on exp(O + M), if any
     gamma_ebic = 0.5 # the tuning parameter of the EBIC
   ),
@@ -265,7 +257,7 @@ PLNnetworkfit <- R6Class(
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param number of parameters in the current PLN model
     nb_param        = function() {self$p * self$d + self$p + self$n_edges},
-    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the M step of the last iteration maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{\sqrt{S_{ii} S_{jj}}}
+    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{\sqrt{S_{ii} S_{jj}}}, with `S` the residual covariance of the starting point of the fit
     pen_loglik      = function() {
       if (is.null(private$rho_glasso)) return(NA_real_)
       self$loglik - .5 * sum(self$weights) * sum(abs(private$rho_glasso * as.matrix(private$Omega)))

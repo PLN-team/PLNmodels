@@ -21,8 +21,16 @@ have changed: penalty paths, criteria and selected models differ from version 1.
 * **The diagonal of the precision matrix is no longer penalized**
   (`penalize_diagonal = FALSE`), and `PLNnetwork()` starts from a diagonal inception
   (`inception_cov = "diagonal"`): penalty paths now start from the empty network.
+* **On the correlation scale, the scale of the penalty is set once per fit**, from the
+  residual covariance at its start (that of the previous fit along the path), instead
+  of being recomputed at every iteration (#203). The alternating optimization then
+  maximizes a fixed criterion instead of looking for a fixed point: it is monotone, up
+  to the latent floor. In simulations with a known network, the networks are the same,
+  and the fits of `PLNnetwork()` take half as many iterations, and half the time.
 * `$pen_loglik` is now the criterion actually maximized, `loglik - n/2 * sum(abs(rho *
   Omega))` with `rho` the penalty matrix (weights and scale included); its values change.
+  The outer loop of `PLNnetwork()` tests its convergence on this criterion, recorded
+  along the iterations, with the opposite sign, in `$optim_par$pen_objective`.
 
 **To get the former behavior back:**
 

@@ -83,14 +83,14 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @param n_penalties an integer that specifies the number of values for the penalty grid when internally generated. Ignored when penalties is non `NULL`
 #' @param min_ratio the penalty grid ranges from the minimal value that produces a sparse to this value multiplied by `min_ratio`. Default is 0.1.
 #' @param penalize_diagonal boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is \code{FALSE}.
-#'   Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho} on the covariance
-#'   scale, \eqn{\Sigma_{ii} = S_{ii} (1 + \rho)} on the correlation scale), which the VE step then feeds back into
-#'   the residual covariance \eqn{S}: along the path, the network may then never become empty, and the latent
-#'   variances diverge (#180).
+#'   Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho_{ii}}, with
+#'   \eqn{\rho_{ii}} the penalty on the diagonal), which the VE step then feeds back into the residual covariance
+#'   \eqn{S}: along the path, the network may then never become empty, and the latent variances diverge (#180).
 #' @param penalty_weights either a single or a list of p x p matrix of weights (default: all weights equal to 1) to adapt the amount of shrinkage to each pairs of node. Must be symmetric with positive values.
 #' @param penalty_scale character, the scale on which the l1 penalty applies. `"correlation"` (default) penalizes
 #'   the entries of the precision matrix on the scale of the variables, with a penalty
-#'   \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the current residual covariance.
+#'   \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
+#'   start of the fit.
 #'   This amounts to applying the graphical-Lasso to the residual *correlation* matrix and rescaling the result, the
 #'   correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 #'   between 0 and 1. `"covariance"`, the only
@@ -113,7 +113,8 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @section Outer-loop optimization parameters:
 #' `PLNnetwork_param()` adds two parameters controlling the alternating GLASSO/VEM loop; the other
 #' entries of `config_optim` control the inception PLN and the VE steps, with the defaults of [PLN_param()]:
-#' * "ftol_out" outer alternating solver stops when the objective changes by less than ftol_out (relative). Default is 1e-5
+#' * "ftol_out" outer alternating solver stops when the penalized objective (see the field `pen_loglik` of a
+#'   [`PLNnetworkfit`]) changes by less than ftol_out (relative). Default is 1e-5
 #' * "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 20
 #'
 #' Until version 1.3.2, the alternating loop was controlled by `ftol_em` and `maxit_em`, which the inception
@@ -121,13 +122,17 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #'
 #' @section Scale of the penalty:
 #' With `penalty_scale = "correlation"`, the penalty on the pair \eqn{(i, j)} is \eqn{\lambda w_{ij} \sqrt{S_{ii} S_{jj}}},
-#' recomputed at each M step from the current residual covariance \eqn{S}. Without weights, the precision matrix is
+#' where \eqn{S} is the residual covariance at the start of the fit, that is of the previous fit along the path (warm
+#' start). Without weights, the precision matrix is
 #' \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 #' estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 #' et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the
 #' covariance scale. The grid of penalties is built on
-#' the residual correlation of the inception, and lies between 0 and 1. Since the weights depend on \eqn{S}, the
-#' alternating optimization does not maximize a fixed penalized criterion: it looks for a fixed point.
+#' the residual correlation of the inception, and lies between 0 and 1. The scale is set once per fit, so that the
+#' alternating optimization maximizes a fixed penalized criterion, the field `pen_loglik` of the fit; it would look for
+#' a fixed point if the scale followed the residual covariance along the iterations. In the simulations of
+#' `inst/simus_PLNnetwork/frozen_scale/`, the two give the same networks, and the fixed scale halves the number of
+#' iterations.
 #'
 #' It is the default since version 1.3.3. In simulations with a known network (a hundred configurations of graph,
 #' sample size, dimension, latent variances and abundances, with or without species absent from groups of samples),
