@@ -1,7 +1,7 @@
 # Optimization methods in PLNmodels
 
 All the models in **PLNmodels** are fitted by *variational inference*:
-each one maximises a tractable lower bound of an otherwise intractable
+each one maximizes a tractable lower bound of an otherwise intractable
 log-likelihood. This document describes, model by model, **which
 optimizer is used** and, for the home-made `"builtin"` backend, **the
 mathematical principles** behind it.
@@ -16,8 +16,8 @@ drive Poisson emissions
 $`Y_{ij}\,|\,Z_{ij}\sim\mathcal P(\exp(O_{ij}+Z_{ij}))`$.
 
 Because the marginal likelihood integrates out $`\mathbf Z`$, inference
-maximises a **variational lower bound** (the ELBO) obtained with a
-factorised Gaussian approximation
+maximizes a **variational lower bound** (the ELBO) obtained with a
+factorized Gaussian approximation
 $`q(\mathbf Z_i)=\mathcal N(\mathbf x_i^\top\mathbf B+\mathbf m_i,\ \mathrm{diag}(\mathbf s_i^2))`$.
 Writing $`\boldsymbol\Omega=\boldsymbol\Sigma^{-1}`$,
 $`\mathbf A=\exp(\mathbf O+\mathbf X\mathbf B+\mathbf M+\tfrac12\mathbf S^2)`$
@@ -37,11 +37,11 @@ $`\mathbf S^2`$ (one pair per observation and per latent dimension); the
 the covariance structure $`\boldsymbol\Sigma`$ (or
 $`\boldsymbol\Omega`$). Optimization alternates a **VE-step** (update
 $`\mathbf M,\mathbf S^2`$ at fixed model parameters) with an **M-step**
-(update $`\mathbf B,\boldsymbol\Sigma`$), until the ELBO stabilises. The
+(update $`\mathbf B,\boldsymbol\Sigma`$), until the ELBO stabilizes. The
 different models change *what structure is imposed* on
 $`\boldsymbol\Sigma`$ (or on the emission), not this general scheme.
-Throughout, the variances are optimised in the unconstrained
-parametrisation $`\boldsymbol\psi=\log\mathbf S^2`$.
+Throughout, the variances are optimized in the unconstrained
+parametrization $`\boldsymbol\psi=\log\mathbf S^2`$.
 
 ## 2 Which optimizer for which model
 
@@ -60,7 +60,7 @@ each `*_param()` helper:
 
 | Model | Imposed structure | Backends | Default | builtin optimizer |
 |----|----|----|----|----|
-| `PLN` | $`\boldsymbol\Sigma`$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint coordinate Newton, EM loop accelerated by SQUAREM (§3.1) |
+| `PLN` | $`\boldsymbol\Sigma`$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint Newton VE-step with a two-level preconditioner, EM loop accelerated by SQUAREM (§3.1) |
 | `PLNLDA` | PLN with per-group means | (via `PLN`) | **builtin** | as `PLN` |
 | `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | nlopt, builtin, torch | **nlopt** | profiled trust-region Newton (§3.4) |
 | `PLNnetwork` | sparse $`\boldsymbol\Omega`$ ($`\ell_1`$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
@@ -70,7 +70,7 @@ each `*_param()` helper:
 
 The default is `builtin` everywhere but `PLNPCA`, which keeps `nlopt`
 (conservative, well tested). `PLN` and `PLNLDA` switched to `builtin` in
-version 1.3.3, once its EM loop was accelerated (§3.1): it then reaches
+version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches
 a better bound than `nlopt` on every benchmark data set, in the same
 total time.
 
@@ -87,16 +87,16 @@ At fixed $`(\mathbf B,\boldsymbol\Omega)`$ the bound decouples across
 observations, and for each observation the pair
 $`(\mathbf m_i,\boldsymbol\psi_i)`$ is updated by a **Newton step that
 is joint in $`(m,\psi)`$ but diagonal across the $`p`$ coordinates**.
-Per entry $`(i,j)`$ the gradient is
+Per entry $`(i,j)`$ the gradient of the objective minimized, $`-J`$, is
 
 ``` math
-\partial_{m}J = (\mathbf M\boldsymbol\Omega)_{ij}+A_{ij}-Y_{ij},
+-\partial_{m}J = (\mathbf M\boldsymbol\Omega)_{ij}+A_{ij}-Y_{ij},
 \qquad
-\partial_{\psi}J = \tfrac12\big(A_{ij}S^2_{ij}+\omega_{jj}S^2_{ij}-1\big),
+-\partial_{\psi}J = \tfrac12\big(A_{ij}S^2_{ij}+\omega_{jj}S^2_{ij}-1\big),
 ```
 
-and the $`2\times2`$ Hessian block, using $`\omega_{jj}=\Omega_{jj}`$,
-is
+and the $`2\times2`$ block of its Hessian, using
+$`\omega_{jj}=\Omega_{jj}`$, is
 
 ``` math
 H=\begin{pmatrix} A_{ij}+\omega_{jj} & \tfrac12 A_{ij}S^2_{ij}\\[2pt]
@@ -104,17 +104,20 @@ H=\begin{pmatrix} A_{ij}+\omega_{jj} & \tfrac12 A_{ij}S^2_{ij}\\[2pt]
 ```
 
 so the joint step is obtained by inverting a $`2\times2`$ matrix in
-closed form (`compute_joint_step_MS` in `src/covariance_pln.h`). Solving
-$`(m,\psi)`$*together* captures the coupling between the mean and its
-variance and converges in a handful of passes. The cross term
-$`\tfrac12 A_{ij}S^2_{ij}`$ is exactly this coupling; a separate fixed
-point for $`\psi`$ would ignore it.
+closed form (`joint_blocks` and `solve_blocks` in
+`src/covariance_pln.h`). Solving $`(m,\psi)`$*together* captures the
+coupling between the mean and its variance and converges in a handful of
+passes. The cross term $`\tfrac12 A_{ij}S^2_{ij}`$ is exactly this
+coupling; a separate fixed point for $`\psi`$ would ignore it.
 
 The **M-step** is analytic. The regression coefficients are profiled
 out,
 $`\widehat{\mathbf B}=(\mathbf X^\top\mathbf W\mathbf X)^{-1}\mathbf X^\top\mathbf W\,\mathbf M_{\text{full}}`$,
-and the covariance is the empirical variational covariance,
-$`\widehat{\boldsymbol\Sigma}=\tfrac1n\big(\mathbf M^\top\mathbf M+\mathrm{diag}(\textstyle\sum_i\mathbf s_i^2)\big)`$,
+and the covariance is the empirical variational covariance of the
+residual means
+$`\mathbf M=\mathbf M_{\text{full}}-\mathbf X\widehat{\mathbf B}`$, with
+the observation weights $`w_i`$,
+$`\widehat{\boldsymbol\Sigma}=\big(\mathbf M^\top\mathbf W\mathbf M+\mathrm{diag}(\textstyle\sum_i w_i\mathbf s_i^2)\big)/\textstyle\sum_i w_i`$,
 projected onto the requested structure (full, diagonal, spherical,
 fixed, or the genetic $`\sigma^2(\rho\mathbf C+(1-\rho)\mathbf I)`$
 solved by 1-D bisection on $`\rho`$). All variants share one templated
@@ -145,14 +148,48 @@ and slowly when the latent means of small counts are poorly determined
   it, and on large counts it dominates them: a relative tolerance on the
   objective without it was up to 250 times looser than it read.
 
-The cell-wise Newton step ignores the coupling of the variational means
-through $`\boldsymbol\Omega`$ and through the profiled $`\mathbf B`$,
-which slows it down when the VE-step is the whole optimization. With
-`cg_max > 1`, the Newton step is computed by **conjugate gradients
-preconditioned by the $`2\times2`$ blocks** (a truncated Newton step,
-the Hessian-vector product $`w\odot(A\odot v + Q v\boldsymbol\Omega)`$
-being cheap). It is the default with `covariance = "fixed"`
-(`cg_max = 5`).
+**Beyond the cell-wise step.** The cell-wise Newton step ignores the
+coupling of the variational means through $`\boldsymbol\Omega`$ and
+through the profiled $`\mathbf B`$. With $`\mathbf B`$ profiled, the
+VE-step moves $`\mathbf M`$ in the range of
+$`\mathbf Q=\mathbf I-\mathbf X\mathbf P_X`$, and the Newton system
+reads
+$`\mathbf H\mathbf V=\mathbf w\odot(\mathbf A\odot\mathbf V+\mathbf Q\mathbf V\boldsymbol\Omega)`$
+in $`\mathbf M`$ (coupled to $`\boldsymbol\psi`$ cell by cell). Two
+tools solve it better:
+
+- **Conjugate gradients** (`cg_max > 1`): a truncated Newton step,
+  preconditioned by the $`2\times2`$ blocks, each iteration costing one
+  product by $`\boldsymbol\Omega`$. It is the default with
+  `covariance = "fixed"` (`cg_max = 5`), where the VE-step is the whole
+  optimization, and in `ZIPLN`.
+- **A two-level preconditioner** (`coarse = TRUE`). The ill-conditioning
+  of the system comes mostly from the profiling of $`\mathbf B`$, not
+  from the off-diagonal entries of $`\boldsymbol\Omega`$. Along the
+  directions of $`\mathbf B`$, $`\mathbf V=\mathbf X\mathbf C`$, the
+  penalty is flat ($`\mathbf Q\mathbf X=0`$) and the curvature is the
+  data term only, $`A_{ij}`$, whereas the cell-wise step uses
+  $`A_{ij}+\omega_{jj}`$: on small counts it moves $`\mathbf B`$ by a
+  small fraction $`A/(A+\omega)`$ of its Newton step. The coarse space
+  of these directions is solved exactly: once $`\boldsymbol\psi`$ is
+  eliminated cell by cell, its Galerkin matrix is block-diagonal over
+  the species,
+  $`\mathbf E_j=\mathbf X^\top\mathrm{diag}(\mathbf w\odot\mathbf d_j)\mathbf X`$
+  ($`d\times d`$, the Hessian of a Poisson regression), and the
+  balancing two-level preconditioner built on it needs no product by
+  $`\boldsymbol\Omega`$, since $`\mathbf Q\mathbf X=0`$. With
+  `cg_max = 1`, the step is this corrected cell-wise step; above, it
+  preconditions the conjugate gradients. Species with structural zeros,
+  whose coefficients go to $`-\infty`$, are handled by a small damping
+  of $`\mathbf E_j`$.
+
+At the optimum, the two-level preconditioner divides the number of
+conjugate gradient iterations needed to solve the Newton system by 4 to
+45 on the benchmark data sets (e.g. 360 to 8 on `mollusk`). In the fits,
+it reaches a better bound in 27 of 28 benchmark cases (PLN and ZIPLN,
+all covariance structures), and is up to twice as fast on large data
+(single-cell data, n = 3 918, p = 500). It is on by default in `PLN`,
+`PLNLDA`, `PLNmixture` and `ZIPLN`, not in the network fits (§3.2).
 
 ### 3.2 PLNnetwork — Newton VE-step + graphical-lasso M-step
 
@@ -163,24 +200,48 @@ becomes a **graphical lasso**:
 
 ``` math
 \widehat{\boldsymbol\Omega}=\arg\max_{\boldsymbol\Omega\succ0}\
-\tfrac{n}{2}\log\det\boldsymbol\Omega-\tfrac{n}{2}\mathrm{tr}(\widehat{\boldsymbol\Sigma}\boldsymbol\Omega)-\lambda\lVert\boldsymbol\Omega\rVert_{1},
+\tfrac{n}{2}\log\det\boldsymbol\Omega-\tfrac{n}{2}\mathrm{tr}(\widehat{\boldsymbol\Sigma}\boldsymbol\Omega)
+-\tfrac{n}{2}\textstyle\sum_{k\neq l}\rho_{kl}\,|\Omega_{kl}|,
+\qquad \rho_{kl}=\lambda\,w_{kl}\sqrt{S_{kk}S_{ll}},
 ```
 
-solved along the penalty path $`\lambda`$ with the package’s own
-graphical Lasso
+with $`w_{kl}`$ the penalty weights and $`\mathbf S`$ the residual
+covariance at the start of the fit (`penalty_scale = "correlation"`, the
+default; `"covariance"` drops the factor $`\sqrt{S_{kk}S_{ll}}`$). It is
+solved by the package’s own graphical Lasso
 ([`graphical_lasso()`](https://pln-team.github.io/PLNmodels/reference/graphical_lasso.md),
-a C++ port of GLASSOFAST that always terminates). Successive penalties
-are warm-started from the previous model, the path starting from a
-diagonal inception (the empty network). Each turn of the alternating
-loop makes a *partial* VE-step at fixed $`\boldsymbol\Omega`$, one
-Newton step (`maxit_ve = 1`), and the loop stops at a relative change of
-`ftol_out = 1e-5` or after `maxit_out = 20` turns. With the penalty on
-the correlation scale, $`\lambda\sqrt{S_{ii}S_{jj}}`$, the weights
-depend on the residual covariance: the alternation looks for a fixed
-point rather than maximizing a fixed criterion. In simulations with a
-known network, complete VE-steps or a loop run to a tighter tolerance
-recover the network equally well, for up to three times the computing
-time (`inst/simus_PLNnetwork/optim_settings/`).
+a C++ port of GLASSOFAST, run on the problem scaled to a unit diagonal,
+which always terminates). Along the penalty path $`\lambda`$, each model
+is warm-started from the previous one, the path starting from a diagonal
+inception (the empty network).
+
+**A fixed criterion.** The scale $`\sqrt{S_{kk}S_{ll}}`$ is set once per
+fit, so that the alternation of VE-steps and graphical-lasso M-steps is
+an ascent of a fixed criterion, the penalized bound (field
+`pen_loglik`). Were the scale recomputed from the current residual
+covariance at every M-step, the alternation would look for a fixed point
+instead: the criterion then rises and falls along the turns, and in
+simulations with a known network it takes twice as many turns for the
+same networks (`inst/simus_PLNnetwork/frozen_scale/`).
+
+**Partial steps.** Each turn makes a *partial* VE-step at fixed
+$`\boldsymbol\Omega`$, one Newton step (`maxit_ve = 1`), and the loop
+stops at a relative change of the penalized bound of `ftol_out = 1e-5`,
+or after `maxit_out = 20` turns. Converging further is slow, since the
+glasso and VE steps are strongly coupled (thousands of turns on the
+`oaks` data to a tolerance of $`10^{-7}`$), but in simulations it
+recovers the networks equally well
+(`inst/simus_PLNnetwork/optim_settings/`). Neither the two-level
+preconditioner of §3.1, nor deeper VE-steps, nor SQUAREM on the turns
+(whose map is only piecewise smooth, the support of the graphical lasso
+changing along them) pay off here.
+
+**Degenerate species.** A species often absent but abundant when present
+may have its latent means sent to $`-\infty`$ and its latent variance
+blow up. Once its variance exceeds 100, the variational means of such a
+species are kept above $`\log\epsilon-O_{ij}`$ (`latent_floor`
+$`=\epsilon=10^{-3}`$), which is the only step of the loop that is not
+an ascent.
 
 ### 3.3 ZIPLN — joint Newton on $`(\mathbf M,\boldsymbol\psi,\mathbf R)`$
 
@@ -197,6 +258,20 @@ $`\mathbf A\!\leftarrow\!(1-\mathbf R)\odot\mathbf A`$. The M-step
 updates the zero-inflation coefficients and the covariance
 (full/diagonal/spherical/fixed, or sparse via graphical lasso for
 `ZIPLNnetwork`).
+
+The zero counts make the cell-wise step slow
+($`(1-R_{ij})A_{ij}\approx0`$ leaves the diagonal of the Hessian far
+from dominant), so the VE-step of `ZIPLN` is a truncated Newton step by
+conjugate gradients (`cg_max = 5`) with the two-level preconditioner of
+§3.1 (`coarse = TRUE`), stopped at `ftol_in = 1e-6` of the bound with
+its constant term. The outer loop is accelerated by SQUAREM, as the EM
+loop of `PLN` (`accelerate = TRUE`). The landscape has several local
+optima when the zero inflation is strong: `ZIPLN` starts from two
+points, a linear model on the log counts and a fit on the positive
+counts only, and keeps the best bound (`init = "best"`). With a sparse
+covariance (`ZIPLNnetwork`), the VE-step is a single cell-wise Newton
+step (`maxit_ve = 1`) and the outer loop is not accelerated: as for
+`PLNnetwork`, these refinements do not pay off there.
 
 ### 3.4 PLNPCA — profiled trust-region Newton
 
@@ -235,16 +310,16 @@ $`H_{\text{red}}\mathbf v`$ costs only a couple of gradient evaluations
 plus $`n`$ small solves.
 
 **Saddle-aware trust region.** The reduced Hessian is *indefinite* (the
-landscape is saddle-rich), so $`g`$ is maximised with a **trust-region**
+landscape is saddle-rich), so $`g`$ is maximized with a **trust-region**
 method whose subproblem is solved by a **preconditioned Steihaug
 conjugate gradient**. The preconditioner is the analytic diagonal of
 $`J_{\theta\theta}`$ (a Jacobi metric that absorbs the very different
 scales of $`\mathbf B`$ and $`\mathbf C`$), and the conjugate gradient
 follows negative-curvature directions to the trust-region boundary —
 precisely the directions that let the iterate *escape saddles* rather
-than stall at them. This reaches a variational bound at least as high as
-`nlopt` across datasets, in one to two orders of magnitude fewer outer
-iterations.
+than stall at them. On the benchmark data sets it reaches a bound
+comparable to that of `nlopt`, higher in most cases, in one to two
+orders of magnitude fewer outer iterations.
 
 > **Large data**
 >
@@ -269,11 +344,16 @@ $`\boldsymbol\tau`$.
 
 ## 4 Summary
 
-- All models maximise the same kind of Poisson log-normal variational
+- All models maximize the same kind of Poisson log-normal variational
   bound; the optimizers differ in how they exploit its structure.
 - The `builtin` backend is a **second-order** method throughout: a joint
-  $`(\text{mean},\text{variance})`$ Newton VE-step everywhere,
-  closed-form or graphical-lasso covariance M-steps, and — for `PLNPCA`
-  — a profiled, saddle-aware **trust-region Newton** on the loadings.
+  $`(\text{mean},\text{variance})`$ Newton VE-step everywhere, corrected
+  exactly in the directions of the regression coefficients by a
+  two-level preconditioner, closed-form or graphical-lasso covariance
+  M-steps, and — for `PLNPCA` — a profiled, saddle-aware **trust-region
+  Newton** on the loadings.
+- The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated
+  by SQUAREM. The network fits maximize a fixed penalized criterion,
+  with partial VE-steps.
 - `builtin` is the default everywhere but `PLNPCA`, where `nlopt`
   remains the default for its robustness. `torch` is experimental.

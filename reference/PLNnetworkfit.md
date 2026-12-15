@@ -67,11 +67,12 @@ the class
 - `pen_loglik`:
 
   variational lower bound of the l1-penalized loglikelihood, the
-  criterion that the M step of the last iteration maximizes:
+  criterion that the alternating optimization maximizes:
   `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty
   matrix of the graphical Lasso, that is the penalty times the penalty
   weights and, on the correlation scale, times \\\sqrt{S\_{ii}
-  S\_{jj}}\\
+  S\_{jj}}\\, with `S` the residual covariance of the starting point of
+  the fit
 
 - `ebic_gamma`:
 

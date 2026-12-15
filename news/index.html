@@ -58,7 +58,9 @@
 <li>
 <strong>The diagonal of the precision matrix is no longer penalized</strong> (<code>penalize_diagonal = FALSE</code>), and <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> starts from a diagonal inception (<code>inception_cov = "diagonal"</code>): penalty paths now start from the empty network.</li>
 <li>
-<code>$pen_loglik</code> is now the criterion actually maximized, <code>loglik - n/2 * sum(abs(rho * Omega))</code> with <code>rho</code> the penalty matrix (weights and scale included); its values change.</li>
+<strong>On the correlation scale, the scale of the penalty is set once per fit</strong>, from the residual covariance at its start (that of the previous fit along the path), instead of being recomputed at every iteration (<a href="https://github.com/pln-team/PLNmodels/issues/203" class="external-link">#203</a>). The alternating optimization then maximizes a fixed criterion instead of looking for a fixed point: it is monotone, up to the latent floor. In simulations with a known network, the networks are the same, and the fits of <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> take half as many iterations, and half the time.</li>
+<li>
+<code>$pen_loglik</code> is now the criterion actually maximized, <code>loglik - n/2 * sum(abs(rho * Omega))</code> with <code>rho</code> the penalty matrix (weights and scale included); its values change. The outer loop of <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> tests its convergence on this criterion, recorded along the iterations, with the opposite sign, in <code>$optim_par$pen_objective</code>.</li>
 </ul><p><strong>To get the former behavior back:</strong></p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/PLNnetwork_param.html">PLNnetwork_param</a></span><span class="op">(</span>penalty_scale <span class="op">=</span> <span class="st">"covariance"</span>, latent_floor <span class="op">=</span> <span class="cn">NULL</span>,</span>

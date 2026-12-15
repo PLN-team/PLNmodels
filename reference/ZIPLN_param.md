@@ -57,11 +57,11 @@ ZIPLN_param(
 
   boolean: should the diagonal terms be penalized in the
   graphical-Lasso? Default is `FALSE`. Penalizing the diagonal inflates
-  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\\ on the
-  covariance scale, \\\Sigma\_{ii} = S\_{ii} (1 + \rho)\\ on the
-  correlation scale), which the VE step then feeds back into the
-  residual covariance \\S\\: along the path, the network may then never
-  become empty, and the latent variances diverge (#180).
+  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\_{ii}\\, with
+  \\\rho\_{ii}\\ the penalty on the diagonal), which the VE step then
+  feeds back into the residual covariance \\S\\: along the path, the
+  network may then never become empty, and the latent variances diverge
+  (#180).
 
 - penalty_weights:
 
@@ -74,16 +74,17 @@ ZIPLN_param(
   character, the scale on which the l1 penalty applies. `"correlation"`
   (default) penalizes the entries of the precision matrix on the scale
   of the variables, with a penalty \\\lambda \sqrt{S\_{ii} S\_{jj}}\\ on
-  the pair \\(i, j)\\, where \\S\\ is the current residual covariance.
-  This amounts to applying the graphical-Lasso to the residual
-  *correlation* matrix and rescaling the result, the correlation-based
-  estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the
-  penalties dimensionless, between 0 and 1. `"covariance"`, the only
-  behavior until version 1.3.2, penalizes the entries of the precision
-  matrix as they are. These are not scale invariant: a species with a
-  large latent variance then has nearly free edges, and one that is
-  often absent but abundant when present ends up connected to most of
-  the others (see the field `degenerate_species` of a
+  the pair \\(i, j)\\, where \\S\\ is the residual covariance at the
+  start of the fit. This amounts to applying the graphical-Lasso to the
+  residual *correlation* matrix and rescaling the result, the
+  correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008),
+  and makes the penalties dimensionless, between 0 and 1.
+  `"covariance"`, the only behavior until version 1.3.2, penalizes the
+  entries of the precision matrix as they are. These are not scale
+  invariant: a species with a large latent variance then has nearly free
+  edges, and one that is often absent but abundant when present ends up
+  connected to most of the others (see the field `degenerate_species` of
+  a
   [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)).
   See the section on the scale of the penalty.
 

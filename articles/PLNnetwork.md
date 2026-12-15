@@ -169,8 +169,8 @@ network_models
     ##  Task: Network Inference 
     ## ========================================================
     ##  - 30 penalties considered: from 0.03942411 to 0.3942411 
-    ##  - Best model (greater BIC): lambda = 0.336 
-    ##  - Best model (greater EBIC): lambda = 0.336
+    ##  - Best model (greater BIC): lambda = 0.394 
+    ##  - Best model (greater EBIC): lambda = 0.394
 
 One can also easily access the successive values of the criteria in the
 collection
@@ -182,12 +182,12 @@ network_models$criteria %>% head() %>% knitr::kable()
 
 | param | nb_param | loglik | BIC | AIC | ICL | n_edges | EBIC | pen_loglik | density | stability |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---|
-| 0.3942411 | 35 | -1109.398 | -1177.505 | -1144.398 | -1960.090 | 1 | -1180.339 | -1109.398 | 0.0073529 | NA |
-| 0.3641490 | 35 | -1108.665 | -1176.772 | -1143.665 | -1959.519 | 1 | -1179.606 | -1109.372 | 0.0073529 | NA |
-| 0.3363538 | 35 | -1108.055 | -1176.162 | -1143.055 | -1959.107 | 1 | -1178.995 | -1109.306 | 0.0073529 | NA |
-| 0.3106802 | 37 | -1106.973 | -1178.972 | -1143.973 | -1962.377 | 3 | -1187.471 | -1109.198 | 0.0220588 | NA |
-| 0.2869663 | 38 | -1105.484 | -1179.429 | -1143.484 | -1963.604 | 4 | -1190.761 | -1109.004 | 0.0294118 | NA |
-| 0.2650624 | 40 | -1103.562 | -1181.399 | -1143.562 | -1966.625 | 6 | -1198.398 | -1108.726 | 0.0441176 | NA |
+| 0.3942411 | 34 | -1109.398 | -1175.559 | -1143.398 | -1958.144 | 0 | -1175.559 | -1109.398 | 0.0000000 | NA |
+| 0.3641490 | 35 | -1108.661 | -1176.767 | -1143.661 | -1959.401 | 1 | -1179.601 | -1109.364 | 0.0073529 | NA |
+| 0.3363538 | 35 | -1108.020 | -1176.127 | -1143.020 | -1958.923 | 1 | -1178.960 | -1109.284 | 0.0073529 | NA |
+| 0.3106802 | 37 | -1106.940 | -1178.939 | -1143.940 | -1962.010 | 3 | -1187.438 | -1109.161 | 0.0220588 | NA |
+| 0.2869663 | 38 | -1105.226 | -1179.171 | -1143.226 | -1963.044 | 4 | -1190.503 | -1108.929 | 0.0294118 | NA |
+| 0.2650624 | 40 | -1103.334 | -1181.171 | -1143.334 | -1965.876 | 6 | -1198.170 | -1108.628 | 0.0441176 | NA |
 
 A diagnostic of the optimization process is available via the
 `convergence` field:
@@ -197,14 +197,14 @@ A diagnostic of the optimization process is available via the
 network_models$convergence %>% head() %>% knitr::kable()
 ```
 
-|  | param | nb_param | status | backend | objective | iterations | convergence | glasso_nonconverged | glasso_stalled | glasso_indefinite | n_floor | floored |
-|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| out | 0.3942411 | 35 | 3 | newton | 1109.398 | 2 | 3.030975e-08 | 0 | 0 | 0 | 0 | FALSE |
-| elt | 0.3641490 | 35 | 3 | newton | 1108.665 | 4 | 2.468203e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.055 | 4 | 1.343081e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.973 | 4 | 9.283677e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.484 | 4 | 6.919487e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.562 | 5 | 2.407634e-06 | 0 | 0 | 0 | 0 | FALSE |
+|  | param | nb_param | status | backend | objective | iterations | pen_objective | convergence | glasso_nonconverged | glasso_stalled | glasso_indefinite | n_floor | floored |
+|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| out | 0.3942411 | 34 | 3 | newton | 1109.398 | 2 | 1109.398 | 2.997885e-08 | 0 | 0 | 0 | 0 | FALSE |
+| elt | 0.3641490 | 35 | 3 | newton | 1108.661 | 2 | 1109.364 | 4.308137e-06 | 0 | 0 | 0 | 0 | FALSE |
+| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.02 | 2 | 1109.284 | 5.341751e-06 | 0 | 0 | 0 | 0 | FALSE |
+| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.94 | 2 | 1109.161 | 8.029002e-06 | 0 | 0 | 0 | 0 | FALSE |
+| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.226 | 3 | 1108.929 | 8.408633e-06 | 0 | 0 | 0 | 0 | FALSE |
+| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.334 | 3 | 1108.628 | 9.089864e-06 | 0 | 0 | 0 | 0 | FALSE |
 
 An nicer view of this output comes with the option “diagnostic” in the
 `plot` method:
@@ -360,7 +360,7 @@ model_StARS
     ## Poisson Lognormal with sparse inverse covariance (penalty = 0.287)
     ## ==================================================================
     ##  nb_param    loglik       BIC       AIC       ICL n_edges      EBIC pen_loglik
-    ##        38 -1105.484 -1179.429 -1143.484 -1963.604       4 -1190.761  -1109.004
+    ##        38 -1105.226 -1179.171 -1143.226 -1963.044       4 -1190.503  -1108.929
     ##  density
     ##    0.029
     ## ==================================================================
@@ -386,10 +386,10 @@ my_graph <- plot(model_StARS, plot = FALSE)
 my_graph
 ```
 
-    ## IGRAPH 9aa5db1 UNW- 17 4 -- 
+    ## IGRAPH 4dbba70 UNW- 17 4 -- 
     ## + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
     ## | label.color (v/c), weight (e/n), width (e/n), color (e/c)
-    ## + edges from 9aa5db1 (vertex names):
+    ## + edges from 4dbba70 (vertex names):
     ## [1] Hym--Psy Psy--Han Psy--Sta Hfo--Hsp
 
 ``` r

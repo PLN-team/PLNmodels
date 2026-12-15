@@ -94,10 +94,9 @@
 
 <dt id="arg-penalize-diagonal">penalize_diagonal<a class="anchor" aria-label="anchor" href="#arg-penalize-diagonal"></a></dt>
 <dd><p>boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is <code>FALSE</code>.
-Penalizing the diagonal inflates the latent variances (\(\Sigma_{ii} = S_{ii} + \rho\) on the covariance
-scale, \(\Sigma_{ii} = S_{ii} (1 + \rho)\) on the correlation scale), which the VE step then feeds back into
-the residual covariance \(S\): along the path, the network may then never become empty, and the latent
-variances diverge (#180).</p></dd>
+Penalizing the diagonal inflates the latent variances (\(\Sigma_{ii} = S_{ii} + \rho_{ii}\), with
+\(\rho_{ii}\) the penalty on the diagonal), which the VE step then feeds back into the residual covariance
+\(S\): along the path, the network may then never become empty, and the latent variances diverge (#180).</p></dd>
 
 
 <dt id="arg-penalty-weights">penalty_weights<a class="anchor" aria-label="anchor" href="#arg-penalty-weights"></a></dt>
@@ -107,7 +106,8 @@ variances diverge (#180).</p></dd>
 <dt id="arg-penalty-scale">penalty_scale<a class="anchor" aria-label="anchor" href="#arg-penalty-scale"></a></dt>
 <dd><p>character, the scale on which the l1 penalty applies. <code>"correlation"</code> (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
-\(\lambda \sqrt{S_{ii} S_{jj}}\) on the pair \((i, j)\), where \(S\) is the current residual covariance.
+\(\lambda \sqrt{S_{ii} S_{jj}}\) on the pair \((i, j)\), where \(S\) is the residual covariance at the
+start of the fit.
 This amounts to applying the graphical-Lasso to the residual <em>correlation</em> matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. <code>"covariance"</code>, the only

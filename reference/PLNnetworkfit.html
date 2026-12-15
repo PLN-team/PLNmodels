@@ -99,7 +99,7 @@ See the documentation for <code><a href="plot.PLNnetworkfit.html">plot()</a></co
 
 
     <dt><code>pen_loglik</code></dt>
-<dd><p>variational lower bound of the l1-penalized loglikelihood, the criterion that the M step of the last iteration maximizes: <code>loglik - n/2 * sum(abs(rho * Omega))</code>, where <code>rho</code> is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \(\sqrt{S_{ii} S_{jj}}\)</p></dd>
+<dd><p>variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: <code>loglik - n/2 * sum(abs(rho * Omega))</code>, where <code>rho</code> is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \(\sqrt{S_{ii} S_{jj}}\), with <code>S</code> the residual covariance of the starting point of the fit</p></dd>
 
 
     <dt><code>ebic_gamma</code></dt>

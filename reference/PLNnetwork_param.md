@@ -99,11 +99,11 @@ PLNnetwork_param(
 
   boolean: should the diagonal terms be penalized in the
   graphical-Lasso? Default is `FALSE`. Penalizing the diagonal inflates
-  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\\ on the
-  covariance scale, \\\Sigma\_{ii} = S\_{ii} (1 + \rho)\\ on the
-  correlation scale), which the VE step then feeds back into the
-  residual covariance \\S\\: along the path, the network may then never
-  become empty, and the latent variances diverge (#180).
+  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\_{ii}\\, with
+  \\\rho\_{ii}\\ the penalty on the diagonal), which the VE step then
+  feeds back into the residual covariance \\S\\: along the path, the
+  network may then never become empty, and the latent variances diverge
+  (#180).
 
 - penalty_weights:
 
@@ -116,16 +116,17 @@ PLNnetwork_param(
   character, the scale on which the l1 penalty applies. `"correlation"`
   (default) penalizes the entries of the precision matrix on the scale
   of the variables, with a penalty \\\lambda \sqrt{S\_{ii} S\_{jj}}\\ on
-  the pair \\(i, j)\\, where \\S\\ is the current residual covariance.
-  This amounts to applying the graphical-Lasso to the residual
-  *correlation* matrix and rescaling the result, the correlation-based
-  estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the
-  penalties dimensionless, between 0 and 1. `"covariance"`, the only
-  behavior until version 1.3.2, penalizes the entries of the precision
-  matrix as they are. These are not scale invariant: a species with a
-  large latent variance then has nearly free edges, and one that is
-  often absent but abundant when present ends up connected to most of
-  the others (see the field `degenerate_species` of a
+  the pair \\(i, j)\\, where \\S\\ is the residual covariance at the
+  start of the fit. This amounts to applying the graphical-Lasso to the
+  residual *correlation* matrix and rescaling the result, the
+  correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008),
+  and makes the penalties dimensionless, between 0 and 1.
+  `"covariance"`, the only behavior until version 1.3.2, penalizes the
+  entries of the precision matrix as they are. These are not scale
+  invariant: a species with a large latent variance then has nearly free
+  edges, and one that is often absent but abundant when present ends up
+  connected to most of the others (see the field `degenerate_species` of
+  a
   [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)).
   See the section on the scale of the penalty.
 
@@ -344,8 +345,10 @@ GLASSO/VEM loop; the other entries of `config_optim` control the
 inception PLN and the VE steps, with the defaults of
 [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md):
 
-- "ftol_out" outer alternating solver stops when the objective changes
-  by less than ftol_out (relative). Default is 1e-5
+- "ftol_out" outer alternating solver stops when the penalized objective
+  (see the field `pen_loglik` of a
+  [`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md))
+  changes by less than ftol_out (relative). Default is 1e-5
 
 - "maxit_out" outer alternating solver stops when the number of
   iterations exceeds maxit_out. Default is 20
@@ -356,19 +359,23 @@ and `maxit_em`, which the inception PLN then shared.
 ## Scale of the penalty
 
 With `penalty_scale = "correlation"`, the penalty on the pair \\(i, j)\\
-is \\\lambda w\_{ij} \sqrt{S\_{ii} S\_{jj}}\\, recomputed at each M step
-from the current residual covariance \\S\\. Without weights, the
-precision matrix is \\\Omega = D^{-1/2} K D^{-1/2}\\, where \\D\\ is the
-diagonal of \\S\\ and \\K\\ the graphical-Lasso estimate on the
-correlation matrix \\D^{-1/2} S D^{-1/2}\\: this is the
-correlation-based estimator of Rothman et al. (2008), who show that it
-has a better rate of convergence in operator norm than the estimator on
-the covariance scale. The grid of penalties is built on the residual
-correlation of the inception, and lies between 0 and 1. Since the
-weights depend on \\S\\, the alternating optimization does not maximize
-a fixed penalized criterion: it looks for a fixed point.
+is \\\lambda w\_{ij} \sqrt{S\_{ii} S\_{jj}}\\, where \\S\\ is the
+residual covariance at the start of the fit, that is of the previous fit
+along the path (warm start). Without weights, the precision matrix is
+\\\Omega = D^{-1/2} K D^{-1/2}\\, where \\D\\ is the diagonal of \\S\\
+and \\K\\ the graphical-Lasso estimate on the correlation matrix
+\\D^{-1/2} S D^{-1/2}\\: this is the correlation-based estimator of
+Rothman et al. (2008), who show that it has a better rate of convergence
+in operator norm than the estimator on the covariance scale. The grid of
+penalties is built on the residual correlation of the inception, and
+lies between 0 and 1. The scale is set once per fit, so that the
+alternating optimization maximizes a fixed penalized criterion, the
+field `pen_loglik` of the fit; it would look for a fixed point if the
+scale followed the residual covariance along the iterations. In the
+simulations of `inst/simus_PLNnetwork/frozen_scale/`, the two give the
+same networks, and the fixed scale halves the number of iterations.
 
-It is the default since version 1.3.3. In simulations with a known
+It is the default since version 1.4.0. In simulations with a known
 network (a hundred configurations of graph, sample size, dimension,
 latent variances and abundances, with or without species absent from
 groups of samples), the edges were recovered better on the correlation

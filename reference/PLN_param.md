@@ -27,7 +27,7 @@ PLN_param(
   `"torch"`. `"builtin"` is the built-in Newton optimizer: EM loop
   accelerated by SQUAREM, VE steps by Newton on the variational means
   and log-variances, convergence tests on the bound with its constants
-  (see details). Since version 1.3.3 it reaches a better bound than
+  (see details). Since version 1.4.0 it reaches a better bound than
   `"nlopt"` on every benchmark data set, in about the same time (and
   much better on large data sets: +235 on a data set with n = 880 and p
   = 259 with full covariance). `"nlopt"` (CCSAQ, with
