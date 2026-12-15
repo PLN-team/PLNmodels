@@ -17,7 +17,7 @@
 
 \item{type}{type of parameter that should be extracted. Either "main" (default) for \deqn{B} or "covariance" for \deqn{\Sigma}}
 
-\item{estimator}{estimator of the variance of B: \code{"sandwich"}, \code{"sandwich_approx"}, \code{"jackknife"}, \code{"bootstrap"} or \code{"variational"} (see \code{\link[=standard_error]{standard_error()}}). It is computed now if it was not yet (see \code{PLNfit$compute_variance()}). By default, the first one already computed in this order, else the sandwich.}
+\item{estimator}{estimator of the variance of B: \code{"sandwich"}, \code{"jackknife"}, \code{"bootstrap"} or \code{"variational"} (see \code{\link[=standard_error]{standard_error()}}). It is computed now if it was not yet (see \code{PLNfit$compute_variance()}). By default, the first one already computed in this order, else the sandwich.}
 
 \item{compute}{if \code{FALSE}, an estimator not computed yet gives an error instead of being computed.}
 

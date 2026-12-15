@@ -154,8 +154,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // sandwich_variance_B
-Rcpp::List sandwich_variance_B(const arma::mat& Y, const arma::mat& X, const arma::mat& A, const arma::mat& W, const arma::mat& S2, const arma::mat& Omega, const arma::vec& wt, const std::string& covariance, double tol, int maxit, int block_size);
-RcppExport SEXP _PLNmodels_sandwich_variance_B(SEXP YSEXP, SEXP XSEXP, SEXP ASEXP, SEXP WSEXP, SEXP S2SEXP, SEXP OmegaSEXP, SEXP wtSEXP, SEXP covarianceSEXP, SEXP tolSEXP, SEXP maxitSEXP, SEXP block_sizeSEXP) {
+Rcpp::List sandwich_variance_B(const arma::mat& Y, const arma::mat& X, const arma::mat& A, const arma::mat& W, const arma::mat& S2, const arma::mat& Omega, const arma::vec& wt, const std::string& covariance, const arma::mat& Edir, const arma::mat& H2, double tol, int maxit, int block_size);
+RcppExport SEXP _PLNmodels_sandwich_variance_B(SEXP YSEXP, SEXP XSEXP, SEXP ASEXP, SEXP WSEXP, SEXP S2SEXP, SEXP OmegaSEXP, SEXP wtSEXP, SEXP covarianceSEXP, SEXP EdirSEXP, SEXP H2SEXP, SEXP tolSEXP, SEXP maxitSEXP, SEXP block_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -167,10 +167,12 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type Omega(OmegaSEXP);
     Rcpp::traits::input_parameter< const arma::vec& >::type wt(wtSEXP);
     Rcpp::traits::input_parameter< const std::string& >::type covariance(covarianceSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Edir(EdirSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type H2(H2SEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
     Rcpp::traits::input_parameter< int >::type block_size(block_sizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(sandwich_variance_B(Y, X, A, W, S2, Omega, wt, covariance, tol, maxit, block_size));
+    rcpp_result_gen = Rcpp::wrap(sandwich_variance_B(Y, X, A, W, S2, Omega, wt, covariance, Edir, H2, tol, maxit, block_size));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -576,7 +578,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_PLNmodels_optim_zipln_B_dense", (DL_FUNC) &_PLNmodels_optim_zipln_B_dense, 2},
     {"_PLNmodels_optim_zipln_zipar_covar", (DL_FUNC) &_PLNmodels_optim_zipln_zipar_covar, 4},
     {"_PLNmodels_cpp_test_packing", (DL_FUNC) &_PLNmodels_cpp_test_packing, 0},
-    {"_PLNmodels_sandwich_variance_B", (DL_FUNC) &_PLNmodels_sandwich_variance_B, 11},
+    {"_PLNmodels_sandwich_variance_B", (DL_FUNC) &_PLNmodels_sandwich_variance_B, 13},
     {"_PLNmodels_builtin_optimize_full", (DL_FUNC) &_PLNmodels_builtin_optimize_full, 3},
     {"_PLNmodels_builtin_optimize_vestep_full", (DL_FUNC) &_PLNmodels_builtin_optimize_vestep_full, 3},
     {"_PLNmodels_builtin_optimize_diagonal", (DL_FUNC) &_PLNmodels_builtin_optimize_diagonal, 3},

@@ -243,12 +243,16 @@ PLNfit <- R6Class(
     },
 
     ## Structure of Omega seen by the sandwich estimator: "full", "diagonal",
-    ## "spherical", or "fixed" (Omega not estimated, or estimated through a
-    ## parametrization not handled by the exact estimator: the exact estimator is
-    ## then the approximate one)
+    ## "spherical", "parametrized" (Omega = Omega(eta), see omega_parametrization())
+    ## or "fixed" (Omega not estimated)
     sandwich_structure = function() {
-      switch(self$vcov_model, full = "full", diagonal = "diagonal", spherical = "spherical", "fixed")
+      switch(self$vcov_model, full = "full", diagonal = "diagonal", spherical = "spherical",
+             genpop = "parametrized", "fixed")
     },
+
+    ## For Omega = Omega(eta) with a few parameters eta: list of the derivatives
+    ## dOmega/deta_k (dOmega) and matrix (list) of the second derivatives (d2Omega)
+    omega_parametrization = function() {NULL},
 
     ## Sandwich estimators of the variance of vec(B): exact (Schur complement of
     ## the Omega block) and approximate (B-Omega cross terms neglected)
@@ -256,8 +260,19 @@ PLNfit <- R6Class(
       B <- if (nrow(private$B) == ncol(X)) private$B else
         solve(crossprod(X, w * X), crossprod(X, w * private$M))  # profiled B (augmented designs)
       S2 <- matrix(private$S2, nrow(Y), ncol(Y))
-      sand <- sandwich_variance_B(Y, X, private$A, private$M - X %*% B, S2,
-                                  as.matrix(private$Omega), w, private$sandwich_structure())
+      W <- private$M - X %*% B
+      Omega <- as.matrix(private$Omega)
+      Edir <- H2 <- matrix(0, 0, 0)
+      if (private$sandwich_structure() == "parametrized") {
+        par  <- private$omega_parametrization()
+        Edir <- vapply(par$dOmega, as.vector, numeric(self$p^2))
+        ## second-order term <sum_i w_i dJ_i/dOmega, d2Omega> / n, with
+        ## dJ_i/dOmega = (Sigma - w_i w_i' - diag(s_i^2)) / 2
+        Gsum <- 0.5 * (sum(w) * solve(Omega) - crossprod(W * sqrt(w)) - diag(colSums(w * S2), self$p))
+        H2 <- matrix(vapply(par$d2Omega, function(D) sum(Gsum * D), numeric(1)),
+                     length(par$dOmega)) / nrow(Y)
+      }
+      sand <- sandwich_variance_B(Y, X, private$A, W, S2, Omega, w, private$sandwich_structure(), Edir, H2)
       if (sand$singular)
         warning("The curvature of the objective in B is numerically singular (species with almost ",
                 "only zeros?): the sandwich estimator uses its pseudo-inverse and is unreliable.")
@@ -265,15 +280,12 @@ PLNfit <- R6Class(
         warning("The conjugate gradient of the exact sandwich estimator did not converge (relative residual ",
                 signif(sand$cg_residual, 2), ").")
       names_B <- if (nrow(private$B) == ncol(X)) private$coef_names() else NULL
-      for (type in c("exact", "approx")) {
-        suffix <- if (type == "exact") "" else "_approx"
-        vcov_sand <- sand[[type]]
-        dimnames(vcov_sand) <- list(names_B, names_B)
-        attr(private$B, paste0("vcov_sandwich", suffix)) <- vcov_sand
-        attr(private$B, paste0("variance_sandwich", suffix)) <-
-          matrix(diag(vcov_sand), nrow = ncol(X), ncol = self$p,
-                 dimnames = if (nrow(private$B) == ncol(X)) dimnames(private$B) else NULL)
-      }
+      vcov_sand <- sand$exact
+      dimnames(vcov_sand) <- list(names_B, names_B)
+      attr(private$B, "vcov_sandwich") <- vcov_sand
+      attr(private$B, "variance_sandwich") <-
+        matrix(diag(vcov_sand), nrow = ncol(X), ncol = self$p,
+               dimnames = if (nrow(private$B) == ncol(X)) dimnames(private$B) else NULL)
     },
 
     ## Parameters held fixed during the optimization, passed to the optimizer
@@ -1075,7 +1087,26 @@ PLNfit_genpop <- R6Class(
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   private = list(
     C = NULL, # fixed p x p correlation matrix (e.g. genetic relationship matrix)
-    fixed_params = function() {list(C = private$C)}
+    fixed_params = function() {list(C = private$C)},
+
+    ## Omega = Sigma^-1 with Sigma = sigma2 (rho C + (1 - rho) I): derivatives in
+    ## eta = (sigma2, rho), dOmega_k = -Omega dSigma_k Omega and
+    ## d2Omega_kl = Omega dSigma_k Omega dSigma_l Omega + (k <-> l) - Omega d2Sigma_kl Omega.
+    ## A rho on the boundary of [0, 1] is held fixed.
+    omega_parametrization = function() {
+      gp <- self$gen_par; I <- diag(self$p); Omega <- as.matrix(private$Omega)
+      dSigma  <- list(sigma2 = gp$rho * private$C + (1 - gp$rho) * I, rho = gp$sigma2 * (private$C - I))
+      d2Sigma <- list(0 * I, private$C - I, private$C - I, 0 * I)       # (sigma2, rho) x (sigma2, rho)
+      keep <- if (gp$rho > 1e-6 && gp$rho < 1 - 1e-6) 1:2 else 1
+      d2 <- matrix(list(), 2, 2)
+      for (k in 1:2) for (l in 1:2) {
+        OkO <- Omega %*% dSigma[[k]] %*% Omega; OlO <- Omega %*% dSigma[[l]] %*% Omega
+        d2[[k, l]] <- OkO %*% dSigma[[l]] %*% Omega + OlO %*% dSigma[[k]] %*% Omega -
+          Omega %*% d2Sigma[[(l - 1) * 2 + k]] %*% Omega
+      }
+      list(dOmega  = lapply(dSigma[keep], function(D) -Omega %*% D %*% Omega),
+           d2Omega = d2[keep, keep, drop = FALSE])
+    }
   ),
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ## ACTIVE BINDINGS ----

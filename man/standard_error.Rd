@@ -18,19 +18,19 @@
 
 standard_error(
   object,
-  type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"),
+  type = c("sandwich", "variational", "jackknife", "bootstrap"),
   parameter = c("B", "Omega")
 )
 
 \method{standard_error}{PLNfit}(
   object,
-  type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"),
+  type = c("sandwich", "variational", "jackknife", "bootstrap"),
   parameter = c("B", "Omega")
 )
 
 \method{standard_error}{PLNfit_fixedcov}(
   object,
-  type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"),
+  type = c("sandwich", "variational", "jackknife", "bootstrap"),
   parameter = c("B", "Omega")
 )
 
@@ -49,7 +49,7 @@ standard_error(
 \arguments{
 \item{object}{an R6 object with class PLNfit}
 
-\item{type}{string describing the type of variance approximation: "sandwich", "sandwich_approx", "variational", "jackknife" or "bootstrap". Default is "sandwich".}
+\item{type}{string describing the type of variance approximation: "sandwich", "variational", "jackknife" or "bootstrap". Default is "sandwich".}
 
 \item{parameter}{string describing the target parameter: either B (regression coefficients) or Omega (inverse residual covariance)}
 }
@@ -63,8 +63,8 @@ Extracts univariate standard errors for the estimated coefficient of B.
 The variational estimator of B is an M-estimator: its asymptotic variance is given by
 a sandwich formula (Westling and McCormick, 2019; Batardière, Chiquet and Mariadassou, 2024).
 \code{"sandwich"} is this estimator, computed exactly through the Schur complement of the block of
-the covariance parameters; \code{"sandwich_approx"} neglects the cross terms between B and the
-covariance parameters, which underestimates the variance of the intercepts when counts are low.
+the covariance parameters (\code{Omega}, or \code{sigma2} and \code{rho} for the \code{genpop} covariance; a \code{rho}
+on the boundary of \verb{[0, 1]} is held fixed).
 \code{"variational"} (the inverse of the variational Fisher information) severely underestimates the
 variance and is deprecated. \code{"jackknife"} and \code{"bootstrap"} refit the model on resampled data;
 the jackknife starts each fit from the full one.

@@ -104,7 +104,7 @@ fitted.PLNfit <- function(object, ...) {
 #' @description Returns the variance-covariance matrix of the main parameters of a fitted [PLN()] model object. The main parameters of the model correspond to \deqn{B}, as returned by [coef.PLNfit()]. The function can also be used to return the variance-covariance matrix of the residuals. The latter matrix can also be accessed via [sigma.PLNfit()]
 #'
 #' @inheritParams coef.PLNfit
-#' @param estimator estimator of the variance of B: `"sandwich"`, `"sandwich_approx"`, `"jackknife"`, `"bootstrap"` or `"variational"` (see [standard_error()]). It is computed now if it was not yet (see `PLNfit$compute_variance()`). By default, the first one already computed in this order, else the sandwich.
+#' @param estimator estimator of the variance of B: `"sandwich"`, `"jackknife"`, `"bootstrap"` or `"variational"` (see [standard_error()]). It is computed now if it was not yet (see `PLNfit$compute_variance()`). By default, the first one already computed in this order, else the sandwich.
 #' @param compute if `FALSE`, an estimator not computed yet gives an error instead of being computed.
 #' @return A matrix of variance/covariance extracted from the PLNfit model. If type="main" and \eqn{B} is a matrix of size d * p, the result is a matrix of size dp indexed by vec(B) (species varying slowest), block-diagonal for the jackknife and the bootstrap. If type="covariance", it is a symmetric matrix of size p.
 #'
@@ -128,7 +128,7 @@ vcov.PLNfit <- function(object, type = c("main", "covariance"), estimator = NULL
 ## was not yet (unless compute = FALSE); by default, the first one already
 ## computed, else the sandwich
 variance_estimator <- function(object, estimator = NULL, compute = TRUE) {
-  estimators <- c("sandwich", "sandwich_approx", "jackknife", "bootstrap", "variational")
+  estimators <- c("sandwich", "jackknife", "bootstrap", "variational")
   available <- estimators[!vapply(estimators, function(e)
     is.null(attr(object$model_par$B, paste0("variance_", e))), logical(1))]
   if (is.null(estimator)) {
@@ -145,7 +145,7 @@ variance_estimator <- function(object, estimator = NULL, compute = TRUE) {
     if (estimator %in% c("jackknife", "bootstrap"))
       message("Computing the ", estimator, " estimator of the variance (",
               if (estimator == "jackknife") object$n else 100, " fits)...")
-    object$compute_variance(sub("_approx", "", estimator))
+    object$compute_variance(estimator)
   }
   estimator
 }
@@ -313,8 +313,8 @@ sigma.PLNfit <- function(object, ...) {
 #' @details The variational estimator of B is an M-estimator: its asymptotic variance is given by
 #' a sandwich formula (Westling and McCormick, 2019; Batardière, Chiquet and Mariadassou, 2024).
 #' `"sandwich"` is this estimator, computed exactly through the Schur complement of the block of
-#' the covariance parameters; `"sandwich_approx"` neglects the cross terms between B and the
-#' covariance parameters, which underestimates the variance of the intercepts when counts are low.
+#' the covariance parameters (`Omega`, or `sigma2` and `rho` for the `genpop` covariance; a `rho`
+#' on the boundary of `[0, 1]` is held fixed).
 #' `"variational"` (the inverse of the variational Fisher information) severely underestimates the
 #' variance and is deprecated. `"jackknife"` and `"bootstrap"` refit the model on resampled data;
 #' the jackknife starts each fit from the full one.
@@ -327,7 +327,7 @@ sigma.PLNfit <- function(object, ...) {
 #' preferable.
 #'
 #' @param object an R6 object with class PLNfit
-#' @param type string describing the type of variance approximation: "sandwich", "sandwich_approx", "variational", "jackknife" or "bootstrap". Default is "sandwich".
+#' @param type string describing the type of variance approximation: "sandwich", "variational", "jackknife" or "bootstrap". Default is "sandwich".
 #' @param parameter string describing the target parameter: either B (regression coefficients) or Omega (inverse residual covariance)
 #'
 #' @seealso [vcov.PLNfit()] for the complete variance covariance estimation of the coefficient
@@ -339,16 +339,16 @@ sigma.PLNfit <- function(object, ...) {
 #' myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 #' standard_error(myPLN) ## computed now, then stored in myPLN
 #' @export
-standard_error <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
+standard_error <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   UseMethod("standard_error", object)
 }
 
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNfit`]
 #' @export
-standard_error.PLNfit <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
+standard_error.PLNfit <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   type <- match.arg(type)
   par  <- match.arg(parameter)
-  if (type %in% c("sandwich", "sandwich_approx") && par == "Omega")
+  if (type == "sandwich" && par == "Omega")
     stop("The sandwich estimator is only available for B.")
   variance_estimator(object, type)  # computed now if needed
   attr(object$model_par[[par]], paste0("variance_", type)) %>% sqrt()
@@ -450,7 +450,7 @@ ICL.PLNfit <- function(object, ...) {
 
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNfit_fixedcov`]
 #' @export
-standard_error.PLNfit_fixedcov <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
+standard_error.PLNfit_fixedcov <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   if (match.arg(parameter) == "Omega")
     stop("Omega is not estimated for fixed covariance model")
   standard_error.PLNfit(object, type, parameter)

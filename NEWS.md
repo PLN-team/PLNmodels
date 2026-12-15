@@ -113,10 +113,10 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
 * **The sandwich estimator of the variance of `B` is now exact**
   (`standard_error(type = "sandwich")`, the default). It used to neglect the cross terms
   between `B` and the covariance parameters, which underestimates the variance of the
-  intercepts when counts are low; this former estimator remains available as
-  `type = "sandwich_approx"`. Both account for the observation weights. When the number
-  of species is not small compared to the number of samples, the
-  sandwich underestimates the variance: prefer the jackknife.
+  intercepts when counts are low. It accounts for the observation weights and, with
+  `covariance = "genpop"`, for the estimation of `sigma2` and `rho`. When the number of
+  species is not small compared to the number of samples, the sandwich underestimates
+  the variance: prefer the jackknife.
 * **The jackknife starts each fit from the full one**, which makes it much faster.
 * **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
   intervals and tests for the entries of `B`, and, for each covariate, a test of its

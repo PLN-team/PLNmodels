@@ -21,6 +21,9 @@ using namespace arma ;
 //   preconditioned conjugate gradients on symmetric matrices (preconditioner:
 //   Gaussian part of C_ww), each iteration costing O(n m p^3) in BLAS-3 products
 //   over blocks of observations.
+// "parametrized": Omega = Omega(eta) with a few parameters eta (genpop: sigma2, rho),
+//   given by the derivatives of Omega (Edir, p^2 x q, one vectorised symmetric matrix per
+//   parameter) and the second-order term H2 (q x q): Schur complement of the eta block.
 // "fixed" has no omega: exact = approx.
 
 namespace {
@@ -64,11 +67,16 @@ Rcpp::List sandwich_variance_B(
   const arma::mat & Omega,
   const arma::vec & wt,
   const std::string & covariance,
+  const arma::mat & Edir,
+  const arma::mat & H2,
   double tol = 1e-8,
   int maxit = 200,
   int block_size = 128
 ) {
   sandwich_singular = false ;
+  if (covariance == "parametrized" && (Edir.n_rows != Omega.n_elem || Edir.n_cols == 0 ||
+                                       H2.n_rows != Edir.n_cols || H2.n_cols != Edir.n_cols))
+    Rcpp::stop("sandwich_variance_B: 'parametrized' needs Edir (p^2 x q) and H2 (q x q).") ;
   const uword n = Y.n_rows, p = Y.n_cols, m = X.n_cols, K = m * p ;
   const double nn = static_cast<double>(n) ;
   const double wbar = accu(wt) / nn ;
@@ -158,7 +166,7 @@ Rcpp::List sandwich_variance_B(
       Cbb(j * m + k, jj * m + l) = - Pkl(j, jj) / nn ;
   }
   const mat V_approx = sandwich_from(Cbb, G, wt) ;
-  if (covariance != "full")
+  if (covariance != "full" && covariance != "parametrized")
     return Rcpp::List::create(
       Rcpp::Named("exact") = V_approx, Rcpp::Named("approx") = V_approx,
       Rcpp::Named("cg_iterations") = 0, Rcpp::Named("singular") = sandwich_singular) ;
@@ -233,6 +241,42 @@ Rcpp::List sandwich_variance_B(
   } ;
   auto precond = [&](const mat & F) -> mat { return (2.0 / wbar) * congruence(Omega, F) ; } ;
 
+  // (G_w Y)[i, k] = <g_w,i, Y_k> = 1/2 (<Sigma, Y_k> - w_i' Y_k w_i - sum_a s2_ia Y_k[a, a])
+  auto scores_omega = [&](const mat & Yk) -> mat {
+    const uword nk = Yk.n_cols ;
+    const rowvec trSY = vectorise(Sigma).t() * Yk ;
+    mat GwY = - 0.5 * S2 * Yk.rows(dg) ;
+    GwY.each_row() += 0.5 * trSY ;
+    const mat Yside = reshape(Yk, p, p * nk) ;
+    for (uword i0 = 0; i0 < n; i0 += block_size) {
+      const uword i1 = std::min(n, i0 + block_size) ;
+      const mat Wb = W.rows(i0, i1 - 1) ;
+      const mat WY = Wb * Yside ;                                   // row b, block k = w_i' Y_k
+      for (uword k = 0; k < nk; k++)
+        GwY.submat(i0, k, i1 - 1, k) -= 0.5 * sum(WY.cols(k * p, (k + 1) * p - 1) % Wb, 1) ;
+    }
+    return GwY ;
+  } ;
+
+  // ---- Omega = Omega(eta) with a few parameters eta (genpop): Schur complement of the
+  // q x q block, C_ee = E' C_ww E + H2, with E the derivatives of Omega (Edir, p^2 x q)
+  // and H2 the second-order term <sum_i wt_i g_w,i, d2 Omega> / n
+  if (covariance == "parametrized") {
+    mat Cee = - Edir.t() * minus_Cww(Edir) + H2 ;
+    Cee = 0.5 * (Cee + Cee.t()) ;
+    const mat Ceb = Edir.t() * CwB ;                                 // q x K
+    const mat Ye  = solve(Cee, Ceb) ;
+    mat S = Cbb - Ceb.t() * Ye ;
+    S = 0.5 * (S + S.t()) ;
+    const mat V_exact = sandwich_from(S, G - scores_omega(Edir) * Ye, wt) ;
+    return Rcpp::List::create(
+      Rcpp::Named("exact")  = V_exact,
+      Rcpp::Named("approx") = V_approx,
+      Rcpp::Named("cg_iterations") = 0,
+      Rcpp::Named("singular") = sandwich_singular
+    ) ;
+  }
+
   // ---- block PCG: (-C_ww) Y = -C_wb, one CG per column
   const mat Rhs = -CwB ;
   mat Yk = precond(Rhs) ;
@@ -258,19 +302,7 @@ Rcpp::List sandwich_variance_B(
   // ---- Schur complement and projected scores
   mat S = Cbb - CwB.t() * Yk ;
   S = 0.5 * (S + S.t()) ;
-  // (G_w Y)[i, k] = 1/2 (<Sigma, Y_k> - w_i' Y_k w_i - sum_a s2_ia Y_k[a, a])
-  const rowvec trSY = vectorise(Sigma).t() * Yk ;
-  mat GwY = - 0.5 * S2 * Yk.rows(dg) ;
-  GwY.each_row() += 0.5 * trSY ;
-  const mat Yside = reshape(Yk, p, p * K) ;
-  for (uword i0 = 0; i0 < n; i0 += block_size) {
-    const uword i1 = std::min(n, i0 + block_size) ;
-    const mat Wb = W.rows(i0, i1 - 1) ;
-    const mat WY = Wb * Yside ;                                     // row b, block k = w_i' Y_k
-    for (uword k = 0; k < K; k++)
-      GwY.submat(i0, k, i1 - 1, k) -= 0.5 * sum(WY.cols(k * p, (k + 1) * p - 1) % Wb, 1) ;
-  }
-  const mat V_exact = sandwich_from(S, G - GwY, wt) ;
+  const mat V_exact = sandwich_from(S, G - scores_omega(Yk), wt) ;
   return Rcpp::List::create(
     Rcpp::Named("exact")  = V_exact,
     Rcpp::Named("approx") = V_approx,

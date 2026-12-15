@@ -210,15 +210,37 @@ test_that("Exact and approximate sandwich estimators match the dense reference",
       wt  <- if (is.null(weights)) rep(1, nrow(sandwich_data$Y)) else weights
       ref <- with(sandwich_data, sandwich_reference(fit, Y, X, O, wt, covariance))
       expect_equal(unname(vcov(fit, estimator = "sandwich")), ref$exact, tolerance = 1e-6)
-      expect_equal(unname(vcov(fit, estimator = "sandwich_approx")), ref$approx, tolerance = 1e-8)
+      expect_equal(sandwich_cpp(fit)$approx, ref$approx, tolerance = 1e-8)
     }
+  }
+})
+
+test_that("The exact sandwich accounts for sigma2 and rho with the genpop covariance",  {
+  p <- 4; Cmat <- 0.6^abs(outer(1:p, 1:p, "-"))
+  for (weights in list(NULL, sandwich_data$w)) {
+    fit <- sandwich_fit("genpop", weights, C = Cmat)
+    wt  <- if (is.null(weights)) rep(1, nrow(sandwich_data$Y)) else weights
+    ## derivatives of Omega(sigma2, rho) by central finite differences
+    eta <- unlist(fit$gen_par)
+    expect_true(eta[2] > 0.01 && eta[2] < 0.99)
+    Omega_of <- function(e) solve(e[1] * (e[2] * Cmat + (1 - e[2]) * diag(p)))
+    h <- 1e-4; u <- diag(2)
+    Eb <- lapply(1:2, function(k) (Omega_of(eta + h * u[, k]) - Omega_of(eta - h * u[, k])) / (2 * h))
+    E2 <- matrix(list(), 2, 2)
+    for (k in 1:2) for (l in 1:2)
+      E2[[k, l]] <- (Omega_of(eta + h * (u[, k] + u[, l])) - Omega_of(eta + h * (u[, k] - u[, l])) -
+                     Omega_of(eta - h * (u[, k] - u[, l])) + Omega_of(eta - h * (u[, k] + u[, l]))) / (4 * h^2)
+    ref <- with(sandwich_data, sandwich_reference(fit, Y, X, O, wt, Eb = Eb, E2 = E2))
+    expect_equal(unname(vcov(fit, estimator = "sandwich")), ref$exact, tolerance = 1e-5)
+    expect_gt(max(abs(ref$exact - ref$approx) / abs(ref$exact)), 1e-3)  # the cross terms matter
   }
 })
 
 test_that("The exact sandwich is the approximate one when Omega is fixed",  {
   fit <- sandwich_fit("fixed", Omega = diag(4))
-  expect_equal(vcov(fit, estimator = "sandwich"), vcov(fit, estimator = "sandwich_approx"))
-  expect_equal(standard_error(fit, "sandwich"), standard_error(fit, "sandwich_approx"))
+  sand <- sandwich_cpp(fit)
+  expect_equal(sand$exact, sand$approx)
+  expect_equal(unname(vcov(fit, estimator = "sandwich")), sand$exact)
 })
 
 test_that("The sandwich estimators are invariant to a common rescaling of the weights",  {
