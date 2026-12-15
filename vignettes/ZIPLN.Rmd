@@ -64,7 +64,9 @@ Just like PLN, ${\boldsymbol\mu}$ generalizes to $\mathbf{o}_i + \mathbf{x}_i^\t
 - `"single"`: a single $\pi$ shared by all entries (default).
 - `"row"`: one $\pi_i$ per sample.
 - `"col"`: one $\pi_j$ per species.
-- covariates: $\text{logit}(\pi_{ij}) = \mathbf{x}_{0,i}^\top\mathbf{B}_{0,j}$, specified with the formula syntax `Y ~ PLN effect | ZI effect` (see below).
+- covariates: $\text{logit}(\pi_{ij}) = \mathbf{x}_{0,i}^\top\mathbf{B}_{0,j}$, specified with the formula syntax `Y ~ PLN effect | ZI effect` (see below); the `zi` argument is then ignored.
+
+The likelihood of zero-inflated models has several local optima when the zero inflation is strong. `ZIPLN()` starts from two points, a linear model on the log counts and a fit on the positive counts only, and keeps the best (`init = "best"` in `ZIPLN_param()`). With abundant species, this estimates the zero-inflation probabilities much better than the linear model alone (see the [article on optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-zi)).
 
 `ZIPLNnetwork` further adds a sparsity penalty on $\boldsymbol\Omega = \boldsymbol\Sigma^{-1}$, exactly as `PLNnetwork` does for PLN (see [the PLNnetwork vignette](PLNnetwork.html) and @PLNnetwork), so that both the excess of zeros and the residual dependency structure between taxa are accounted for. See @ZIPLNnetwork for an application to species association networks from count data with structural zeros.
 
