@@ -50,5 +50,6 @@ BLAS, ajustements séquentiels ; rangs 1 à 5 (1 à 4 pour microcosm).
 | microcosm | 111 s | 112 s ; −196 k à +85 k | 120 s ; −48 k (q2) à +446 k |
 
 Le builtin adopté bat nlopt sur 22 rangs sur 24 (sauf oaks q2, mauvais bassin déjà présent
-sur master, et microcosm q2), plus vite sur les jeux petits et moyens. nlopt reste le
-défaut de `PLNPCA()` : en changer demande une décision (oaks q2).
+sur master, et microcosm q2), plus vite sur les jeux petits et moyens. **Le défaut de `PLNPCA()` passe à `"builtin"`**
+(décision du 15 décembre 2026, malgré oaks q2) ; `PLNPCA_param(backend = "nlopt")` rend
+l'ancien comportement.

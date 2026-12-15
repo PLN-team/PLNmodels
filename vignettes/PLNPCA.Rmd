@@ -87,7 +87,7 @@ where $\mathbf{B}$ is a $d\times p$ matrix of regression parameters.
 
 #### Optimization by Variational inference
 
-Dimension reduction and visualization is the main objective in (PLN)-PCA. To reach this goal, we need to first estimate the model parameters. Inference in PLN-PCA focuses on the regression parameters $\mathbf{B}$ and on the covariance matrix $\boldsymbol\Sigma$. Technically speaking, we adopt a variational strategy to approximate the log-likelihood function and optimize the consecutive variational surrogate of the log-likelihood with a gradient-ascent-based approach. To this end, we rely on the CCSA algorithm of @Svan02 implemented in the C++ library [@nlopt], which we link to the package. Technical details can be found in @PLNPCA.
+Dimension reduction and visualization is the main objective in (PLN)-PCA. To reach this goal, we need to first estimate the model parameters. Inference in PLN-PCA focuses on the regression parameters $\mathbf{B}$ and on the covariance matrix $\boldsymbol\Sigma$. Technically speaking, we adopt a variational strategy to approximate the log-likelihood function and optimize the consecutive variational surrogate of the log-likelihood. By default, the variational parameters are profiled out and the model parameters are optimized by a trust-region Newton method (`backend = "builtin"`); the CCSA algorithm of @Svan02 implemented in the C++ library [@nlopt], which we link to the package, is also available (`PLNPCA_param(backend = "nlopt")`). Technical details can be found in @PLNPCA and in the [article on optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html).
 
 ## Analysis of trichoptera data with a PLNPCA model
 

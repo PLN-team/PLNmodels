@@ -90,8 +90,13 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   and mostly faster; `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE
   step. Not used with a sparse covariance nor in `ZIPLNnetwork()`.
 
-## PLNPCA, builtin backend
+## PLNPCA: builtin backend by default
 
+* **`PLNPCA()` now uses the `"builtin"` backend by default** (it used `"nlopt"`). On the
+  benchmark data sets, it reaches a higher bound than `"nlopt"` at 22 ranks out of 24, in
+  about half the time on small and moderate data and in a similar time on large data;
+  at some ranks it can still stop in a poorer basin than `"nlopt"`. Fits differ from
+  version 1.3.2. **To get the former behavior back:** `PLNPCA_param(backend = "nlopt")`.
 * **The trust region of the `"builtin"` backend is preconditioned by species blocks**
   (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
   each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
@@ -101,7 +106,10 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
 * **Bug fix: the trust region of the `"builtin"` backend could collapse** (data sets with
   degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
   `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
-  the objective. It is now safeguarded. `"nlopt"` remains the default of `PLNPCA()`.
+  the objective. It is now safeguarded.
+* **Bug fix: `$project()` of a `PLNPCAfit` failed** when given a control with the
+  `"builtin"` backend (now the default): the VE step, that of `"nlopt"` for every
+  backend, received the configuration of the builtin backend.
 
 ## Degenerate species and structural zeros
 
