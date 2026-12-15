@@ -1,10 +1,10 @@
 # PLNmodels 1.4.0
 
-Fits change in every model: the `"builtin"` Newton backend is now the default everywhere,
-with new defaults that reach a better variational bound, and network penalties apply on
-the correlation scale. Each section below says how to get the former behavior back.
-Variances of the regression coefficients are now computed on demand, with an exact
-sandwich estimator, confidence intervals and tests.
+Fits change in most models: the `"builtin"` Newton backend is now the default everywhere
+but in `PLNPCA()`, with new defaults that reach a better variational bound, and network
+penalties apply on the correlation scale. Each section below says how to get the former
+behavior back. Variances of the regression coefficients are now computed on demand, with
+an exact sandwich estimator, confidence intervals and tests.
 
 ## Breaking changes in network fits
 
@@ -76,24 +76,6 @@ are then close to those of 1.3.2, not identical, since the graphical Lasso has c
   Newton steps of the VE step at fixed `Omega`, which used to run to convergence.
   Selected networks may differ; in simulations they are recovered as well as before.
 
-## Breaking changes in PLNPCA
-
-* **`PLNPCA()` now uses the `"builtin"` backend by default** (it used `"nlopt"`). On the
-  benchmark data sets, it reaches a higher bound than `"nlopt"` at 22 ranks out of 24, in
-  about half the time on small and moderate data and in a similar time on large data;
-  at some ranks it can still stop in a poorer basin than `"nlopt"`. Fits differ from
-  version 1.3.2. **To get the former behavior back:** `PLNPCA_param(backend = "nlopt")`.
-* **The trust region of the `"builtin"` backend is preconditioned by species blocks**
-  (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
-  each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
-  half as many outer iterations; better bounds on most data sets, and fits about 1.6 to
-  1.8 times as fast on small and moderate data. The VE step at a trial point starts from
-  its first-order prediction.
-* **The trust region of the `"builtin"` backend no longer collapses** (data sets with
-  degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
-  `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
-  the objective. It is now safeguarded.
-
 ## Breaking changes in ZIPLN fits
 
 The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2.
@@ -117,6 +99,21 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   when the formula has a zero-inflation part (`Y ~ X | X0`). In the latter case the zero
   inflation depends on the covariates of that part (model `"covar"`, see `$zi_model`) and
   `zi` is ignored, now with a message when it is set. Same in `ZIPLNnetwork()`.
+
+## PLNPCA, builtin backend
+
+* **The trust region of the `"builtin"` backend is preconditioned by species blocks**
+  (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
+  each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
+  half as many outer iterations; better bounds on most data sets, and fits about 1.6 to
+  1.8 times as fast on small and moderate data. The VE step at a trial point starts from
+  its first-order prediction. The builtin backend now reaches a higher bound than
+  `"nlopt"` at 22 ranks out of 24 on the benchmark data sets; `"nlopt"` remains the
+  default of `PLNPCA()`.
+* **The trust region of the `"builtin"` backend no longer collapses** (data sets with
+  degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
+  `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
+  the objective. It is now safeguarded.
 
 ## Uncertainty of the regression coefficients
 
@@ -198,8 +195,8 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   covariance; they now work, also in `PLNnetwork()`.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed when given a control with the `"builtin"`
-  backend (now the default): the VE step, that of `"nlopt"` for every backend, received
-  the configuration of the builtin backend.
+  backend: the VE step, that of `"nlopt"` for every backend, received the configuration
+  of the builtin backend.
 
 # PLNmodels 1.3.2
 
