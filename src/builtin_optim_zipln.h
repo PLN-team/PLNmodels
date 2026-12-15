@@ -27,7 +27,8 @@
 // its product by Omega are combinations of the CG directions and of their
 // products, so the line search stays free of products (CovTraitsBase::newton_cg_step,
 // with unit weights). coarse = true: two-level preconditioner, the directions of B being
-// solved exactly (see CoarseB); then the Newton-CG step is used even with cg_max = 1.
+// solved exactly (see CoarseB); with cg_max = 1, the step is then the two-level
+// preconditioned gradient, of unit length.
 template <typename Traits>
 Rcpp::List builtin_vestep_zipln_impl(
     const PlnData & d,

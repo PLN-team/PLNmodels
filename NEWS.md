@@ -141,11 +141,9 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
 
 * `PLNmixture()` failed when given its initial clusterings (`init_cl` as a list of
   clusterings in `PLNmixture_param()`); they are now used.
-
 * The VE step of the builtin backend (`PLN()`, `ZIPLN()`) ran to its maximal number of
   iterations from a point where the bound overflows, such as a point extrapolated by
   SQUAREM (then rejected): it now stops at once.
-
 * The variance-covariance matrix of `B` estimated by the jackknife
   (`attr(coef(fit), "vcov_jackknife")`) lacked the factor `(n - 1)^2 / n`: it was about
   `n` times too small. Its diagonal now matches `standard_error(type = "jackknife")`.

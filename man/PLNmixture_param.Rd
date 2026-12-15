@@ -97,7 +97,8 @@ step. Default is 1, and 5 with \code{covariance = "fixed"}, where the VE step is
 \item "coarse" if TRUE, the Newton step of the VE step is preconditioned in two levels: the cell-wise step, corrected
 exactly in the directions of the regression coefficients B (one small d x d system per species, no product by
 Omega). Along these directions the cell-wise step only moves B by a fraction A / (A + diag(Omega)) of its Newton
-step, which stalls on small counts. With TRUE, a conjugate gradient step is used even with \code{cg_max = 1}.
+step, which stalls on small counts. With \code{cg_max = 1}, the step is then this two-level correction of the
+cell-wise step; above 1, it preconditions the conjugate gradients.
 Default is TRUE in \code{\link[=PLN_param]{PLN_param()}}, \code{\link[=PLNLDA_param]{PLNLDA_param()}} and \code{\link[=PLNmixture_param]{PLNmixture_param()}}, FALSE in \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}
 }
 

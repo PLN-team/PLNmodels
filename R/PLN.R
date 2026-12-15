@@ -129,7 +129,8 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #' * "coarse" if TRUE, the Newton step of the VE step is preconditioned in two levels: the cell-wise step, corrected
 #'   exactly in the directions of the regression coefficients B (one small d x d system per species, no product by
 #'   Omega). Along these directions the cell-wise step only moves B by a fraction A / (A + diag(Omega)) of its Newton
-#'   step, which stalls on small counts. With TRUE, a conjugate gradient step is used even with `cg_max = 1`.
+#'   step, which stalls on small counts. With `cg_max = 1`, the step is then this two-level correction of the
+#'   cell-wise step; above 1, it preconditions the conjugate gradients.
 #'   Default is TRUE in [PLN_param()], [PLNLDA_param()] and [PLNmixture_param()], FALSE in [PLNnetwork_param()]
 #'
 #' The list of parameters `config_post` controls the post-treatment processing (for most `PLN*()` functions), with the following entries (defaults may vary depending on the specific function, check `config_post_default_*` for defaults values):
