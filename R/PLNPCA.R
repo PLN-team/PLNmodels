@@ -57,18 +57,20 @@ PLNPCA <- function(formula, data, subset, weights, ranks = 1:5, control = PLNPCA
 #'
 #' Helper to define list of parameters to control the PLNPCA fit. All arguments have defaults.
 #'
-#' @param backend optimization backend, either `"nlopt"` (default, NLOPT/CCSAQ, recommended
-#'   for PLNPCA: conservative per-variable steps reliably find the global basin even when
-#'   the singular-value ratio d1/sqrt(n) is large), `"builtin"` (the home-made optimizer, a
-#'   profiled trust-region Newton), or `"torch"` (**experimental**: automatic differentiation
-#'   via the torch package; tends to find lower loglik than `"nlopt"` and `"builtin"` on most
-#'   datasets — not recommended).
+#' @param backend optimization backend, either `"builtin"` (default, the home-made
+#'   optimizer, a profiled trust-region Newton), `"nlopt"` (NLOPT/CCSAQ, the default up to
+#'   version 1.3.2: conservative per-variable steps, which can find a better basin at some
+#'   ranks), or `"torch"` (**experimental**: automatic differentiation via the torch
+#'   package; tends to find lower loglik than `"nlopt"` and `"builtin"` on most datasets —
+#'   not recommended).
 #'   The `"builtin"` backend profiles out the variational parameters `(M, S)` with a
 #'   per-observation Newton VE-step and optimises the loadings `(B, C)` with a saddle-aware
 #'   trust-region Newton on the resulting objective (analytic Schur Hessian-vector products,
-#'   Jacobi-preconditioned Steihaug-CG). It reliably reaches a higher variational bound than
-#'   `"nlopt"` on small/moderate data at comparable speed, and is faster on large data;
-#'   tuning keys in `config_optim`: `cg_maxit`, `maxit_out`, `ftol_out`, `gtol`, `delta0`.
+#'   Steihaug-CG preconditioned by the species blocks of the Hessian in `(B, C)`). It
+#'   reaches a higher variational bound than `"nlopt"` on most data sets, faster on small and
+#'   moderate data;
+#'   tuning keys in `config_optim`: `cg_maxit`, `maxit_out`, `ftol_out`, `gtol`, `delta0`,
+#'   `precond` (`"block"`, default, or `"jacobi"`, its diagonal only, the former default).
 #'   On large data (many samples and variables) the reduced-Hessian landscape is indefinite
 #'   and the outer trust-region iteration converges slowly but keeps improving the bound, so
 #'   it is capped by `maxit_out` (default 150) rather than by the gradient tolerance: the
@@ -109,7 +111,7 @@ PLNPCA <- function(formula, data, subset, weights, ranks = 1:5, control = PLNPCA
 #' @inherit PLN_param details
 #' @export
 PLNPCA_param <- function(
-    backend       = c("nlopt", "builtin", "torch"),
+    backend       = c("builtin", "nlopt", "torch"),
     trace         = 1      ,
     config_optim  = list() ,
     config_post   = list() ,
@@ -135,7 +137,7 @@ PLNPCA_param <- function(
                                   builtin_default = config_default_plnpca,
                                   extra = if (backend == "builtin")
                                     list(maxit_out = 150L, ftol_out = 1e-8, cg_maxit = 8L,
-                                         gtol = 1e-3, delta0 = 1.0)
+                                         gtol = 1e-3, delta0 = 1.0, precond = "block")
                                   else list())
   config_opt$sequential <- sequential
 

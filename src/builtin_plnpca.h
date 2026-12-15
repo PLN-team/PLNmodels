@@ -27,11 +27,19 @@ inline double ve_obj(const PlnData & d, const arma::mat & XB, const arma::mat & 
     return arma::accu(d.w.t() * (A - d.Y % Z)) + 0.5 * arma::accu(d.w.t() * (M % M + S2 - psi - 1.));
 }
 
+// Same objective, per observation, with Z = O + XB + M Cᵀ given.
+inline arma::vec ve_obj_rows(const PlnData & d, const arma::mat & Z, const arma::mat & C2,
+                             const arma::mat & M, const arma::mat & psi) {
+    const arma::mat S2 = arma::exp(psi);
+    const arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
+    return d.w % (arma::sum(A - d.Y % Z, 1) + 0.5 * arma::sum(M % M + S2 - psi - 1., 1));
+}
+
 // VE-step: minimise over (M, ψ) at fixed (B, C). Per-observation Newton on M
-// (q×q solve, concave block) + exact fixed-point for S² = exp(ψ). Modifies M, ψ.
+// (q×q solve, concave block) + safeguarded fixed point for S² = exp(ψ). Modifies M, ψ.
 inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat & C,
                        const arma::mat & C2, arma::mat & M, arma::mat & psi,
-                       int maxit = 50, double tol = 1e-10) {
+                       int maxit = 50, double tol = 1e-10, int * iterations = nullptr) {
     const arma::uword n = d.Y.n_rows, q = C.n_cols;
     const arma::mat Iq = arma::eye(q, q);
     double f0 = ve_obj(d, XB, C, C2, M, psi);
@@ -40,10 +48,30 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
         arma::mat S2 = arma::exp(psi);
         const arma::mat Z = d.O + XB + M * C.t();
         arma::mat A = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
-        // exact fixed-point for S² given M (∂/∂ψ = 0)
-        S2  = 1.0 / (1.0 + A * C2);
-        psi = arma::log(S2);
+        // fixed-point for S² given M (∂/∂ψ = 0 at fixed A). A depends on S², so it is not
+        // exact and may increase the objective: the step is halved, then undone, per
+        // observation (the objective is separable). Otherwise ve_solve could end above its
+        // starting point: the profiled objective would not be continuous, and the trust
+        // region would collapse on vanishing steps (mollusk).
+        const arma::mat dpsi = arma::log(1.0 / (1.0 + A * C2)) - psi;
+        const arma::vec fr0  = ve_obj_rows(d, Z, C2, M, psi);
+        arma::vec tp = arma::ones(n);
+        arma::mat trial = psi + dpsi;
+        arma::vec fr = ve_obj_rows(d, Z, C2, M, trial);
+        for (int k = 0; k < 6; ++k) {
+            const arma::uvec bad = arma::find_nonfinite(fr) ;
+            const arma::uvec up  = arma::find(fr > fr0);
+            if (bad.n_elem == 0 && up.n_elem == 0) break;
+            tp.elem(bad) *= 0.5; tp.elem(up) *= 0.5;
+            trial = psi + dpsi.each_col() % tp;
+            fr = ve_obj_rows(d, Z, C2, M, trial);
+        }
+        const arma::uvec still = arma::find((fr > fr0) + (fr != fr));   // rejected rows
+        tp.elem(still).zeros();
+        psi += dpsi.each_col() % tp;
+        S2  = arma::exp(psi);
         A   = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
+        f0  = ve_obj(d, XB, C, C2, M, psi);
         // Newton step on M, per observation (weights cancel in the step)
         const arma::mat gM = (A - d.Y) * C + M;      // gradient of the (min) objective
         arma::mat dM(n, q);
@@ -51,16 +79,19 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
             arma::mat DC = C; DC.each_col() %= A.row(i).t();
             arma::mat H  = C.t() * DC + Iq;
             arma::vec step;                               // robust: fall back to 0 if solve fails
-            if (!arma::solve(step, H, gM.row(i).t(), arma::solve_opts::likely_sympd))
+            // H ⪰ I is never singular; a tiny rcond only reflects huge A (clamped at e^30):
+            // no rcond estimate (`fast`), which would print warnings
+            if (!arma::solve(step, H, gM.row(i).t(), arma::solve_opts::likely_sympd + arma::solve_opts::fast))
                 step = arma::zeros(q);
             dM.row(i) = step.t();
         }
         double t = 1.0, f1 = ve_obj(d, XB, C, C2, M - t * dM, psi);
         while ((!std::isfinite(f1) || f1 > f0 + 1e-12) && t > 1e-6) { t *= 0.5; f1 = ve_obj(d, XB, C, C2, M - t * dM, psi); }
         M -= t * dM;
-        if (std::isfinite(f1) && std::abs(f1 - f0) <= tol * std::abs(f1)) { f0 = f1; break; }
+        if (std::isfinite(f1) && std::abs(f1 - f0) <= tol * std::abs(f1)) { f0 = f1; if (iterations) *iterations += it + 1; return f0; }
         f0 = f1;
     }
+    if (iterations) *iterations += maxit;
     return f0;
 }
 
@@ -150,6 +181,31 @@ inline void precond_diag(const PlnData & d, const arma::mat & XX,   // XX = X⊙
        + C2 % (Aw.t() * (S2 % S2)) + Aw.t() * S2;                 // p×q
     pB = arma::clamp(pB, 1e-8, arma::datum::inf);
     pC = arma::clamp(pC, 1e-8, arma::datum::inf);
+}
+
+// Block-Jacobi preconditioner: the species blocks of L_θθ, which is block-diagonal
+// per species j on θ_j = (B_{.j}, C_{j.}) (size d+q):
+//   P_j = Σ_i w_i A_ij z_ij z_ijᵀ + diag(0_d, Σ_i w_i A_ij S²_i),  z_ij = (X_i, M_i + S²_i ⊙ C_j)
+// Its diagonal is `precond_diag`; it adds the B-vs-C and C-vs-C couplings within a
+// species. Stores P_j and P_j⁻¹ (one slice per species).
+inline void precond_block(const PlnData & d, const arma::mat & C, const arma::mat & M,
+                          const arma::mat & A, const arma::mat & S2,
+                          arma::cube & P, arma::cube & Pinv) {
+    const arma::uword p = C.n_rows, q = C.n_cols, dX = d.X.n_cols, k = dX + q;
+    P.set_size(k, k, p); Pinv.set_size(k, k, p);
+    arma::mat Zj(d.X.n_rows, k);
+    if (dX > 0) Zj.cols(0, dX - 1) = d.X;
+    for (arma::uword j = 0; j < p; ++j) {
+        const arma::vec a = d.w % A.col(j);
+        Zj.cols(dX, k - 1) = M + S2.each_row() % C.row(j);
+        arma::mat Za = Zj; Za.each_col() %= a;
+        arma::mat G = Zj.t() * Za;
+        G.submat(dX, dX, k - 1, k - 1).diag() += S2.t() * a;
+        G.diag() += 1e-8 * (arma::trace(G) / k + 1.0);
+        arma::mat Gi;
+        if (!arma::inv_sympd(Gi, G)) { G = arma::diagmat(arma::clamp(G.diag(), 1e-8, arma::datum::inf)); Gi = arma::inv(G); }
+        P.slice(j) = G; Pinv.slice(j) = Gi;
+    }
 }
 
 } // namespace builtin

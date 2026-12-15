@@ -352,12 +352,15 @@ PLNPCAfit <- R6Class(
                        config = control$config_optim)
           optim_out <- do.call(private$torch_optimize_vestep_rank, args)
         } else {
-          ## B, C are fixed and passed alongside the variational parameters
+          ## B, C are fixed and passed alongside the variational parameters.
+          ## The VE step is that of nlopt whatever the backend: it needs an nlopt config.
           params0$B <- private$B
           params0$C <- private$C
+          config <- if (control$backend == "nlopt") control$config_optim
+                    else PLNPCA_param(backend = "nlopt", trace = control$trace)$config_optim
           args <- list(data   = list(Y = responses, X = covariates, O = offsets, w = weights),
                        params = params0,
-                       config = control$config_optim)
+                       config = config)
           optim_out <- do.call(private$optimizer$vestep, args)
         }
         optim_out

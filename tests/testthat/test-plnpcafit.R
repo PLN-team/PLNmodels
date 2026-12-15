@@ -203,6 +203,18 @@ test_that("PLNPCA builtin (trust-region Newton) backend fits and reaches a bound
                          control = PLNPCA_param(backend = "builtin", trace = 0,
                                                 config_optim = list(cg_maxit = 5L, maxit_out = 50L)))
   expect_is(models_tuned, "PLNPCAfamily")
+
+  ## the block preconditioner (default) and its diagonal both work; diagnostics are returned
+  fit_j <- getModel(PLNPCA(Abundance ~ 1, data = trichoptera, ranks = 3,
+                           control = PLNPCA_param(backend = "builtin", trace = 0,
+                                                  config_optim = list(precond = "jacobi"))), 3)
+  expect_equal(fit_j$loglik, fit_b$loglik, tolerance = 1e-3)
+  expect_gt(fit_b$optim_par$cg_iterations, 0)
+  expect_gt(fit_b$optim_par$ve_iterations, 0)
+  expect_length(fit_b$optim_par$cg_exits, 4)
+  expect_error(PLNPCA(Abundance ~ 1, data = trichoptera, ranks = 1,
+                      control = PLNPCA_param(backend = "builtin", trace = 0,
+                                             config_optim = list(precond = "foo"))), "precond")
 })
 
 test_that("PLNPCA fit: the ELBO carries no spurious constant and is comparable to PLN's", {
