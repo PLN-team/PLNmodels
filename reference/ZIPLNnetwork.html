@@ -92,7 +92,8 @@ Use the (g)lm syntax to specify the model (including covariates and offsets).</p
 <dd><p>a character describing the model used for zero inflation, either of</p><ul><li><p>"single" (default, one parameter shared by all counts)</p></li>
 <li><p>"col" (one parameter per variable / feature)</p></li>
 <li><p>"row" (one parameter per sample / individual).
-If covariates are specified in the formula RHS (see details) this parameter is ignored.</p></li>
+When the formula has a zero-inflation part (see details), the zero inflation depends on its covariates (model
+<code>"covar"</code>, see the field <code>zi_model</code> of the fit) and this argument is ignored, with a message if it is set.</p></li>
 </ul></dd>
 
 

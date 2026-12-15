@@ -52,9 +52,10 @@ ZIPLNnetwork(
 
   - "col" (one parameter per variable / feature)
 
-  - "row" (one parameter per sample / individual). If covariates are
-    specified in the formula RHS (see details) this parameter is
-    ignored.
+  - "row" (one parameter per sample / individual). When the formula has
+    a zero-inflation part (see details), the zero inflation depends on
+    its covariates (model `"covar"`, see the field `zi_model` of the
+    fit) and this argument is ignored, with a message if it is set.
 
 - penalties:
 

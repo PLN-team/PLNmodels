@@ -153,6 +153,13 @@ change; fits are better, and differ from version 1.3.2.
   `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE step.
   Not used with a sparse covariance nor in
   [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md).
+- **The argument `zi` is always validated**
+  ([\#204](https://github.com/pln-team/PLNmodels/issues/204)): an
+  invalid value is an error, even when the formula has a zero-inflation
+  part (`Y ~ X | X0`). In the latter case the zero inflation depends on
+  the covariates of that part (model `"covar"`, see `$zi_model`) and
+  `zi` is ignored, now with a message when it is set. Same in
+  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md).
 
 ### Degenerate species and structural zeros
 
