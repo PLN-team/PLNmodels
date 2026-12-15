@@ -139,6 +139,8 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   and these functions take an `estimator` argument (sandwich, jackknife, bootstrap…).
 * **`variational_var = TRUE` is deprecated**: the variational Fisher information
   severely underestimates the variance of `B`.
+* The vignette on `PLN()` has a new section on the uncertainty of the regression
+  coefficients.
 
 ## Degenerate species and structural zeros
 
