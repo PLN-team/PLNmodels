@@ -5,7 +5,7 @@
 
 [![R-CMD-check](https://github.com/PLN-team/PLNmodels/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/PLN-team/PLNmodels/actions/workflows/R-CMD-check.yaml)
 [![Coverage
-status](https://codecov.io/gh/pln-team/PLNmodels/branch/master/graph/badge.svg)](https://codecov.io/github/pln-team/PLNmodels?branch=master)
+status](https://codecov.io/gh/pln-team/PLNmodels/branch/master/graph/badge.svg)](https://app.codecov.io/github/pln-team/PLNmodels?branch=master)
 [![CRAN_Status_Badge](https://www.r-pkg.org/badges/version/PLNmodels)](https://cran.r-project.org/package=PLNmodels)
 [![Lifecycle:
 stable](https://img.shields.io/badge/lifecycle-stable-blue.svg)](https://lifecycle.r-lib.org/articles/stages.html)
@@ -72,7 +72,7 @@ geographic coordinates for each site.
 library(PLNmodels)
 ```
 
-    This is package 'PLNmodels' version 1.3.2.9500
+    This is package 'PLNmodels' version 1.4.0
 
 ``` r
 data(barents)
@@ -87,7 +87,7 @@ myPLN <- PLN(Abundance ~ Depth + Temperature + offset(log(Offset)), data = baren
 ```
 
      Initialization...
-     Adjusting a full covariance PLN model with nlopt optimizer
+     Adjusting a full covariance PLN model with builtin optimizer
      Post-treatments...
      DONE!
 
@@ -97,8 +97,8 @@ myPLN
 
     A multivariate Poisson Lognormal fit with full covariance model.
     ==================================================================
-     nb_param    loglik       BIC       AIC      ICL
-          555 -4412.201 -5657.797 -4967.201 -8203.81
+     nb_param    loglik       BIC       AIC       ICL
+          555 -4409.344 -5654.941 -4964.344 -8264.237
     ==================================================================
     * Useful fields
         $model_par, $latent, $latent_pos, $var_par, $optim_par
@@ -164,36 +164,36 @@ myNets <- PLNnetwork(Abundance ~ Depth + Temperature + offset(log(Offset)), data
      Initialization...
      Adjusting 30 PLN with sparse inverse covariance estimation
         Joint optimization alternating gradient descent and graphical-lasso
-        sparsifying penalty = 0.5329204 
-        sparsifying penalty = 0.492243 
-        sparsifying penalty = 0.4546705 
-        sparsifying penalty = 0.4199659 
-        sparsifying penalty = 0.3879103 
-        sparsifying penalty = 0.3583014 
-        sparsifying penalty = 0.3309526 
-        sparsifying penalty = 0.3056912 
-        sparsifying penalty = 0.2823581 
-        sparsifying penalty = 0.2608059 
-        sparsifying penalty = 0.2408988 
-        sparsifying penalty = 0.2225112 
-        sparsifying penalty = 0.2055272 
-        sparsifying penalty = 0.1898394 
-        sparsifying penalty = 0.1753492 
-        sparsifying penalty = 0.1619649 
-        sparsifying penalty = 0.1496023 
-        sparsifying penalty = 0.1381833 
-        sparsifying penalty = 0.1276358 
-        sparsifying penalty = 0.1178935 
-        sparsifying penalty = 0.1088948 
-        sparsifying penalty = 0.100583 
-        sparsifying penalty = 0.09290554 
-        sparsifying penalty = 0.08581414 
-        sparsifying penalty = 0.07926402 
-        sparsifying penalty = 0.07321387 
-        sparsifying penalty = 0.06762551 
-        sparsifying penalty = 0.06246372 
-        sparsifying penalty = 0.05769591 
-        sparsifying penalty = 0.05329204 
+        sparsifying penalty = 0.5329298 
+        sparsifying penalty = 0.4922518 
+        sparsifying penalty = 0.4546786 
+        sparsifying penalty = 0.4199734 
+        sparsifying penalty = 0.3879172 
+        sparsifying penalty = 0.3583078 
+        sparsifying penalty = 0.3309585 
+        sparsifying penalty = 0.3056967 
+        sparsifying penalty = 0.2823631 
+        sparsifying penalty = 0.2608106 
+        sparsifying penalty = 0.2409031 
+        sparsifying penalty = 0.2225152 
+        sparsifying penalty = 0.2055308 
+        sparsifying penalty = 0.1898428 
+        sparsifying penalty = 0.1753523 
+        sparsifying penalty = 0.1619678 
+        sparsifying penalty = 0.1496049 
+        sparsifying penalty = 0.1381857 
+        sparsifying penalty = 0.1276381 
+        sparsifying penalty = 0.1178956 
+        sparsifying penalty = 0.1088967 
+        sparsifying penalty = 0.1005847 
+        sparsifying penalty = 0.0929072 
+        sparsifying penalty = 0.08581567 
+        sparsifying penalty = 0.07926543 
+        sparsifying penalty = 0.07321517 
+        sparsifying penalty = 0.06762672 
+        sparsifying penalty = 0.06246483 
+        sparsifying penalty = 0.05769694 
+        sparsifying penalty = 0.05329298 
      Post-treatments
      DONE!
 
@@ -233,10 +233,10 @@ table(cluster = myMixture$memberships, zone = barents$zone)
 
            zone
     cluster North South
-          1    11    22
-          2     1    17
-          3    21     6
-          4    11     0
+          1    14    24
+          2    22     6
+          3     1    15
+          4     7     0
 
 ## Note on the use of generative AI
 
