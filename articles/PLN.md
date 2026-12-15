@@ -206,6 +206,13 @@ data.frame(
 
 fitted value vs. observation
 
+The regression coefficients $`\mathbf{B}`$ are given by
+[`coef()`](https://rdrr.io/r/stats/coef.html), and the residual
+covariance matrix $`\boldsymbol\Sigma`$ by
+[`sigma()`](https://rdrr.io/r/stats/sigma.html); their uncertainty is
+the subject of [a section
+below](#uncertainty-on-the-regression-coefficients).
+
 The residual correlation matrix better displays as an image matrix:
 
 ``` r
@@ -300,6 +307,120 @@ rbind(
 |---------:|----------:|----------:|----------:|----------:|
 |      170 | -1051.668 | -1382.473 | -1221.668 | -2200.630 |
 |      187 | -1027.787 | -1391.673 | -1214.787 | -2046.769 |
+
+### Uncertainty on the regression coefficients
+
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md)
+computes no variance of the estimated coefficients by default. A
+variance estimator is computed the first time it is requested, by
+[`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md),
+[`vcov()`](https://rdrr.io/r/stats/vcov.html),
+[`confint()`](https://rdrr.io/r/stats/confint.html) or the tests below,
+then kept in the fit. Four estimators are available:
+
+- `"sandwich"` (the default): the asymptotic variance of the variational
+  estimator, an M-estimator ([Westling and McCormick
+  2019](#ref-westling2019beyond); [Batardière et al.
+  2024](#ref-PLNsandwich)). It is computed exactly, and is cheap with a
+  diagonal or spherical covariance;
+- `"jackknife"`: the model is refitted $`n`$ times, leaving out one
+  sample each time, each fit starting from the full one;
+- `"bootstrap"`: the model is refitted on resampled data (100 times by
+  default, see `$compute_variance()`);
+- `"variational"`: the inverse of the variational Fisher information. It
+  severely underestimates the variance and is deprecated.
+
+Let us compare the first two on the effect of the wind:
+
+``` r
+
+se_sandwich  <- standard_error(myPLN_wind)
+se_jackknife <- standard_error(myPLN_wind, type = "jackknife")
+data.frame(
+  estimate  = coef(myPLN_wind)["Wind", ],
+  sandwich  = se_sandwich["Wind", ],
+  jackknife = se_jackknife["Wind", ],
+  n_nonzero = colSums(trichoptera$Abundance > 0)
+) %>% knitr::kable(digits = 3)
+```
+
+|     | estimate | sandwich | jackknife | n_nonzero |
+|:----|---------:|---------:|----------:|----------:|
+| Che |   -0.490 |    0.110 |     0.161 |         3 |
+| Hyc |   -0.038 |    0.111 |     0.185 |         3 |
+| Hym |   -0.228 |    0.069 |     0.074 |        43 |
+| Hys |   -0.574 |    0.142 |     0.163 |         6 |
+| Psy |    0.035 |    0.011 |     0.011 |        49 |
+| Aga |   -0.024 |    0.076 |     0.083 |        25 |
+| Glo |   -0.249 |    0.106 |     0.144 |         8 |
+| Ath |   -0.300 |    0.120 |     0.167 |        11 |
+| Cea |    0.043 |    0.173 |     0.296 |         4 |
+| Ced |   -0.165 |    0.063 |     0.077 |        33 |
+| Set |    0.037 |    0.076 |     0.084 |        20 |
+| All |   -0.184 |    0.075 |     0.082 |        21 |
+| Han |   -0.035 |    0.121 |     0.141 |        16 |
+| Hfo |   -0.102 |    0.142 |     0.179 |        10 |
+| Hsp |   -0.006 |    0.107 |     0.120 |        20 |
+| Hve |   -0.231 |    0.096 |     0.138 |         7 |
+| Sta |   -0.082 |    0.070 |     0.075 |        36 |
+
+The sandwich relies on asymptotics in the number of samples $`n`$; when
+the number of species $`p`$ is not small compared to $`n`$, as here
+($`p = 17`$, $`n = 49`$), it underestimates the variance, and the
+jackknife should be preferred. Species observed in a handful of samples
+(`n_nonzero`) have unreliable standard errors whatever the estimator.
+
+Wald confidence intervals are given by
+[`confint()`](https://rdrr.io/r/stats/confint.html), with the estimator
+of our choice:
+
+``` r
+
+confint(myPLN_wind, parm = c("Hym_Wind", "Ced_Wind"), estimator = "jackknife")
+```
+
+    ##               2.5 %      97.5 %
+    ## Hym_Wind -0.3717213 -0.08344023
+    ## Ced_Wind -0.3154347 -0.01415468
+
+[`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+gives, for each coefficient, its Wald test, with p-values adjusted for
+multiple testing (Benjamini-Hochberg by default).
+[`test_covariates()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+tests, for each covariate, that its effect is null for all species at
+once, by combining the tests of the species (Simes’ procedure by
+default); species observed in fewer than 10 samples are left out of this
+test (argument `min_nonzero`):
+
+``` r
+
+tests <- test_coefficients(myPLN_wind, estimator = "jackknife")
+head(tests[tests$covariate == "Wind", ])
+```
+
+    ##          species covariate    estimate  std.error  statistic n_nonzero
+    ## Che_Wind     Che      Wind -0.49022321 0.16124845 -3.0401731         3
+    ## Hyc_Wind     Hyc      Wind -0.03779914 0.18539936 -0.2038796         3
+    ## Hym_Wind     Hym      Wind -0.22758077 0.07354244 -3.0945501        43
+    ## Hys_Wind     Hys      Wind -0.57445164 0.16269428 -3.5308656         6
+    ## Psy_Wind     Psy      Wind  0.03534450 0.01136119  3.1109852        49
+    ## Aga_Wind     Aga      Wind -0.02414552 0.08251408 -0.2926230        25
+    ##               p.value   p.adjusted
+    ## Che_Wind 0.0023644224 0.0038281124
+    ## Hyc_Wind 0.8384475967 0.8908505714
+    ## Hym_Wind 0.0019711163 0.0033508978
+    ## Hys_Wind 0.0004142021 0.0007823817
+    ## Psy_Wind 0.0018646427 0.0033367290
+    ## Aga_Wind 0.7698103075 0.8724516818
+
+``` r
+
+test_covariates(myPLN_wind, estimator = "jackknife")
+```
+
+    ##     covariate      p.value method n_species
+    ## 1 (Intercept) 3.413599e-62  simes        11
+    ## 2        Wind 1.084114e-02  simes        11
 
 ### Covariance models (full, diagonal, spherical)
 
@@ -410,12 +531,20 @@ rbind(
 Aitchison, J., and C. H. Ho. 1989. “The Multivariate Poisson-Log Normal
 Distribution.” *Biometrika* 76 (4): 643–53.
 
+Batardière, B., J. Chiquet, and M. Mariadassou. 2024. “Evaluating
+Parameter Uncertainty in the Poisson Lognormal Model with Corrected
+Variational Estimators.” *arXiv Preprint arXiv:2411.08524*.
+
 Johnson, Steven G. 2011. *The NLopt Nonlinear-Optimization Package*.
 <https://nlopt.readthedocs.io/en/latest/>.
 
 Svanberg, Krister. 2002. “A Class of Globally Convergent Optimization
 Methods Based on Conservative Convex Separable Approximations.” *SIAM
 Journal on Optimization* 12 (2): 555–73.
+
+Westling, T., and T. H. McCormick. 2019. “Beyond Prediction: A Framework
+for Inference with Variational Approximations in Mixture Models.”
+*Journal of Computational and Graphical Statistics* 28 (4): 778–89.
 
 [^1]: We use a log-log scale in our plot in order not to give an
     excessive importance to the higher counts in the fit

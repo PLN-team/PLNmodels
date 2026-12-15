@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">PLNmodels</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.3.2.9700</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -300,15 +300,12 @@ an excessive importance to the higher counts in the fit&lt;/p&gt;"><sup>1</sup><
 fitted value vs. observation
 </p>
 </div>
-<!-- I suggest to comment the part about standard error since we disable this by default. We should present bootstrap and jackknife along with the variational variance, which highly underestimates the variance. -->
-<!-- We can also reach the matrix of regression parameters $\mathbf{B}$ and the residual variance/covariance matrix $\boldsymbol{\Sigma}$ of the latent variable with the traditional functions found in `R` for (G)LM manipulation: for the regression coefficients, we can use the `coef` (or `coefficients`) method. Approximated standard errors of the coefficients are also accessible via `standard_error`: -->
-<!-- ```{r coef} -->
-<!-- data.frame( -->
-<!--   rbind(coef(myPLN), standard_error(myPLN)),  -->
-<!--   row.names = c("effect", "stderr") -->
-<!--  ) %>% select(1:5) %>% knitr::kable() -->
-<!-- ``` -->
-<!-- rmarkdown::paged_table() causes re-building of vignette to fail on CRAN for OS X and Solaris flavor (probably due to a too old version of pandoc) -->
+<p>The regression coefficients
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐁</mi><annotation encoding="application/x-tex">\mathbf{B}</annotation></semantics></math>
+are given by <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, and the residual covariance matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝚺</mi><annotation encoding="application/x-tex">\boldsymbol\Sigma</annotation></semantics></math>
+by <code><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma()</a></code>; their uncertainty is the subject of <a href="#uncertainty-on-the-regression-coefficients">a section
+below</a>.</p>
 <p>The residual correlation matrix better displays as an image
 matrix:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
@@ -445,6 +442,222 @@ variable:</p>
 </table>
 </div>
 <div class="section level3">
+<h3 id="uncertainty-on-the-regression-coefficients">Uncertainty on the regression coefficients<a class="anchor" aria-label="anchor" href="#uncertainty-on-the-regression-coefficients"></a>
+</h3>
+<p><code><a href="../reference/PLN.html">PLN()</a></code> computes no variance of the estimated coefficients
+by default. A variance estimator is computed the first time it is
+requested, by <code><a href="../reference/standard_error.html">standard_error()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>,
+<code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> or the tests below, then kept in the fit. Four
+estimators are available:</p>
+<ul>
+<li>
+<code>"sandwich"</code> (the default): the asymptotic variance of
+the variational estimator, an M-estimator <span class="citation">(<a href="#ref-westling2019beyond">Westling and McCormick 2019</a>; <a href="#ref-PLNsandwich">Batardière et al. 2024</a>)</span>. It is
+computed exactly, and is cheap with a diagonal or spherical
+covariance;</li>
+<li>
+<code>"jackknife"</code>: the model is refitted
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+times, leaving out one sample each time, each fit starting from the full
+one;</li>
+<li>
+<code>"bootstrap"</code>: the model is refitted on resampled data
+(100 times by default, see <code>$compute_variance()</code>);</li>
+<li>
+<code>"variational"</code>: the inverse of the variational Fisher
+information. It severely underestimates the variance and is
+deprecated.</li>
+</ul>
+<p>Let us compare the first two on the effect of the wind:</p>
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">se_sandwich</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standard_error.html">standard_error</a></span><span class="op">(</span><span class="va">myPLN_wind</span><span class="op">)</span></span>
+<span><span class="va">se_jackknife</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/standard_error.html">standard_error</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, type <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
+<span>  estimate  <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN_wind</span><span class="op">)</span><span class="op">[</span><span class="st">"Wind"</span>, <span class="op">]</span>,</span>
+<span>  sandwich  <span class="op">=</span> <span class="va">se_sandwich</span><span class="op">[</span><span class="st">"Wind"</span>, <span class="op">]</span>,</span>
+<span>  jackknife <span class="op">=</span> <span class="va">se_jackknife</span><span class="op">[</span><span class="st">"Wind"</span>, <span class="op">]</span>,</span>
+<span>  n_nonzero <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">$</span><span class="va">Abundance</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left"></th>
+<th align="right">estimate</th>
+<th align="right">sandwich</th>
+<th align="right">jackknife</th>
+<th align="right">n_nonzero</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Che</td>
+<td align="right">-0.490</td>
+<td align="right">0.110</td>
+<td align="right">0.161</td>
+<td align="right">3</td>
+</tr>
+<tr class="even">
+<td align="left">Hyc</td>
+<td align="right">-0.038</td>
+<td align="right">0.111</td>
+<td align="right">0.185</td>
+<td align="right">3</td>
+</tr>
+<tr class="odd">
+<td align="left">Hym</td>
+<td align="right">-0.228</td>
+<td align="right">0.069</td>
+<td align="right">0.074</td>
+<td align="right">43</td>
+</tr>
+<tr class="even">
+<td align="left">Hys</td>
+<td align="right">-0.574</td>
+<td align="right">0.142</td>
+<td align="right">0.163</td>
+<td align="right">6</td>
+</tr>
+<tr class="odd">
+<td align="left">Psy</td>
+<td align="right">0.035</td>
+<td align="right">0.011</td>
+<td align="right">0.011</td>
+<td align="right">49</td>
+</tr>
+<tr class="even">
+<td align="left">Aga</td>
+<td align="right">-0.024</td>
+<td align="right">0.076</td>
+<td align="right">0.083</td>
+<td align="right">25</td>
+</tr>
+<tr class="odd">
+<td align="left">Glo</td>
+<td align="right">-0.249</td>
+<td align="right">0.106</td>
+<td align="right">0.144</td>
+<td align="right">8</td>
+</tr>
+<tr class="even">
+<td align="left">Ath</td>
+<td align="right">-0.300</td>
+<td align="right">0.120</td>
+<td align="right">0.167</td>
+<td align="right">11</td>
+</tr>
+<tr class="odd">
+<td align="left">Cea</td>
+<td align="right">0.043</td>
+<td align="right">0.173</td>
+<td align="right">0.296</td>
+<td align="right">4</td>
+</tr>
+<tr class="even">
+<td align="left">Ced</td>
+<td align="right">-0.165</td>
+<td align="right">0.063</td>
+<td align="right">0.077</td>
+<td align="right">33</td>
+</tr>
+<tr class="odd">
+<td align="left">Set</td>
+<td align="right">0.037</td>
+<td align="right">0.076</td>
+<td align="right">0.084</td>
+<td align="right">20</td>
+</tr>
+<tr class="even">
+<td align="left">All</td>
+<td align="right">-0.184</td>
+<td align="right">0.075</td>
+<td align="right">0.082</td>
+<td align="right">21</td>
+</tr>
+<tr class="odd">
+<td align="left">Han</td>
+<td align="right">-0.035</td>
+<td align="right">0.121</td>
+<td align="right">0.141</td>
+<td align="right">16</td>
+</tr>
+<tr class="even">
+<td align="left">Hfo</td>
+<td align="right">-0.102</td>
+<td align="right">0.142</td>
+<td align="right">0.179</td>
+<td align="right">10</td>
+</tr>
+<tr class="odd">
+<td align="left">Hsp</td>
+<td align="right">-0.006</td>
+<td align="right">0.107</td>
+<td align="right">0.120</td>
+<td align="right">20</td>
+</tr>
+<tr class="even">
+<td align="left">Hve</td>
+<td align="right">-0.231</td>
+<td align="right">0.096</td>
+<td align="right">0.138</td>
+<td align="right">7</td>
+</tr>
+<tr class="odd">
+<td align="left">Sta</td>
+<td align="right">-0.082</td>
+<td align="right">0.070</td>
+<td align="right">0.075</td>
+<td align="right">36</td>
+</tr>
+</tbody>
+</table>
+<p>The sandwich relies on asymptotics in the number of samples
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>;
+when the number of species
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+is not small compared to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+as here
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>17</mn></mrow><annotation encoding="application/x-tex">p = 17</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>49</mn></mrow><annotation encoding="application/x-tex">n = 49</annotation></semantics></math>),
+it underestimates the variance, and the jackknife should be preferred.
+Species observed in a handful of samples (<code>n_nonzero</code>) have
+unreliable standard errors whatever the estimator.</p>
+<p>Wald confidence intervals are given by <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, with
+the estimator of our choice:</p>
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Hym_Wind"</span>, <span class="st">"Ced_Wind"</span><span class="op">)</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##               2.5 %      97.5 %</span></span>
+<span><span class="co">## Hym_Wind -0.3717213 -0.08344023</span></span>
+<span><span class="co">## Ced_Wind -0.3154347 -0.01415468</span></span></code></pre>
+<p><code><a href="../reference/test_coefficients.html">test_coefficients()</a></code> gives, for each coefficient, its
+Wald test, with p-values adjusted for multiple testing
+(Benjamini-Hochberg by default). <code><a href="../reference/test_coefficients.html">test_covariates()</a></code> tests,
+for each covariate, that its effect is null for all species at once, by
+combining the tests of the species (Simes’ procedure by default);
+species observed in fewer than 10 samples are left out of this test
+(argument <code>min_nonzero</code>):</p>
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tests</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/test_coefficients.html">test_coefficients</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">tests</span><span class="op">[</span><span class="va">tests</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">"Wind"</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##          species covariate    estimate  std.error  statistic n_nonzero</span></span>
+<span><span class="co">## Che_Wind     Che      Wind -0.49022321 0.16124845 -3.0401731         3</span></span>
+<span><span class="co">## Hyc_Wind     Hyc      Wind -0.03779914 0.18539936 -0.2038796         3</span></span>
+<span><span class="co">## Hym_Wind     Hym      Wind -0.22758077 0.07354244 -3.0945501        43</span></span>
+<span><span class="co">## Hys_Wind     Hys      Wind -0.57445164 0.16269428 -3.5308656         6</span></span>
+<span><span class="co">## Psy_Wind     Psy      Wind  0.03534450 0.01136119  3.1109852        49</span></span>
+<span><span class="co">## Aga_Wind     Aga      Wind -0.02414552 0.08251408 -0.2926230        25</span></span>
+<span><span class="co">##               p.value   p.adjusted</span></span>
+<span><span class="co">## Che_Wind 0.0023644224 0.0038281124</span></span>
+<span><span class="co">## Hyc_Wind 0.8384475967 0.8908505714</span></span>
+<span><span class="co">## Hym_Wind 0.0019711163 0.0033508978</span></span>
+<span><span class="co">## Hys_Wind 0.0004142021 0.0007823817</span></span>
+<span><span class="co">## Psy_Wind 0.0018646427 0.0033367290</span></span>
+<span><span class="co">## Aga_Wind 0.7698103075 0.8724516818</span></span></code></pre>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/test_coefficients.html">test_covariates</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span></code></pre></div>
+<pre><code><span><span class="co">##     covariate      p.value method n_species</span></span>
+<span><span class="co">## 1 (Intercept) 3.413599e-62  simes        11</span></span>
+<span><span class="co">## 2        Wind 1.084114e-02  simes        11</span></span></code></pre>
+</div>
+<div class="section level3">
 <h3 id="covariance-models-full-diagonal-spherical">Covariance models (full, diagonal, spherical)<a class="anchor" aria-label="anchor" href="#covariance-models-full-diagonal-spherical"></a>
 </h3>
 <p>It is possible to change a bit the parametrization used for modeling
@@ -464,13 +677,13 @@ parameter for the whole matrix
 This can be tuned in <code>PLN</code> with the <code>control</code>
 argument, a list controlling various aspects of the underlying
 optimization process:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN_spherical</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="../reference/PLN.html">PLN</a></span><span class="op">(</span></span>
 <span>    <span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>    data <span class="op">=</span> <span class="va">trichoptera</span>, control <span class="op">=</span> <span class="fu"><a href="../reference/PLN_param.html">PLN_param</a></span><span class="op">(</span>covariance <span class="op">=</span> <span class="st">"spherical"</span>, trace <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN_diagonal</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="../reference/PLN.html">PLN</a></span><span class="op">(</span></span>
 <span>    <span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -479,7 +692,7 @@ optimization process:</p>
 <p>Note that, by default, the model chosen is
 <code>covariance = "full"</code>, so that the two following calls are
 equivalents:</p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN_default</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="../reference/PLN.html">PLN</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">trichoptera</span>, <span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
@@ -487,7 +700,7 @@ equivalents:</p>
 <span><span class="co">##  Adjusting a full covariance PLN model with builtin optimizer</span></span>
 <span><span class="co">##  Post-treatments...</span></span>
 <span><span class="co">##  DONE!</span></span></code></pre>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN_full</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="../reference/PLN.html">PLN</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">trichoptera</span>, control <span class="op">=</span> <span class="fu"><a href="../reference/PLN_param.html">PLN_param</a></span><span class="op">(</span>covariance <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## </span></span>
@@ -499,7 +712,7 @@ equivalents:</p>
 criteria: it seems that the gain brought by passing from a diagonal
 matrix to a fully parameterized covariance is not worth having so many
 additional parameters:</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind</a></span><span class="op">(</span></span>
 <span>  <span class="va">myPLN_offsets</span><span class="op">$</span><span class="va">criteria</span>,</span>
 <span>  <span class="va">myPLN_diagonal</span><span class="op">$</span><span class="va">criteria</span>,</span>
@@ -545,7 +758,7 @@ additional parameters:</p>
 </table>
 <p>A final model that we can try is the diagonal one with the wind as a
 covariate, which gives a slight improvement.</p>
-<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN_final</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="../reference/PLN.html">PLN</a></span><span class="op">(</span></span>
 <span>    <span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="va">Wind</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>,</span>
@@ -598,6 +811,12 @@ covariate, which gives a slight improvement.</p>
 Aitchison, J., and C. H. Ho. 1989. <span>“The Multivariate Poisson-Log
 Normal Distribution.”</span> <em>Biometrika</em> 76 (4): 643–53.
 </div>
+<div id="ref-PLNsandwich" class="csl-entry">
+Batardière, B., J. Chiquet, and M. Mariadassou. 2024. <span>“Evaluating
+Parameter Uncertainty in the <span>P</span>oisson Lognormal Model with
+Corrected Variational Estimators.”</span> <em>arXiv Preprint
+arXiv:2411.08524</em>.
+</div>
 <div id="ref-nlopt" class="csl-entry">
 Johnson, Steven G. 2011. <em>The NLopt Nonlinear-Optimization
 Package</em>. <a href="https://nlopt.readthedocs.io/en/latest/" class="external-link">https://nlopt.readthedocs.io/en/latest/</a>.
@@ -607,6 +826,12 @@ Svanberg, Krister. 2002. <span>“A Class of Globally Convergent
 Optimization Methods Based on Conservative Convex Separable
 Approximations.”</span> <em>SIAM Journal on Optimization</em> 12 (2):
 555–73.
+</div>
+<div id="ref-westling2019beyond" class="csl-entry">
+Westling, T., and T. H. McCormick. 2019. <span>“Beyond Prediction: A
+Framework for Inference with Variational Approximations in Mixture
+Models.”</span> <em>Journal of Computational and Graphical
+Statistics</em> 28 (4): 778–89.
 </div>
 </div>
 </div>

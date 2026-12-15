@@ -232,8 +232,8 @@ compute_offset(trichoptera$Abundance, "CSS")
   than 50% of the features with the reference. Indeed, features with at
   least one 0 across samples have a geometric mean of 0. Once they
   dominate the feature set, the median log-ratio becomes $`+\infty`$ for
-  all samples. To alleviate this and starting from version 1.3.2.9000,
-  the median is computed using **only features with non-null and finite
+  all samples. To alleviate this and starting from version 1.4.0, the
+  median is computed using **only features with non-null and finite
   geometric mean**. Other mitigation paths consist in adding
   pseudocounts to the counts (although doing so has its own drawbacks).
 

@@ -62,17 +62,17 @@ each `*_param()` helper:
 |----|----|----|----|----|
 | `PLN` | $`\boldsymbol\Sigma`$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint Newton VE-step with a two-level preconditioner, EM loop accelerated by SQUAREM (§3.1) |
 | `PLNLDA` | PLN with per-group means | (via `PLN`) | **builtin** | as `PLN` |
-| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | builtin, nlopt, torch | **builtin** | profiled trust-region Newton (§3.4) |
+| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | nlopt, builtin, torch | **nlopt** | profiled trust-region Newton (§3.4) |
 | `PLNnetwork` | sparse $`\boldsymbol\Omega`$ ($`\ell_1`$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
 | `PLNmixture` | mixture of $`K`$ PLN | builtin, nlopt, torch | **builtin** | outer mixture-EM + per-component builtin (§3.5) |
 | `ZIPLN` | zero-inflation + $`\boldsymbol\Sigma`$ structure | builtin, nlopt | **builtin** | joint Newton on $`(\mathbf M,\boldsymbol\psi,\mathbf R)`$ (§3.3) |
 | `ZIPLNnetwork` | zero-inflation + sparse $`\boldsymbol\Omega`$ | builtin, nlopt | **builtin** | as `ZIPLN` + graphical-lasso |
 
-The default is `builtin` everywhere. `PLN` and `PLNLDA` switched to
-`builtin` in version 1.4.0, once its EM loop was accelerated (§3.1): it
-then reaches a better bound than `nlopt` on every benchmark data set, in
-the same total time. `PLNPCA` switched in the same version, once its
-trust region was preconditioned by species blocks (§3.4).
+The default is `builtin` everywhere but `PLNPCA`, which keeps `nlopt`
+(conservative, well tested). `PLN` and `PLNLDA` switched to `builtin` in
+version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches
+a better bound than `nlopt` on every benchmark data set, in the same
+total time.
 
 ## 3 The `builtin` backend: mathematical principles
 
@@ -392,6 +392,5 @@ $`\boldsymbol\tau`$.
 - The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated
   by SQUAREM. The network fits maximize a fixed penalized criterion,
   with partial VE-steps.
-- `builtin` is the default everywhere; `nlopt` remains available, and
-  can find a better basin for `PLNPCA` at some ranks. `torch` is
-  experimental.
+- `builtin` is the default everywhere but `PLNPCA`, where `nlopt`
+  remains the default for its robustness. `torch` is experimental.
