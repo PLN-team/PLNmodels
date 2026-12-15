@@ -6,7 +6,7 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 ## Error messages ---------------------
 test_that("Variational Fisher: Check that fisher and standard_error return objects with proper dimensions and sign",  {
 
-  myPLN_cov <- PLN(Abundance ~ Wind + offset(log(Offset)), data = trichoptera, control = PLN_param(config_post = list(variational_var = TRUE)))
+  myPLN_cov <- suppressWarnings(PLN(Abundance ~ Wind + offset(log(Offset)), data = trichoptera, control = PLN_param(config_post = list(variational_var = TRUE))))
   expect_is(myPLN_cov, "PLNfit")
   p <- myPLN_cov$p
   d <- myPLN_cov$d
@@ -28,7 +28,7 @@ test_that("Variational Fisher: Check that fisher and standard_error return objec
 })
 
 ## Fit model without covariates
-myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, control = PLN_param(config_post = list(variational_var = TRUE)))
+myPLN <- suppressWarnings(PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, control = PLN_param(config_post = list(variational_var = TRUE))))
 
 ## Consistency -----------------------
 test_that("Variational Fisher: Check internal consistency of Fisher matrix for PLN models with no covariates",  {
@@ -121,7 +121,7 @@ test_that("Check that variance estimation are coherent in PLNfit",  {
     )
 
   config_optim <- PLNmodels:::config_default_nlopt
-  myPLN$postTreatment(Y, X, log_O, config_post = config_post, config_optim = config_optim)
+  suppressWarnings(myPLN$postTreatment(Y, X, log_O, config_post = config_post, config_optim = config_optim))
 
 
   tr_variational <- sum(standard_error(myPLN, "variational")^2)
@@ -135,7 +135,7 @@ test_that("Check that variance estimation are coherent in PLNfit",  {
   expect_gt(tr_sandwich   , 0)
 
   ## using control parameters
-  myPLN_prime <- PLN(Abundance ~ Var_1 + 0 + offset(log(Offset)), data = data, control = PLN_param(config_post = config_post))
+  myPLN_prime <- suppressWarnings(PLN(Abundance ~ Var_1 + 0 + offset(log(Offset)), data = data, control = PLN_param(config_post = config_post)))
 
   tr_variational <- sum(standard_error(myPLN_prime, "variational")^2)
   tr_bootstrap   <- sum(standard_error(myPLN_prime, "bootstrap")^2)
@@ -186,4 +186,112 @@ test_that("Check that variance estimation are coherent in PLNmixture",  {
   B <- coef(myModel); B[ , ] <- NA
   expect_equal(suppressWarnings(standard_error(myModel)), B)
   expect_warning(standard_error(myModel))
+})
+
+## Exact and approximate sandwich ---------------------
+sandwich_data <- local({
+  set.seed(1); n <- 40; p <- 4
+  X <- cbind(1, x1 = rnorm(n)); Sigma <- 0.5^abs(outer(1:p, 1:p, "-"))
+  Y <- matrix(rpois(n * p, exp(X %*% rbind(rep(0.5, p), rnorm(p, 0, 0.3)) +
+                                 matrix(rnorm(n * p), n) %*% chol(Sigma))), n, p)
+  list(Y = Y, X = X, O = matrix(0, n, p), x1 = X[, 2], w = runif(n, 0.5, 2))
+})
+sandwich_fit <- function(covariance, weights = NULL, ...) {
+  PLN(Y ~ 1 + x1, data = sandwich_data, weights = weights,
+      control = PLN_param(covariance = covariance, trace = 0, ...,
+                          config_optim = list(ftol_em = 1e-12, ftol_in = 1e-10, maxit_em = 5000),
+                          config_post = list(sandwich_var = TRUE)))
+}
+
+test_that("Exact and approximate sandwich estimators match the dense reference",  {
+  for (covariance in c("full", "diagonal", "spherical")) {
+    for (weights in list(NULL, sandwich_data$w)) {
+      fit <- sandwich_fit(covariance, weights)
+      wt  <- if (is.null(weights)) rep(1, nrow(sandwich_data$Y)) else weights
+      ref <- with(sandwich_data, sandwich_reference(fit, Y, X, O, wt, covariance))
+      expect_equal(unname(vcov(fit, estimator = "sandwich")), ref$exact, tolerance = 1e-6)
+      expect_equal(unname(vcov(fit, estimator = "sandwich_approx")), ref$approx, tolerance = 1e-8)
+    }
+  }
+})
+
+test_that("The exact sandwich is the approximate one when Omega is fixed",  {
+  fit <- sandwich_fit("fixed", Omega = diag(4))
+  expect_equal(vcov(fit, estimator = "sandwich"), vcov(fit, estimator = "sandwich_approx"))
+  expect_equal(standard_error(fit, "sandwich"), standard_error(fit, "sandwich_approx"))
+})
+
+test_that("The sandwich estimators are invariant to a common rescaling of the weights",  {
+  fit1 <- sandwich_fit("full")
+  fit2 <- sandwich_fit("full", weights = rep(2, nrow(sandwich_data$Y)))
+  expect_equal(vcov(fit1), vcov(fit2), tolerance = 1e-6)
+})
+
+test_that("vcov, confint and the tests are consistent with the standard errors",  {
+  fit <- sandwich_fit("full")
+  se  <- standard_error(fit)
+  expect_equal(sqrt(diag(vcov(fit))), setNames(as.vector(se), rownames(vcov(fit))))
+  expect_equal(fit$vcov_coef, vcov(fit))
+  expect_error(standard_error(fit, "sandwich", parameter = "Omega"), "only available for B")
+  expect_error(vcov(fit, estimator = "jackknife", compute = FALSE), "has not been computed")
+
+  ci <- confint(fit, level = 0.9)
+  expect_equal(dim(ci), c(length(se), 2L))
+  expect_equal(colnames(ci), c("5 %", "95 %"))
+  expect_equal(unname(ci[, 2] - ci[, 1]), 2 * qnorm(0.95) * as.vector(se))
+  expect_equal(rownames(confint(fit, parm = "Y1_x1")), "Y1_x1")
+
+  tc <- test_coefficients(fit)
+  expect_equal(tc$std.error, as.vector(se))
+  expect_equal(tc$p.value, 2 * pnorm(-abs(as.vector(coef(fit)) / as.vector(se))))
+  expect_true(all(tc$p.adjusted >= tc$p.value))
+
+  tv <- lapply(c("simes", "bonferroni", "cauchy"), function(m) test_covariates(fit, method = m))
+  expect_equal(tv[[1]]$covariate, rownames(coef(fit)))
+  for (t in tv) expect_true(all(t$p.value >= 0 & t$p.value <= 1))
+  expect_true(all(tv[[1]]$p.value <= tv[[2]]$p.value))  # Simes is less conservative than Bonferroni
+  expect_equal(tv[[2]]$p.value[2], min(1, 4 * min(tc$p.value[tc$covariate == "x1"])))
+})
+
+test_that("Variances are computed on demand, after the fit, and stored",  {
+  fit <- PLN(Y ~ 1 + x1, data = sandwich_data, control = PLN_param(trace = 0))
+  expect_null(attr(coef(fit), "vcov_sandwich"))
+  expect_null(fit$vcov_coef)
+  expect_error(vcov(fit, compute = FALSE), "has not been computed")
+  V <- vcov(fit)                                   # computes the sandwich
+  expect_equal(attr(coef(fit), "vcov_sandwich"), V)
+  expect_equal(fit$vcov_coef, V)
+  ref <- sandwich_fit("full")
+  expect_equal(V, vcov(ref), tolerance = 1e-4)     # same as with config_post (tolerances differ)
+  expect_message(se_jack <- standard_error(fit, "jackknife"), "jackknife")
+  expect_equal(sqrt(diag(vcov(fit, estimator = "jackknife"))), setNames(as.vector(se_jack), rownames(V)))
+  se_boot <- suppressMessages(standard_error(fit, "bootstrap"))
+  expect_equal(sqrt(diag(vcov(fit, estimator = "bootstrap"))), setNames(as.vector(se_boot), rownames(V)))
+  expect_equal(vcov(fit), V)                       # the sandwich stays the default
+  expect_equal(unname(fit$nb_nonzero), colSums(sandwich_data$Y > 0))
+})
+
+test_that("The warm-started jackknife matches the cold-started one",  {
+  fit <- sandwich_fit("full")
+  priv <- fit$.__enclos_env__$private
+  dat  <- priv$post_data
+  jack <- function(warm) {
+    fits <- priv$resample_fits(dat$Y, dat$X, dat$O, dat$w, lapply(seq_len(fit$n), function(i) -i),
+                               dat$config_optim, warm = warm)
+    Bs <- sapply(fits, function(f) as.vector(f$B))
+    sqrt((fit$n - 1) / fit$n * rowSums((Bs - rowMeans(Bs))^2))
+  }
+  expect_equal(jack(TRUE), jack(FALSE), tolerance = 1e-3)
+})
+
+test_that("Rare species are flagged and left out of the combined tests",  {
+  dat <- sandwich_data
+  dat$Y[-(1:5), 1] <- 0                            # species 1 observed in at most 5 samples
+  fit <- PLN(Y ~ 1 + x1, data = dat, control = PLN_param(trace = 0))
+  tc <- test_coefficients(fit)
+  expect_equal(tc$n_nonzero, rep(as.integer(colSums(dat$Y > 0)), each = 2))
+  expect_message(tv <- test_covariates(fit), "1 species")
+  expect_equal(tv$n_species, c(3L, 3L))
+  expect_equal(tv$p.value[2], min(sort(tc$p.value[tc$covariate == "x1"][-1]) * 3 / 1:3))
+  expect_equal(test_covariates(fit, min_nonzero = 0)$n_species, c(4L, 4L))
 })

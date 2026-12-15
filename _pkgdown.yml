@@ -63,6 +63,8 @@ reference:
     - '`predict_cond.PLNfit`'
     - '`fitted.PLNfit`'
     - '`standard_error.PLNfit`'
+    - '`confint.PLNfit`'
+    - '`test_coefficients`'
     - '`logLik.PLNfit`'
     - '`AIC.PLNfit`'
     - '`BIC.PLNfit`'

@@ -104,10 +104,11 @@ fitted.PLNfit <- function(object, ...) {
 #' @description Returns the variance-covariance matrix of the main parameters of a fitted [PLN()] model object. The main parameters of the model correspond to \deqn{B}, as returned by [coef.PLNfit()]. The function can also be used to return the variance-covariance matrix of the residuals. The latter matrix can also be accessed via [sigma.PLNfit()]
 #'
 #' @inheritParams coef.PLNfit
-#' @return A matrix of variance/covariance extracted from the PLNfit model. If type="main" and \eqn{B} is a matrix of size d * p, the result is a block-diagonal matrix with p (number of species) blocks of size d (number of covariates). if type="main", it is a symmetric matrix of size p.
-#' .
+#' @param estimator estimator of the variance of B: `"sandwich"`, `"sandwich_approx"`, `"jackknife"`, `"bootstrap"` or `"variational"` (see [standard_error()]). It is computed now if it was not yet (see `PLNfit$compute_variance()`). By default, the first one already computed in this order, else the sandwich.
+#' @param compute if `FALSE`, an estimator not computed yet gives an error instead of being computed.
+#' @return A matrix of variance/covariance extracted from the PLNfit model. If type="main" and \eqn{B} is a matrix of size d * p, the result is a matrix of size dp indexed by vec(B) (species varying slowest), block-diagonal for the jackknife and the bootstrap. If type="covariance", it is a symmetric matrix of size p.
 #'
-#' @seealso [sigma.PLNfit()], [coef.PLNfit()], [standard_error.PLNfit()]
+#' @seealso [sigma.PLNfit()], [coef.PLNfit()], [standard_error.PLNfit()], [confint.PLNfit()]
 #'
 #' @export
 #'
@@ -116,14 +117,168 @@ fitted.PLNfit <- function(object, ...) {
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 #' vcov(myPLN, type = "covariance") ## Sigma
-vcov.PLNfit <- function(object, type = c("main", "covariance"), ...) {
+vcov.PLNfit <- function(object, type = c("main", "covariance"), estimator = NULL, compute = TRUE, ...) {
   stopifnot(isPLNfit(object))
-  type <- match.arg(type)
-  if (type == "main" & is.null(attr(object$model_par$B, "vcov_variational")))
-    stop("Variational estimation not available: rerun by setting `variational_var = TRUE` in the control list.")
-  switch(type,
-         main       = attr(object$model_par$B, "vcov_variational"),
-         covariance = object$model_par$Sigma)
+  if (match.arg(type) == "covariance") return(object$model_par$Sigma)
+  estimator <- variance_estimator(object, estimator, compute)  # before reading B: may compute it
+  as.matrix(attr(object$model_par$B, paste0("vcov_", estimator)))  # the resampling ones are sparse
+}
+
+## Estimator of the variance of B to use: the requested one, computed now if it
+## was not yet (unless compute = FALSE); by default, the first one already
+## computed, else the sandwich
+variance_estimator <- function(object, estimator = NULL, compute = TRUE) {
+  estimators <- c("sandwich", "sandwich_approx", "jackknife", "bootstrap", "variational")
+  available <- estimators[!vapply(estimators, function(e)
+    is.null(attr(object$model_par$B, paste0("variance_", e))), logical(1))]
+  if (is.null(estimator)) {
+    if (length(available) > 0) return(available[1])
+    estimator <- "sandwich"
+  }
+  estimator <- match.arg(estimator, estimators)
+  if (!estimator %in% available) {
+    if (!compute) stop("The ", estimator, " estimator of the variance of B has not been computed.")
+    ## on demand for the PLN fits only (not for the PCA, LDA, mixture or network fits)
+    if (!class(object)[1] %in% c("PLNfit", "PLNfit_diagonal", "PLNfit_spherical", "PLNfit_fixedcov", "PLNfit_genpop"))
+      stop("The ", estimator, " estimator of the variance of B is not available for a ", class(object)[1], ".")
+    if (estimator == "variational") warn_variational_var()
+    if (estimator %in% c("jackknife", "bootstrap"))
+      message("Computing the ", estimator, " estimator of the variance (",
+              if (estimator == "jackknife") object$n else 100, " fits)...")
+    object$compute_variance(sub("_approx", "", estimator))
+  }
+  estimator
+}
+
+## Estimates, standard errors and Wald statistics of the entries of B, in vec(B) order
+coefficient_estimates <- function(object, estimator = NULL) {
+  estimator <- variance_estimator(object, estimator)
+  B  <- object$model_par$B
+  se <- sqrt(attr(B, paste0("variance_", estimator)))
+  covariates <- if (is.null(rownames(B))) paste0("X", seq_len(nrow(B))) else rownames(B)
+  species    <- if (is.null(colnames(B))) paste0("Y", seq_len(ncol(B))) else colnames(B)
+  data.frame(species   = rep(species, each = nrow(B)),
+             covariate = rep(covariates, times = ncol(B)),
+             estimate  = as.vector(B),
+             std.error = as.vector(se),
+             statistic = as.vector(B) / as.vector(se),
+             n_nonzero = if (is.null(object$nb_nonzero)) NA_integer_ else
+                           rep(as.integer(object$nb_nonzero), each = nrow(B)),
+             row.names = paste(rep(species, each = nrow(B)), rep(covariates, times = ncol(B)), sep = "_"),
+             stringsAsFactors = FALSE)
+}
+
+#' Confidence intervals for the regression coefficients of a fitted [PLN()] model
+#'
+#' @name confint.PLNfit
+#' @description Wald confidence intervals for the entries of B, based on an estimator of their
+#' variance (the sandwich by default, see [standard_error()]). The intervals are marginal: they
+#' are not corrected for multiplicity.
+#'
+#' @param object an R6 object with class [`PLNfit`]
+#' @param parm the coefficients, given by names (`"species_covariate"`) or by indices in vec(B)
+#' (species varying slowest). All of them by default.
+#' @param level the confidence level.
+#' @inheritParams vcov.PLNfit
+#' @param ... additional parameters for S3 compatibility. Not used
+#' @return A matrix with one row per coefficient and two columns, the lower and upper bounds.
+#'
+#' @seealso [test_coefficients()], [standard_error()]
+#' @importFrom stats confint qnorm
+#' @export
+#' @examples
+#' data(trichoptera)
+#' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
+#' myPLN <- PLN(Abundance ~ 1 + Temperature + offset(log(Offset)), data = trichoptera)
+#' confint(myPLN, parm = c("Hym_Temperature", "Hys_Temperature"))
+confint.PLNfit <- function(object, parm, level = 0.95, estimator = NULL, ...) {
+  stopifnot(isPLNfit(object))
+  est <- coefficient_estimates(object, estimator)
+  if (!missing(parm)) est <- est[parm, , drop = FALSE]
+  alpha <- (1 - level) / 2
+  ci <- est$estimate + outer(est$std.error, qnorm(c(alpha, 1 - alpha)))
+  dimnames(ci) <- list(rownames(est), paste(format(100 * c(alpha, 1 - alpha), trim = TRUE, scientific = FALSE, digits = 3), "%"))
+  ci
+}
+
+#' Tests of the regression coefficients of a fitted [PLN()] model
+#'
+#' @name test_coefficients
+#' @description `test_coefficients()` gives, for each entry of B, the estimate, its standard error
+#' and the Wald test of its nullity. `test_covariates()` tests, for each covariate, that its
+#' coefficients are null for all species, by combining the per-species tests.
+#'
+#' @details The per-species tests of a covariate are combined by the procedure of Simes (the
+#' default), Bonferroni or the Cauchy combination (Liu and Xie, 2020), which remain valid when
+#' the tests are dependent (positively dependent for Simes). The Wald test of the whole row of B,
+#' with the sandwich variance, is not proposed: the sandwich estimate of a p x p covariance
+#' matrix is too noisy when p is not small compared to n, and the test is then strongly
+#' anti-conservative, whereas the combined tests keep a level close to the nominal one.
+#'
+#' Species observed in few samples (fewer than `min_nonzero`) are left out of the combined tests:
+#' no estimator of the variance is reliable for them, and a single one of them can make the
+#' combined test reject. Their coefficients are still given by `test_coefficients()`, with their
+#' number of nonzero counts.
+#'
+#' When p is not small compared to n, the sandwich underestimates the variance: prefer the
+#' jackknife (`estimator = "jackknife"`).
+#'
+#' @param object an R6 object with class [`PLNfit`]
+#' @inheritParams vcov.PLNfit
+#' @param adjust correction for multiple testing applied to the p-values of the coefficients, see
+#' [stats::p.adjust()]. Default `"BH"`.
+#' @return `test_coefficients()`: a data frame with one row per coefficient and columns `species`,
+#' `covariate`, `estimate`, `std.error`, `statistic` (Wald z statistic), `n_nonzero` (number of
+#' samples where the species is observed), `p.value` and `p.adjusted`. `test_covariates()`: a data
+#' frame with one row per covariate and columns `covariate`, `p.value` (of the combined test),
+#' `method` and `n_species` (number of species combined).
+#'
+#' @seealso [confint.PLNfit()], [standard_error()]
+#' @importFrom stats p.adjust pnorm
+#' @export
+#' @examples
+#' data(trichoptera)
+#' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
+#' myPLN <- PLN(Abundance ~ 1 + Temperature + Wind + offset(log(Offset)), data = trichoptera)
+#' head(test_coefficients(myPLN))
+#' test_covariates(myPLN)
+test_coefficients <- function(object, estimator = NULL, adjust = "BH") {
+  stopifnot(isPLNfit(object))
+  est <- coefficient_estimates(object, estimator)
+  est$p.value    <- 2 * pnorm(-abs(est$statistic))
+  est$p.adjusted <- p.adjust(est$p.value, method = adjust)
+  est
+}
+
+#' @rdname test_coefficients
+#' @param method procedure combining the per-species tests of a covariate: `"simes"`,
+#' `"bonferroni"` or `"cauchy"`.
+#' @param covariates the covariates to test, by name. All of them by default.
+#' @param min_nonzero species observed in fewer samples are left out of the combined tests.
+#' @export
+test_covariates <- function(object, estimator = NULL, method = c("simes", "bonferroni", "cauchy"),
+                            covariates = NULL, min_nonzero = 10) {
+  stopifnot(isPLNfit(object))
+  method <- match.arg(method)
+  est <- test_coefficients(object, estimator)
+  if (is.null(covariates)) covariates <- unique(est$covariate)
+  rare <- !is.na(est$n_nonzero) & est$n_nonzero < min_nonzero
+  if (any(rare))
+    message(length(unique(est$species[rare])), " species observed in fewer than ", min_nonzero,
+            " samples are left out of the tests (see `min_nonzero`).")
+  est <- est[!rare, ]
+  combine <- switch(method,
+    simes      = function(p) min(sort(p) * length(p) / seq_along(p)),
+    bonferroni = function(p) min(1, length(p) * min(p)),
+    cauchy     = function(p) {
+      ## tan((0.5 - p) pi) overflows for p close to 0: use 1 / (p pi) there
+      t <- ifelse(p < 1e-15, 1 / (p * pi), tan((0.5 - p) * pi))
+      0.5 - atan(mean(t)) / pi
+    })
+  data.frame(covariate = covariates,
+             p.value   = vapply(covariates, function(k) combine(est$p.value[est$covariate == k]), numeric(1)),
+             method    = method, n_species = length(unique(est$species)),
+             row.names = NULL, stringsAsFactors = FALSE)
 }
 
 
@@ -153,10 +308,26 @@ sigma.PLNfit <- function(object, ...) {
 
 #' Component-wise standard errors of B
 #'
-#' @description Extracts univariate standard errors for the estimated coefficient of B. Standard errors are computed from the (approximate) Fisher information matrix.
+#' @description Extracts univariate standard errors for the estimated coefficient of B.
+#'
+#' @details The variational estimator of B is an M-estimator: its asymptotic variance is given by
+#' a sandwich formula (Westling and McCormick, 2019; Batardière, Chiquet and Mariadassou, 2024).
+#' `"sandwich"` is this estimator, computed exactly through the Schur complement of the block of
+#' the covariance parameters; `"sandwich_approx"` neglects the cross terms between B and the
+#' covariance parameters, which underestimates the variance of the intercepts when counts are low.
+#' `"variational"` (the inverse of the variational Fisher information) severely underestimates the
+#' variance and is deprecated. `"jackknife"` and `"bootstrap"` refit the model on resampled data;
+#' the jackknife starts each fit from the full one.
+#'
+#' None of them is computed by [PLN()] by default: the estimator requested is computed on the
+#' first call (see `PLNfit$compute_variance()`), then stored in the fit. Its cost may exceed that of
+#' the fit: the sandwich with a full covariance costs O(n d p^3) per conjugate gradient iteration,
+#' the jackknife n fits started from the full fit. The sandwich relies on asymptotics in n with p
+#' fixed: when p is not small compared to n, it underestimates the variance, and the jackknife is
+#' preferable.
 #'
 #' @param object an R6 object with class PLNfit
-#' @param type string describing the type of variance approximation: "variational", "jackknife", "sandwich". Default is "sandwich".
+#' @param type string describing the type of variance approximation: "sandwich", "sandwich_approx", "variational", "jackknife" or "bootstrap". Default is "sandwich".
 #' @param parameter string describing the target parameter: either B (regression coefficients) or Omega (inverse residual covariance)
 #'
 #' @seealso [vcov.PLNfit()] for the complete variance covariance estimation of the coefficient
@@ -165,27 +336,21 @@ sigma.PLNfit <- function(object, ...) {
 #' @examples
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
-#' myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera,
-#'               control = PLN_param(config_post = list(sandwich_var = TRUE)))
-#' standard_error(myPLN)
+#' myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
+#' standard_error(myPLN) ## computed now, then stored in myPLN
 #' @export
-standard_error <- function(object, type = c("sandwich", "variational", "jackknife"), parameter = c("B", "Omega")) {
+standard_error <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   UseMethod("standard_error", object)
 }
 
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNfit`]
 #' @export
-standard_error.PLNfit <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
+standard_error.PLNfit <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   type <- match.arg(type)
   par  <- match.arg(parameter)
-  if (type == "variational" & is.null(attr(object$model_par$B, "variance_variational")))
-    stop("Variational estimation not available: rerun by setting `variational_var = TRUE` in the control list.")
-  if (type == "jackknife" & is.null(attr(object$model_par$B, "variance_jackknife")))
-    stop("Jackknife estimation not available: rerun by setting `jackknife = TRUE` in the control list.")
-  if (type == "bootstrap" & is.null(attr(object$model_par$B, "variance_bootstrap")))
-    stop("Bootstrap estimation not available: rerun by setting `bootstrap > 0` in the control list.")
-  if (type == "sandwich" & is.null(attr(object$model_par$B, "variance_sandwich")))
-    stop("Sandwich estimator not available: rerun by setting `sandwich_var = TRUE` in the control list.")
+  if (type %in% c("sandwich", "sandwich_approx") && par == "Omega")
+    stop("The sandwich estimator is only available for B.")
+  variance_estimator(object, type)  # computed now if needed
   attr(object$model_par[[par]], paste0("variance_", type)) %>% sqrt()
 }
 
@@ -285,7 +450,7 @@ ICL.PLNfit <- function(object, ...) {
 
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNfit_fixedcov`]
 #' @export
-standard_error.PLNfit_fixedcov <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
+standard_error.PLNfit_fixedcov <- function(object, type = c("sandwich", "sandwich_approx", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {
   if (match.arg(parameter) == "Omega")
     stop("Omega is not estimated for fixed covariance model")
   standard_error.PLNfit(object, type, parameter)

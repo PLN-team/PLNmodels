@@ -130,8 +130,10 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #' The list of parameters `config_post` controls the post-treatment processing (for most `PLN*()` functions), with the following entries (defaults may vary depending on the specific function, check `config_post_default_*` for defaults values):
 #' * jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
 #' * bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).
-#' * variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
-#' * sandwich_var boolean indicating whether sandwich estimation should be used to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
+#' * variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B (use `sandwich_var`). Default is FALSE.
+#' * sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed. Default is FALSE.
+#'
+#' None of these estimators of the variance is needed at fitting time: [standard_error()], [vcov.PLNfit()], [confint.PLNfit()] and [test_coefficients()] compute the one requested when it is missing.
 #' * rsquared boolean indicating whether approximation of R2 based on deviance should be computed. Default is TRUE
 #'
 #' @export

@@ -60,6 +60,8 @@ PLNfit <- R6Class(
     R2         = NA    , # approximated goodness of fit criterion
     w          = NULL  , # observation weights, stored at initialization
     X          = NULL  , # design matrix, stored at initialization for latent_pos
+    post_data  = NULL  , # list(Y, X, O, w, config_optim) stored by postTreatment() for
+                         # the a posteriori variance estimators (see compute_variance())
     optimizer  = list(), # list of links to the functions doing the optimization
     monitoring = list(), # list with optimization monitoring quantities
 
@@ -209,8 +211,10 @@ PLNfit <- R6Class(
       dimnames(var_B) <- dimnames(private$B)
       attr(private$B, "variance_variational") <- var_B
 
-      ## Variance of Omega
-      var_Omega <- 2 * outer(diag(private$Omega), diag(private$Omega)) / self$n
+      ## Variance of Omega: inverse Gaussian Fisher information of a symmetric
+      ## matrix, (Omega_kk Omega_ll + Omega_kl^2) / n (2 Omega_kk^2 / n on the diagonal)
+      Omega <- as.matrix(private$Omega)
+      var_Omega <- (outer(diag(Omega), diag(Omega)) + Omega^2) / self$n
       dimnames(var_Omega) <- dimnames(private$Omega)
       attr(private$Omega, "variance_variational") <- var_Omega
       invisible(list(var_B = var_B, var_Omega = var_Omega))
@@ -223,25 +227,53 @@ PLNfit <- R6Class(
         apply(1, paste0, collapse = "_")
     },
 
-    compute_vcov_from_resamples = function(resamples){
+    ## Block-diagonal (one block per species) covariance of the resampled B:
+    ## scale * cov(), with scale = (n - 1)^2 / n for the jackknife and
+    ## (R - 1) / R for R bootstrap resamples, as for the variances
+    compute_vcov_from_resamples = function(resamples, scale){
       B_list = resamples %>% map("B")
       vcov_B = lapply(seq(1, ncol(private$B)), function(B_col){
         param_ests_for_col = B_list %>% map(~.x[, B_col])
         param_ests_for_col = do.call(rbind, param_ests_for_col)
-        row_vcov = cov(param_ests_for_col)
+        scale * cov(param_ests_for_col)
       })
       vcov_B = Matrix::bdiag(vcov_B) %>% as.matrix()
       rownames(vcov_B) <- colnames(vcov_B) <- private$coef_names()
       methods::as(vcov_B, "dgCMatrix")
     },
 
-    vcov_sandwich_B = function(Y, X) {
-      vcov_sand <- get_sandwich_variance_B(Y, X, private$A,
-                                           sqrt(private$S2), private$Sigma, diag(private$Omega)
-      )
-      attr(private$B, "vcov_sandwich") <- vcov_sand
-      attr(private$B, "variance_sandwich") <- matrix(diag(vcov_sand), nrow = self$d, ncol = self$p,
-                                                     dimnames = dimnames(private$B))
+    ## Structure of Omega seen by the sandwich estimator: "full", "diagonal",
+    ## "spherical", or "fixed" (Omega not estimated, or estimated through a
+    ## parametrization not handled by the exact estimator: the exact estimator is
+    ## then the approximate one)
+    sandwich_structure = function() {
+      switch(self$vcov_model, full = "full", diagonal = "diagonal", spherical = "spherical", "fixed")
+    },
+
+    ## Sandwich estimators of the variance of vec(B): exact (Schur complement of
+    ## the Omega block) and approximate (B-Omega cross terms neglected)
+    vcov_sandwich_B = function(Y, X, w = rep(1, nrow(Y))) {
+      B <- if (nrow(private$B) == ncol(X)) private$B else
+        solve(crossprod(X, w * X), crossprod(X, w * private$M))  # profiled B (augmented designs)
+      S2 <- matrix(private$S2, nrow(Y), ncol(Y))
+      sand <- sandwich_variance_B(Y, X, private$A, private$M - X %*% B, S2,
+                                  as.matrix(private$Omega), w, private$sandwich_structure())
+      if (sand$singular)
+        warning("The curvature of the objective in B is numerically singular (species with almost ",
+                "only zeros?): the sandwich estimator uses its pseudo-inverse and is unreliable.")
+      if (sand$cg_iterations > 0 && sand$cg_residual > 1e-6)
+        warning("The conjugate gradient of the exact sandwich estimator did not converge (relative residual ",
+                signif(sand$cg_residual, 2), ").")
+      names_B <- if (nrow(private$B) == ncol(X)) private$coef_names() else NULL
+      for (type in c("exact", "approx")) {
+        suffix <- if (type == "exact") "" else "_approx"
+        vcov_sand <- sand[[type]]
+        dimnames(vcov_sand) <- list(names_B, names_B)
+        attr(private$B, paste0("vcov_sandwich", suffix)) <- vcov_sand
+        attr(private$B, paste0("variance_sandwich", suffix)) <-
+          matrix(diag(vcov_sand), nrow = ncol(X), ncol = self$p,
+                 dimnames = if (nrow(private$B) == ncol(X)) dimnames(private$B) else NULL)
+      }
     },
 
     ## Parameters held fixed during the optimization, passed to the optimizer
@@ -251,23 +283,33 @@ PLNfit <- R6Class(
     ## Parameters whose bias and variance are estimated by resampling
     resampled_params = c("B", "Omega"),
 
-    ## Estimates of B and Omega on subsets of the samples
-    resample_fits = function(Y, X, O, w, subsets, config) {
+    ## Estimates of B and Omega on subsets of the samples, started from the
+    ## starting point of PLN() or, if warm, from the current fit. A warm start
+    ## stops close to the current fit: the tolerances are then tightened to 1e-8.
+    resample_fits = function(Y, X, O, w, subsets, config, warm = FALSE) {
+      if (warm) {
+        for (tol in intersect(c("ftol_em", "ftol_in", "ftol_rel"), names(config)))
+          config[[tol]] <- min(config[[tol]], 1e-8)
+        S2 <- matrix(private$S2, nrow(Y), ncol(Y))
+      }
       parallel::mclapply(subsets, function(subset) {
         data <- list(Y = Y[subset, , drop = FALSE],
                      X = X[subset, , drop = FALSE],
                      O = O[subset, , drop = FALSE],
                      w = w[subset])
+        start <- if (warm) {
+          list(B = private$B[, , drop = FALSE], M = private$M[subset, , drop = FALSE],
+               S2 = S2[subset, , drop = FALSE])
+        } else compute_PLN_starting_point(data$Y, data$X, data$O, data$w)
         args <- list(data = data,
-                     params = c(compute_PLN_starting_point(data$Y, data$X, data$O, data$w),
-                                private$fixed_params()),
+                     params = c(start, private$fixed_params()),
                      config = config)
         do.call(private$optimizer$main, args)[c("B", "Omega")]
       }, mc.cores = getOption("mc.cores", 1L))
     },
 
     variance_jackknife = function(Y, X, O, w, config = config_default_nlopt) {
-      jacks <- private$resample_fits(Y, X, O, w, lapply(seq_len(self$n), function(i) -i), config)
+      jacks <- private$resample_fits(Y, X, O, w, lapply(seq_len(self$n), function(i) -i), config, warm = TRUE)
       for (par in private$resampled_params) {
         estimates <- map(jacks, par)
         mean_jack <- reduce(estimates, `+`) / self$n
@@ -277,7 +319,7 @@ PLNfit <- R6Class(
         attr(private[[par]], "bias") <- (self$n - 1) * (mean_jack - estimate)
         attr(private[[par]], "variance_jackknife") <- (self$n - 1) / self$n * var_jack
       }
-      attr(private$B, "vcov_jackknife") <- private$compute_vcov_from_resamples(jacks)
+      attr(private$B, "vcov_jackknife") <- private$compute_vcov_from_resamples(jacks, (self$n - 1)^2 / self$n)
     },
 
     variance_bootstrap = function(Y, X, O, w, n_resamples = 100, config = config_default_nlopt) {
@@ -290,7 +332,7 @@ PLNfit <- R6Class(
           estimates %>% map(~( (. - mean_boot)^2)) %>% reduce(`+`) %>%
           `dimnames<-`(dimnames(private[[par]])) / n_resamples
       }
-      attr(private$B, "vcov_bootstrap") <- private$compute_vcov_from_resamples(boots)
+      attr(private$B, "vcov_bootstrap") <- private$compute_vcov_from_resamples(boots, (n_resamples - 1) / n_resamples)
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -443,8 +485,8 @@ PLNfit <- R6Class(
     #' @details The list of parameters `config` controls the post-treatment processing, with the following entries:
     #' * jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
     #' * bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).
-    #' * variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
-    #' * sandwich_var boolean indicating whether sandwich estimator should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
+    #' * variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B. Default is FALSE.
+    #' * sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed (exact, with the approximation neglecting the cross terms between B and Omega also stored). Default is FALSE.
     #' * trace integer for verbosity. should be > 1 to see output in post-treatments
     postTreatment = function(responses, covariates, offsets, weights = rep(1, nrow(responses)), config_post, config_optim, nullModel = NULL) {
       ## PARAMATERS DIMNAMES
@@ -470,26 +512,39 @@ PLNfit <- R6Class(
         if(config_post$trace > 1) cat("\n\tComputing approximate R^2...")
         private$approx_r2(responses, covariates, offsets, weights, nullModel)
       }
-      ## 2. compute and store matrix of standard variances for B and Omega with rough variational approximation
-      if (config_post$variational_var) {
-        if(config_post$trace > 1) cat("\n\tComputing variational estimator of the variance...")
-        private$variance_variational(covariates, config = config_optim)
+      ## 2. data kept for the variance estimators, computed now if requested or
+      ##    later on demand (compute_variance(), standard_error(), vcov(), ...)
+      private$post_data <- list(Y = responses, X = covariates, O = offsets, w = weights,
+                                config_optim = if (!missing(config_optim)) config_optim)
+      if (config_post$variational_var) warn_variational_var()
+      types <- c("variational", "jackknife", "bootstrap", "sandwich")[c(
+        config_post$variational_var, config_post$jackknife, config_post$bootstrap > 0, config_post$sandwich_var)]
+      for (type in types) {
+        if (config_post$trace > 1) cat("\n\tComputing", type, "estimator of the variance...")
+        self$compute_variance(type, n_resamples = config_post$bootstrap)
       }
-      ## 3. Jackknife estimation of bias and variance
-      if (config_post$jackknife) {
-        if(config_post$trace > 1) cat("\n\tComputing jackknife estimator of the variance...")
-        private$variance_jackknife(responses, covariates, offsets, weights, config = config_optim)
-      }
-      ## 4. Bootstrap estimation of variance
-      if (config_post$bootstrap > 0) {
-        if(config_post$trace > 1) cat("\n\tComputing bootstrap estimator of the variance...")
-        private$variance_bootstrap(responses, covariates, offsets, weights, n_resamples=config_post$bootstrap, config = config_optim)
-      }
-      ## 5. compute and store matrix of standard variances for B with sandwich correction approximation
-      if (config_post$sandwich_var) {
-        if(config_post$trace > 1) cat("\n\tComputing sandwich estimator of the variance...")
-        private$vcov_sandwich_B(responses, covariates)
-      }
+    },
+
+    #' @description Compute an estimator of the variance of the parameters, after the fit. The
+    #' result is stored in the fit, and used by [standard_error()], [vcov.PLNfit()],
+    #' [confint.PLNfit()], [test_coefficients()] and [test_covariates()], which call this method
+    #' themselves when needed.
+    #' @param type the estimator: `"sandwich"` (B only; the approximate sandwich is computed at the
+    #' same time), `"jackknife"`, `"bootstrap"` or `"variational"` (deprecated), see [standard_error()].
+    #' @param n_resamples number of bootstrap resamples.
+    #' @return The fit, invisibly.
+    compute_variance = function(type = c("sandwich", "jackknife", "bootstrap", "variational"), n_resamples = 100) {
+      type <- match.arg(type)
+      dat <- private$post_data
+      if (is.null(dat))
+        stop("The data of the fit are not available: refit the model with PLNmodels >= 1.3.2.9700.")
+      switch(type,
+        sandwich    = private$vcov_sandwich_B(dat$Y, dat$X, dat$w),
+        jackknife   = private$variance_jackknife(dat$Y, dat$X, dat$O, dat$w, config = dat$config_optim),
+        bootstrap   = private$variance_bootstrap(dat$Y, dat$X, dat$O, dat$w,
+                                                 n_resamples = n_resamples, config = dat$config_optim),
+        variational = private$variance_variational(dat$X, config = dat$config_optim))
+      invisible(self)
     },
 
     #' @description Predict position, scores or observations of new data.
@@ -674,8 +729,12 @@ PLNfit <- R6Class(
     latent_pos = function() {private$M - private$X %*% private$B},
     #' @field fitted a matrix: fitted values of the observations (A in the model)
     fitted     = function() {private$A},
-    #' @field vcov_coef matrix of sandwich estimator of the variance-covariance of B (need fixed -ie known- covariance at the moment)
-    vcov_coef = function() {attr(private$B, "vcov_variational")},
+    #' @field vcov_coef matrix: estimated variance-covariance of vec(B), from the first estimator already computed among sandwich, jackknife, bootstrap and variational (NULL if none was computed)
+    vcov_coef = function() {
+      tryCatch(vcov.PLNfit(self, compute = FALSE), error = function(e) NULL)
+    },
+    #' @field nb_nonzero number of samples in which each species is observed (NULL before the post-treatment)
+    nb_nonzero = function() {if (is.null(private$post_data)) NULL else colSums(private$post_data$Y > 0)},
     #' @field vcov_model character: the model used for the residual covariance
     vcov_model = function() {"full"},
     #' @field weights observational weights
@@ -955,9 +1014,7 @@ PLNfit_fixedcov <- R6Class(
     #' @field nb_param number of parameters in the current PLN model
     nb_param   = function() {as.integer(self$p * self$d)},
     #' @field vcov_model character: the model used for the residual covariance
-    vcov_model = function() {"fixed"},
-    #' @field vcov_coef matrix of sandwich estimator of the variance-covariance of B (needs known covariance at the moment)
-    vcov_coef = function() {attr(private$B, "vcov_sandwich")}
+    vcov_model = function() {"fixed"}
   )
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ##  END OF THE CLASS PLNfit_fixedcov
