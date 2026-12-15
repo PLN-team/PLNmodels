@@ -103,7 +103,7 @@ H=\begin{pmatrix} A_{ij}+\omega_{jj} & \tfrac12 A_{ij}S^2_{ij}\\[2pt]
 $$
 
 so the joint step is obtained by inverting a $2\times2$ matrix in closed form
-(`compute_joint_step_MS` in `src/covariance_pln.h`). Solving $(m,\psi)$ *together*
+(`joint_blocks` and `solve_blocks` in `src/covariance_pln.h`). Solving $(m,\psi)$ *together*
 captures the coupling between the mean and its variance and converges in a handful
 of passes. The cross term $\tfrac12 A_{ij}S^2_{ij}$ is exactly this coupling; a
 separate fixed point for $\psi$ would ignore it.

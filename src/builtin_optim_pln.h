@@ -54,24 +54,15 @@ Rcpp::List builtin_optimize_pln_impl(
         double inner_prev = arma::datum::inf;
         for (int it = 0; it < maxiter; it++) {
             arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
-            double slope;
-            if (opts.cg_max <= 1 && !opts.coarse) {
-                // Joint Newton step: compute_joint_step_MS also returns MO = M_res * Omega
-                // so we reuse it for the Armijo penalty — avoids a redundant O(n p²) product.
-                Traits::compute_joint_step_MS(M_res, state, A, S2, d.Y, d.w,
-                                              grad_M, step_M, grad_psi, step_psi, MresO);
-                Q_step = project(step_M);
-                QstepO = Traits::times_Omega(Q_step, state);
-                slope  = -arma::accu(grad_M % Q_step) - arma::accu(grad_psi % step_psi);
-                if (slope >= 0) slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
-            } else {
-                Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
-                                       std::max(1, opts.cg_max), opts.cg_tol,
-                                       grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
-                // exact directional derivative (W M_res Omega is orthogonal to (I - Q) step)
-                slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
-                if (slope >= 0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
-            }
+            // Newton step (cell-wise, two-level or Newton-CG, see newton_cg_step), which also
+            // returns MO = M_res * Omega and the step times Omega, for a line search free of
+            // products by Omega
+            Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
+                                   std::max(1, opts.cg_max), opts.cg_tol,
+                                   grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
+            // exact directional derivative (W M_res Omega is orthogonal to (I - Q) step)
+            double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
+            if (slope >= 0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
             const double f0 = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A);
             // overflowed starting point (e.g. extrapolated by SQUAREM, which then rejects it):
             // no descent is possible, and the convergence test would never pass
