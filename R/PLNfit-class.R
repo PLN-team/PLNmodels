@@ -549,7 +549,7 @@ PLNfit <- R6Class(
       type <- match.arg(type)
       dat <- private$post_data
       if (is.null(dat))
-        stop("The data of the fit are not available: refit the model with PLNmodels >= 1.3.2.9700.")
+        stop("The data of the fit are not available: refit the model with PLNmodels >= 1.4.0.")
       switch(type,
         sandwich    = private$vcov_sandwich_B(dat$Y, dat$X, dat$w),
         jackknife   = private$variance_jackknife(dat$Y, dat$X, dat$O, dat$w, config = dat$config_optim),

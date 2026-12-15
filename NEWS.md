@@ -1,4 +1,10 @@
-# PLNmodels (development version)
+# PLNmodels 1.4.0
+
+Fits change in every model: the `"builtin"` Newton backend is now the default everywhere,
+with new defaults that reach a better variational bound, and network penalties apply on
+the correlation scale. Each section below says how to get the former behavior back.
+Variances of the regression coefficients are now computed on demand, with an exact
+sandwich estimator, confidence intervals and tests.
 
 ## Breaking changes in network fits
 
@@ -70,7 +76,25 @@ are then close to those of 1.3.2, not identical, since the graphical Lasso has c
   Newton steps of the VE step at fixed `Omega`, which used to run to convergence.
   Selected networks may differ; in simulations they are recovered as well as before.
 
-## Fitting ZIPLN models
+## Breaking changes in PLNPCA
+
+* **`PLNPCA()` now uses the `"builtin"` backend by default** (it used `"nlopt"`). On the
+  benchmark data sets, it reaches a higher bound than `"nlopt"` at 22 ranks out of 24, in
+  about half the time on small and moderate data and in a similar time on large data;
+  at some ranks it can still stop in a poorer basin than `"nlopt"`. Fits differ from
+  version 1.3.2. **To get the former behavior back:** `PLNPCA_param(backend = "nlopt")`.
+* **The trust region of the `"builtin"` backend is preconditioned by species blocks**
+  (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
+  each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
+  half as many outer iterations; better bounds on most data sets, and fits about 1.6 to
+  1.8 times as fast on small and moderate data. The VE step at a trial point starts from
+  its first-order prediction.
+* **The trust region of the `"builtin"` backend no longer collapses** (data sets with
+  degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
+  `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
+  the objective. It is now safeguarded.
+
+## Breaking changes in ZIPLN fits
 
 The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2.
 
@@ -94,26 +118,30 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   inflation depends on the covariates of that part (model `"covar"`, see `$zi_model`) and
   `zi` is ignored, now with a message when it is set. Same in `ZIPLNnetwork()`.
 
-## PLNPCA: builtin backend by default
+## Uncertainty of the regression coefficients
 
-* **`PLNPCA()` now uses the `"builtin"` backend by default** (it used `"nlopt"`). On the
-  benchmark data sets, it reaches a higher bound than `"nlopt"` at 22 ranks out of 24, in
-  about half the time on small and moderate data and in a similar time on large data;
-  at some ranks it can still stop in a poorer basin than `"nlopt"`. Fits differ from
-  version 1.3.2. **To get the former behavior back:** `PLNPCA_param(backend = "nlopt")`.
-* **The trust region of the `"builtin"` backend is preconditioned by species blocks**
-  (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
-  each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
-  half as many outer iterations; better bounds on most data sets, and fits about 1.6 to
-  1.8 times as fast on small and moderate data. The VE step at a trial point starts from
-  its first-order prediction.
-* **Bug fix: the trust region of the `"builtin"` backend could collapse** (data sets with
-  degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
-  `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
-  the objective. It is now safeguarded.
-* **Bug fix: `$project()` of a `PLNPCAfit` failed** when given a control with the
-  `"builtin"` backend (now the default): the VE step, that of `"nlopt"` for every
-  backend, received the configuration of the builtin backend.
+* **Variances are computed after the fit, on demand**: `standard_error()`, `vcov()`,
+  `confint()` and the new tests compute the estimator requested the first time, then
+  keep it in the fit (also `$compute_variance()`). `PLN()` still computes none by
+  default; `config_post` still computes them at fitting time.
+* **The sandwich estimator of the variance of `B` is now exact**
+  (`standard_error(type = "sandwich")`, the default). It used to neglect the cross terms
+  between `B` and the covariance parameters, which underestimates the variance of the
+  intercepts when counts are low. It accounts for the observation weights and, with
+  `covariance = "genpop"`, for the estimation of `sigma2` and `rho`. When the number of
+  species is not small compared to the number of samples, the sandwich underestimates
+  the variance: prefer the jackknife.
+* **The jackknife starts each fit from the full one**, which makes it much faster.
+* The exact sandwich with a full covariance needs 2 to 4 times fewer iterations on
+  small counts (better preconditioned conjugate gradients).
+* **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
+  intervals and tests for the entries of `B`, and, for each covariate, a test of its
+  nullity for all species, combining the per-species tests (Simes by default,
+  Bonferroni or Cauchy). Species observed in fewer than 10 samples are left out of the
+  combined tests (`min_nonzero`): no variance estimator is reliable for them. `vcov()`
+  and these functions take an `estimator` argument (sandwich, jackknife, bootstrap…).
+* **`variational_var = TRUE` is deprecated**: the variational Fisher information
+  severely underestimates the variance of `B`.
 
 ## Degenerate species and structural zeros
 
@@ -145,31 +173,6 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
 * A matrix of penalty weights that leaves no entry to penalize now stops with an
   explicit message.
 
-## Uncertainty of the regression coefficients
-
-* **Variances are computed after the fit, on demand**: `standard_error()`, `vcov()`,
-  `confint()` and the new tests compute the estimator requested the first time, then
-  keep it in the fit (also `$compute_variance()`). `PLN()` still computes none by
-  default; `config_post` still computes them at fitting time.
-* **The sandwich estimator of the variance of `B` is now exact**
-  (`standard_error(type = "sandwich")`, the default). It used to neglect the cross terms
-  between `B` and the covariance parameters, which underestimates the variance of the
-  intercepts when counts are low. It accounts for the observation weights and, with
-  `covariance = "genpop"`, for the estimation of `sigma2` and `rho`. When the number of
-  species is not small compared to the number of samples, the sandwich underestimates
-  the variance: prefer the jackknife.
-* **The jackknife starts each fit from the full one**, which makes it much faster.
-* The exact sandwich with a full covariance needs 2 to 4 times fewer iterations on
-  small counts (better preconditioned conjugate gradients).
-* **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
-  intervals and tests for the entries of `B`, and, for each covariate, a test of its
-  nullity for all species, combining the per-species tests (Simes by default,
-  Bonferroni or Cauchy). Species observed in fewer than 10 samples are left out of the
-  combined tests (`min_nonzero`): no variance estimator is reliable for them. `vcov()`
-  and these functions take an `estimator` argument (sandwich, jackknife, bootstrap…).
-* **`variational_var = TRUE` is deprecated**: the variational Fisher information
-  severely underestimates the variance of `B`.
-
 ## Bug fixes
 
 * `PLNmixture()` failed when given its initial clusterings (`init_cl` as a list of
@@ -194,6 +197,9 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
 * Jackknife and bootstrap variance estimates failed with a fixed or `"genpop"`
   covariance; they now work, also in `PLNnetwork()`.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
+* `$project()` of a `PLNPCAfit` failed when given a control with the `"builtin"`
+  backend (now the default): the VE step, that of `"nlopt"` for every backend, received
+  the configuration of the builtin backend.
 
 # PLNmodels 1.3.2
 
