@@ -1,44 +1,29 @@
 # PLNmodels 1.4.0
 
-Fits change in most models: the `"builtin"` Newton backend is now the default everywhere
-but in `PLNPCA()`, with new defaults that reach a better variational bound, and network
-penalties apply on the correlation scale. Each section below says how to get the former
-behavior back. Variances of the regression coefficients are now computed on demand, with
-an exact sandwich estimator, confidence intervals and tests.
+Most fits change in this version: better optimizers by default, network penalties on the
+correlation scale, and new tools for the uncertainty of the regression coefficients. Each
+breaking change says how to get the former behavior back.
 
-## Breaking changes in network fits
+## Breaking changes
 
-The defaults of `PLNnetwork()`, `ZIPLNnetwork()` and `ZIPLN()` with a sparse covariance
-have changed: penalty paths, criteria and selected models differ from version 1.3.2.
+### Network models: `PLNnetwork()`, `ZIPLNnetwork()`, sparse `ZIPLN()`
 
-* **The l1 penalty now applies on the correlation scale** (new `penalty_scale =
-  "correlation"`, the graphical Lasso on residual correlations of Rothman, Bickel,
-  Levina and Zhu, 2008). On the covariance scale, species with a large latent variance
-  had nearly free edges and turned into artificial hubs; networks are now recovered
-  much better. **Penalties change meaning**: they lie between 0 and 1, a penalty of 1
-  or more giving the empty network.
-* **Penalties given explicitly** through `penalties =` while `penalty_scale` is left to
-  its default: values of at most 1 are taken on the correlation scale (with a message,
-  once per session); values above 1 are taken as covariance-scale penalties and
-  converted, with a warning (in `ZIPLN_param()`, a `penalty` above 1 gives an empty
-  network, with a warning). Setting `penalty_scale` explicitly silences these messages.
-* **The latent means of degenerate species are bounded** (new `latent_floor = 1e-3`,
-  see "Degenerate species" below). A fit without degenerate species is unchanged.
-* **The diagonal of the precision matrix is no longer penalized**
-  (`penalize_diagonal = FALSE`), and `PLNnetwork()` starts from a diagonal inception
-  (`inception_cov = "diagonal"`): penalty paths now start from the empty network.
-* **On the correlation scale, the scale of the penalty is set once per fit**, from the
-  residual covariance at its start (that of the previous fit along the path), instead
-  of being recomputed at every iteration (#203). The alternating optimization then
-  maximizes a fixed criterion instead of looking for a fixed point: it is monotone, up
-  to the latent floor. In simulations with a known network, the networks are the same,
-  and the fits of `PLNnetwork()` take half as many iterations, and half the time.
-* `$pen_loglik` is now the criterion actually maximized, `loglik - n/2 * sum(abs(rho *
-  Omega))` with `rho` the penalty matrix (weights and scale included); its values change.
-  The outer loop of `PLNnetwork()` tests its convergence on this criterion, recorded
-  along the iterations, with the opposite sign, in `$optim_par$pen_objective`.
+Penalty paths, criteria and selected networks differ from version 1.3.2. In simulations,
+networks are recovered much better.
 
-**To get the former behavior back:**
+* **The penalty applies on the correlation scale** (`penalty_scale = "correlation"`, the
+  graphical Lasso on residual correlations of Rothman, Bickel, Levina and Zhu, 2008). On
+  the covariance scale, species with a large latent variance turned into artificial hubs.
+  Penalties now lie between 0 and 1, a penalty of 1 giving the empty network; explicit
+  penalties above 1 are taken on the covariance scale and converted, with a warning.
+* **Penalty paths start from the empty network**: the diagonal of the precision matrix
+  is no longer penalized (`penalize_diagonal = FALSE`), and `PLNnetwork()` starts from a
+  diagonal model (`inception_cov = "diagonal"`).
+* **Degenerate species are kept in check** (`latent_floor = 1e-3`, see below).
+* Each fit maximizes a fixed penalized criterion, `$pen_loglik`, whose values change
+  (#203): `PLNnetwork()` is about twice as fast.
+
+To get the former behavior back:
 
 ```r
 PLNnetwork_param(penalty_scale = "covariance", latent_floor = NULL,
@@ -46,159 +31,81 @@ PLNnetwork_param(penalty_scale = "covariance", latent_floor = NULL,
 ```
 
 (likewise in `ZIPLNnetwork_param()` and `ZIPLN_param()`, without `inception_cov`). Fits
-are then close to those of 1.3.2, not identical, since the graphical Lasso has changed too.
+are then close to those of 1.3.2, not identical.
 
-## Breaking changes in the optimization of PLN models
+### Optimization of `PLN()`, `PLNLDA()`, `PLNmixture()` and `PLNnetwork()`
 
-* **`PLN()` now uses the `"builtin"` backend by default** (it used `"nlopt"`), with new
-  defaults shared by `PLN()`, `PLNLDA()`, the components of `PLNmixture()` and
-  `PLNnetwork()`: SQUAREM acceleration of the EM loop (`accelerate = TRUE`), loose VE
-  steps (`ftol_in = 1e-4`), `ftol_em = 1e-7`, `maxit_em = 1000`, and convergence tests on
-  the bound including its constant term (`objective_constant = TRUE`). With
-  `covariance = "fixed"`, the VE step uses conjugate gradients (`cg_max = 5`). Fits reach
-  a better bound in the same time or faster, markedly so on large data sets.
-  **To get the former behavior back:** `PLN_param(backend = "nlopt")`, or, for the
-  builtin backend, `config_optim = list(accelerate = FALSE, objective_constant = FALSE,
+* **`PLN()` uses the `"builtin"` backend by default** (Newton; it used `"nlopt"`), with
+  an accelerated EM loop and a preconditioned VE step. Fits reach a better bound in the
+  same time or faster, markedly so on large data sets. The same optimizer serves
+  `PLNLDA()`, the components of `PLNmixture()` and `PLNnetwork()`. To get the former
+  behavior back: `PLN_param(backend = "nlopt")`, or, with the builtin backend,
+  `config_optim = list(accelerate = FALSE, coarse = FALSE, objective_constant = FALSE,
   ftol_in = 1e-8, ftol_em = 1e-8, maxit_em = 200)`.
-* **The outer loops of `PLNmixture()` and `PLNnetwork()` have their own controls,
-  `ftol_out` and `maxit_out`** (defaults 1e-3 and 50 for `PLNmixture()`, 1e-5 and 20 for
-  `PLNnetwork()`). They used `ftol_em` and `maxit_em`, which the mixture components and
-  the inception of `PLNnetwork()` shared, so that these stopped far from convergence;
-  they now have the defaults of `PLN()`. `PLNmixture()` is faster and better.
-* **The VE step of the builtin backend is preconditioned in two levels** (new
-  `coarse = TRUE` in `config_optim` of `PLN_param()`): the Newton step is corrected
-  exactly in the directions of the regression coefficients, along which the former
-  step stalled on small counts. Fits reach a better bound, often faster (e.g. twice
-  as fast on large single-cell data). Also in `PLNLDA_param()` and `PLNmixture_param()`;
-  `config_optim = list(coarse = FALSE)` gives the former step. Not used by
-  `PLNnetwork()`.
-* **`maxit_ve` now has an effect in `PLNnetwork()`** (builtin backend): it caps the
-  Newton steps of the VE step at fixed `Omega`, which used to run to convergence.
-  Selected networks may differ; in simulations they are recovered as well as before.
+* **The outer loops of `PLNmixture()` and `PLNnetwork()` have their own controls**,
+  `ftol_out` and `maxit_out`: the mixture components and the starting model of
+  `PLNnetwork()` are now fitted to convergence. `PLNmixture()` is faster and better.
+* `maxit_ve` now has an effect in `PLNnetwork()`.
 
-## Breaking changes in ZIPLN fits
+### `ZIPLN()` and `ZIPLNnetwork()`
 
-The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2.
+Fits are better and differ from version 1.3.2; they may take up to twice as long.
 
-* **Two starting points** (new `init = "best"` in `ZIPLN_param()` and
-  `ZIPLNnetwork_param()`): the former one (`init = "lm"`) and a new one fitted on the
-  positive counts (`init = "positive"`, see `compute_ZIPLN_starting_point()`); the best
-  bound is kept. This matters with abundant species and true zero inflation, where the
-  former starting point underestimated the zero inflation. The second fit is abandoned
-  early when it cannot win. Fitting may take up to twice as long; `init = "lm"` gives the
-  former behavior. The starting point kept is in `$optim_par$init`.
-* **The outer loop is accelerated by SQUAREM** (`accelerate = TRUE`, not used for sparse
-  fits), and the default `maxit_out` of the builtin backend goes from 200 to 500: the
-  former defaults often stopped before convergence on large data sets.
-* **The VE step is a truncated Newton method** (builtin backend; `cg_max = 5`, new), and
-  the default `ftol_in` goes from 1e-8 to 1e-6, tested on the bound with its constant
-  term, and preconditioned in two levels as in `PLN()` (`coarse = TRUE`, new). Better,
-  and mostly faster; `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE
-  step. Not used with a sparse covariance nor in `ZIPLNnetwork()`.
-* **The argument `zi` is always validated** (#204): an invalid value is an error, even
-  when the formula has a zero-inflation part (`Y ~ X | X0`). In the latter case the zero
-  inflation depends on the covariates of that part (model `"covar"`, see `$zi_model`) and
-  `zi` is ignored, now with a message when it is set. Same in `ZIPLNnetwork()`.
-
-## PLNPCA, builtin backend
-
-* **The trust region of the `"builtin"` backend is preconditioned by species blocks**
-  (new `precond = "block"` in `config_optim`): the blocks of the Hessian in `(B, C)` for
-  each species, instead of its diagonal (`precond = "jacobi"`, the former behavior). About
-  half as many outer iterations; better bounds on most data sets, and fits about 1.6 to
-  1.8 times as fast on small and moderate data. The VE step at a trial point starts from
-  its first-order prediction. The builtin backend now reaches a higher bound than
-  `"nlopt"` at 22 ranks out of 24 on the benchmark data sets; `"nlopt"` remains the
-  default of `PLNPCA()`.
-* **The trust region of the `"builtin"` backend no longer collapses** (data sets with
-  degenerate species, e.g. mollusk), stopping hundreds of units of the bound below
-  `"nlopt"`: the fixed-point update of the latent variances in the VE step could increase
-  the objective. It is now safeguarded.
+* **Two starting points** (`init = "best"`): the former one and one fitted on the
+  positive counts; the best is kept. This matters with abundant species and true zero
+  inflation, where the former starting point underestimated the zero inflation.
+  `init = "lm"` gives the former behavior.
+* **A faster and more accurate optimizer** (builtin backend): accelerated outer loop,
+  truncated Newton VE step. `config_optim = list(accelerate = FALSE, maxit_out = 200,
+  cg_max = 1, ftol_in = 1e-8, coarse = FALSE)` gives the former one.
+* **An invalid `zi` is an error**, even when the formula has a zero-inflation part
+  (`Y ~ X | X0`), where `zi` is ignored, with a message if set (#204).
 
 ## Uncertainty of the regression coefficients
 
-* **Variances are computed after the fit, on demand**: `standard_error()`, `vcov()`,
-  `confint()` and the new tests compute the estimator requested the first time, then
-  keep it in the fit (also `$compute_variance()`). `PLN()` still computes none by
-  default; `config_post` still computes them at fitting time.
-* **The sandwich estimator of the variance of `B` is now exact**
-  (`standard_error(type = "sandwich")`, the default). It used to neglect the cross terms
-  between `B` and the covariance parameters, which underestimates the variance of the
-  intercepts when counts are low. It accounts for the observation weights and, with
-  `covariance = "genpop"`, for the estimation of `sigma2` and `rho`. When the number of
-  species is not small compared to the number of samples, the sandwich underestimates
-  the variance: prefer the jackknife.
-* **The jackknife starts each fit from the full one**, which makes it much faster.
-* The exact sandwich with a full covariance needs 2 to 4 times fewer iterations on
-  small counts (better preconditioned conjugate gradients).
 * **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
   intervals and tests for the entries of `B`, and, for each covariate, a test of its
-  nullity for all species, combining the per-species tests (Simes by default,
-  Bonferroni or Cauchy). Species observed in fewer than 10 samples are left out of the
-  combined tests (`min_nonzero`): no variance estimator is reliable for them. `vcov()`
-  and these functions take an `estimator` argument (sandwich, jackknife, bootstrap…).
-* **`variational_var = TRUE` is deprecated**: the variational Fisher information
-  severely underestimates the variance of `B`.
-* The vignette on `PLN()` has a new section on the uncertainty of the regression
-  coefficients.
+  effect on all species at once (Simes combination by default; species observed in fewer
+  than 10 samples are left out).
+* **The sandwich estimator is now exact** (default of `standard_error()`): the former one
+  underestimated the variance of the intercepts on low counts. When the number of species
+  is not small compared to the number of samples, prefer the jackknife, now much faster.
+* Variances are computed on demand, at the first request, then kept in the fit;
+  `vcov()` and the functions above take an `estimator` argument.
+* `variational_var = TRUE` is deprecated: it severely underestimates the variance.
+* New section in the vignette on `PLN()`.
 
 ## Degenerate species and structural zeros
 
-* A species often absent but abundant when present may have its latent means sent to
-  minus infinity: its latent variance blows up, and in a network fit it becomes
-  connected to most of the others. `PLN()`, `PLNnetwork()`, `ZIPLN()` and
-  `ZIPLNnetwork()` now warn about such species (latent variance above 100, set by
-  `options(PLNmodels.latent_variance_threshold = )`), listed in the new field
-  `$degenerate_species`.
-* In network fits, these species are kept in check by `latent_floor` (new, `1e-3` by
-  default, `NULL` to remove it), which bounds their variational means from below once
-  they cross the threshold, along the whole penalty path. The bounded species are in
-  `$floored_species`.
-* **New `structural_zeros(counts, covariates)`** finds the species absent from all the
-  samples of a level of a factor covariate while present elsewhere. `prepare_data()`
-  reports them in a message, without removing anything.
+* A species often absent but abundant when present can have its latent means sent to
+  minus infinity and its latent variance blow up; in a network it becomes a hub. Fits now
+  warn about such species (`$degenerate_species`), and network fits bound their latent
+  means (`latent_floor`; bounded species in `$floored_species`).
+* **New `structural_zeros()`** lists the species absent from all the samples of a level
+  of a factor covariate while present elsewhere; `prepare_data()` reports them.
 
-## Robustness of network fits (#180, #184)
+## Other improvements
 
-* **`graphical_lasso()` is more robust**: it solves the problem scaled to a unit
-  diagonal (an exact change of variables), which converges in a few sweeps where the
-  unscaled solver stalled on covariances whose variances span orders of magnitude, and
-  always returns a positive definite `wi` (new `shift` component). Results are unchanged
-  on ordinary input.
-* **A failure along the penalty path no longer stops `PLNnetwork()`**: the fit concerned
-  is marked as failed (`NA` criteria, reason in `$optim_par$failure`) and `getBestModel()`
-  skips it, with a warning. `ZIPLN()` stops on the best iterate when the objective
-  becomes non-finite instead of failing.
-* A matrix of penalty weights that leaves no entry to penalize now stops with an
-  explicit message.
+* `graphical_lasso()` converges on covariances whose variances span orders of magnitude,
+  and always returns a positive definite matrix (#180, #184).
+* A failure along the penalty path no longer stops `PLNnetwork()`: the fit concerned is
+  marked as failed and skipped by `getBestModel()`.
+* The `"builtin"` backend of `PLNPCA()` is faster and reaches a higher bound than
+  `"nlopt"` on most data sets; a bug that could stop it far from the optimum is fixed.
+  `"nlopt"` remains the default of `PLNPCA()`.
 
 ## Bug fixes
 
-* `PLNmixture()` failed when given its initial clusterings (`init_cl` as a list of
-  clusterings in `PLNmixture_param()`); they are now used.
-* The VE step of the builtin backend (`PLN()`, `ZIPLN()`) ran to its maximal number of
-  iterations from a point where the bound overflows, such as a point extrapolated by
-  SQUAREM (then rejected): it now stops at once.
-* The variance-covariance matrix of `B` estimated by the jackknife
-  (`attr(coef(fit), "vcov_jackknife")`) lacked the factor `(n - 1)^2 / n`: it was about
-  `n` times too small. Its diagonal now matches `standard_error(type = "jackknife")`.
-* The variational variance of the off-diagonal entries of `Omega`
-  (`variational_var = TRUE`) was `2 Omega_kk Omega_ll / n`, which ignores the symmetry
-  of `Omega`; it is now `(Omega_kk Omega_ll + Omega_kl^2) / n`. The diagonal is unchanged.
-* `ZIPLN()` (builtin backend) reported an objective inconsistent with its parameters
-  and could settle far from the optimum, on data with many zeros (#186).
-* The outer loop of `ZIPLN()` took any increase of the objective for convergence (#185);
-  the best iterate is now returned. Same fix in the VE step of `predict()`.
-* `ZIPLN()` and `ZIPLNnetwork()` accept a formula stored in a variable (#187).
-* Offsets are robust to sparse and empty counts (#188): `offset_rle()` only uses species
-  with a positive geometric mean, `offset_css()` falls back to TSS only for the samples
-  that need it, and `compute_offset()` returns `NA`, with a warning, for empty samples.
-* Jackknife and bootstrap variance estimates failed with a fixed or `"genpop"`
-  covariance; they now work, also in `PLNnetwork()`.
+* `ZIPLN()` could settle far from the optimum on data with many zeros (#186), and took
+  any increase of the objective for convergence (#185); it accepts a formula stored in a
+  variable (#187).
+* Offsets are robust to sparse and empty counts (#188).
+* The variance-covariance matrix of the jackknife was about `n` times too small; the
+  jackknife and the bootstrap failed with a fixed or `"genpop"` covariance.
+* The variational variance of the off-diagonal entries of `Omega` was wrong.
+* `PLNmixture()` failed when given its initial clusterings (`init_cl`).
 * `stability_selection()` now refits the subsamples with the settings of the collection.
-* `$project()` of a `PLNPCAfit` failed when given a control with the `"builtin"`
-  backend: the VE step, that of `"nlopt"` for every backend, received the configuration
-  of the builtin backend.
+* `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 
 # PLNmodels 1.3.2
 
