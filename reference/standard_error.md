@@ -131,10 +131,10 @@ myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 #>  Post-treatments...
 #>  DONE!
 standard_error(myPLN) ## computed now, then stored in myPLN
-#>                   Che       Hyc       Hym       Hys        Psy       Aga
-#> (Intercept) 0.8498806 0.7732493 0.2002668 0.6592977 0.05429905 0.2671577
+#>                   Che       Hyc      Hym       Hys        Psy       Aga
+#> (Intercept) 0.8498825 0.7732308 0.200268 0.6593007 0.05429879 0.2671325
 #>                   Glo       Ath       Cea       Ced       Set       All
-#> (Intercept) 0.4768724 0.3985421 0.4567417 0.1970463 0.3417015 0.3287659
-#>                   Han       Hfo       Hsp       Hve     Sta
-#> (Intercept) 0.5403231 0.5985316 0.4161902 0.4491376 0.21866
+#> (Intercept) 0.4768589 0.3985274 0.4319066 0.1970471 0.3417018 0.3287696
+#>                   Han       Hfo       Hsp      Hve       Sta
+#> (Intercept) 0.5403034 0.5985525 0.4161885 0.449131 0.2186593
 ```

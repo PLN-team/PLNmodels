@@ -300,28 +300,28 @@ the collection</p>
 <td align="right">18</td>
 <td align="right">-1158.438</td>
 <td align="right">-1193.465</td>
-<td align="right">-2154.685</td>
+<td align="right">-2154.688</td>
 </tr>
 <tr class="even">
 <td align="right">2</td>
 <td align="right">37</td>
-<td align="right">-1104.174</td>
-<td align="right">-1176.173</td>
-<td align="right">-1981.953</td>
+<td align="right">-1104.167</td>
+<td align="right">-1176.165</td>
+<td align="right">-1981.967</td>
 </tr>
 <tr class="odd">
 <td align="right">3</td>
 <td align="right">56</td>
-<td align="right">-1070.290</td>
-<td align="right">-1179.261</td>
-<td align="right">-1887.302</td>
+<td align="right">-1070.265</td>
+<td align="right">-1179.236</td>
+<td align="right">-1887.308</td>
 </tr>
 <tr class="even">
 <td align="right">4</td>
 <td align="right">75</td>
-<td align="right">-1038.423</td>
-<td align="right">-1184.366</td>
-<td align="right">-1745.053</td>
+<td align="right">-1038.378</td>
+<td align="right">-1184.322</td>
+<td align="right">-1745.029</td>
 </tr>
 </tbody>
 </table>
@@ -344,31 +344,31 @@ the collection</p>
 <td align="right">1</td>
 <td align="left">18</td>
 <td align="left">1158.438</td>
-<td align="left">1.006113e-09</td>
+<td align="left">1.194693e-11</td>
 <td align="left">2</td>
 </tr>
 <tr class="even">
 <td align="left">elt</td>
 <td align="right">2</td>
 <td align="left">37</td>
-<td align="left">1104.174</td>
-<td align="left">4.523511e-08</td>
+<td align="left">1104.167</td>
+<td align="left">7.01411e-06</td>
 <td align="left">2</td>
 </tr>
 <tr class="odd">
 <td align="left">elt.1</td>
 <td align="right">3</td>
 <td align="left">56</td>
-<td align="left">1070.29</td>
-<td align="left">3.686221e-08</td>
+<td align="left">1070.265</td>
+<td align="left">2.342222e-05</td>
 <td align="left">2</td>
 </tr>
 <tr class="even">
 <td align="left">elt.2</td>
 <td align="right">4</td>
 <td align="left">75</td>
-<td align="left">1038.423</td>
-<td align="left">5.717582e-08</td>
+<td align="left">1038.378</td>
+<td align="left">4.316465e-05</td>
 <td align="left">2</td>
 </tr>
 </tbody>
@@ -487,19 +487,19 @@ covariance matrices
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">myMix_BIC</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">as.matrix</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">diag</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [[1]]</span></span>
 <span><span class="co">##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath </span></span>
-<span><span class="co">## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 </span></span>
+<span><span class="co">## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 </span></span>
 <span><span class="co">##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve </span></span>
-<span><span class="co">## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 </span></span>
+<span><span class="co">## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 </span></span>
 <span><span class="co">##       Sta </span></span>
-<span><span class="co">## 0.7180187 </span></span>
+<span><span class="co">## 0.7180404 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## [[2]]</span></span>
-<span><span class="co">##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath </span></span>
-<span><span class="co">## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 </span></span>
-<span><span class="co">##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve </span></span>
-<span><span class="co">## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 </span></span>
-<span><span class="co">##       Sta </span></span>
-<span><span class="co">## 0.9622784</span></span></code></pre>
+<span><span class="co">##      Che      Hyc      Hym      Hys      Psy      Aga      Glo      Ath </span></span>
+<span><span class="co">## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 </span></span>
+<span><span class="co">##      Cea      Ced      Set      All      Han      Hfo      Hsp      Hve </span></span>
+<span><span class="co">## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 </span></span>
+<span><span class="co">##      Sta </span></span>
+<span><span class="co">## 0.962456</span></span></code></pre>
 <ul>
 <li>the regression coefficient matrix and other model of parameters
 (results not shown here, redundant with other fields)</li>
@@ -528,11 +528,11 @@ matrix of group means
 <tr class="odd">
 <td align="left">Che</td>
 <td align="right">-7.16</td>
-<td align="right">-13.83</td>
+<td align="right">-20.58</td>
 </tr>
 <tr class="even">
 <td align="left">Hyc</td>
-<td align="right">-8.32</td>
+<td align="right">-8.33</td>
 <td align="right">-7.71</td>
 </tr>
 <tr class="odd">
@@ -564,7 +564,7 @@ matrix of group means
 <pre><code><span><span class="co">## A multivariate Poisson Lognormal fit with spherical covariance model.</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">##  nb_param   loglik      BIC      AIC       ICL</span></span>
-<span><span class="co">##        18 -828.196 -863.223 -846.196 -1636.047</span></span>
+<span><span class="co">##        18 -828.196 -863.223 -846.196 -1636.077</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $var_par, $optim_par</span></span>

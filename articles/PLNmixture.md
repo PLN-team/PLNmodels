@@ -211,10 +211,10 @@ mixture_models$criteria %>% knitr::kable()
 
 | param | nb_param |    loglik |       BIC |       ICL |
 |------:|---------:|----------:|----------:|----------:|
-|     1 |       18 | -1158.438 | -1193.465 | -2154.685 |
-|     2 |       37 | -1104.174 | -1176.173 | -1981.953 |
-|     3 |       56 | -1070.290 | -1179.261 | -1887.302 |
-|     4 |       75 | -1038.423 | -1184.366 | -1745.053 |
+|     1 |       18 | -1158.438 | -1193.465 | -2154.688 |
+|     2 |       37 | -1104.167 | -1176.165 | -1981.967 |
+|     3 |       56 | -1070.265 | -1179.236 | -1887.308 |
+|     4 |       75 | -1038.378 | -1184.322 | -1745.029 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -226,10 +226,10 @@ mixture_models$convergence  %>% knitr::kable()
 
 |       | param | nb_param | objective | convergence  | outer_iterations |
 |:------|------:|:---------|:----------|:-------------|:-----------------|
-| out   |     1 | 18       | 1158.438  | 1.006113e-09 | 2                |
-| elt   |     2 | 37       | 1104.174  | 4.523511e-08 | 2                |
-| elt.1 |     3 | 56       | 1070.29   | 3.686221e-08 | 2                |
-| elt.2 |     4 | 75       | 1038.423  | 5.717582e-08 | 2                |
+| out   |     1 | 18       | 1158.438  | 1.194693e-11 | 2                |
+| elt   |     2 | 37       | 1104.167  | 7.01411e-06  | 2                |
+| elt.1 |     3 | 56       | 1070.265  | 2.342222e-05 | 2                |
+| elt.2 |     4 | 75       | 1038.378  | 4.316465e-05 | 2                |
 
 A visual representation of the optimization can be obtained be
 representing the objective function
@@ -357,19 +357,19 @@ sigma(myMix_BIC) %>% purrr::map(as.matrix) %>% purrr::map(diag)
 
     ## [[1]]
     ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 
+    ## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 
     ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 0.7180187 
+    ## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 
     ##       Sta 
-    ## 0.7180187 
+    ## 0.7180404 
     ## 
     ## [[2]]
-    ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 
-    ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 0.9622784 
-    ##       Sta 
-    ## 0.9622784
+    ##      Che      Hyc      Hym      Hys      Psy      Aga      Glo      Ath 
+    ## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 
+    ##      Cea      Ced      Set      All      Han      Hfo      Hsp      Hve 
+    ## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 
+    ##      Sta 
+    ## 0.962456
 
 - the regression coefficient matrix and other model of parameters
   (results not shown here, redundant with other fields)
@@ -391,8 +391,8 @@ myMix_BIC$group_means %>% head() %>% knitr::kable(digits = 2)
 
 |     | Intercept | Intercept.1 |
 |:----|----------:|------------:|
-| Che |     -7.16 |      -13.83 |
-| Hyc |     -8.32 |       -7.71 |
+| Che |     -7.16 |      -20.58 |
+| Hyc |     -8.33 |       -7.71 |
 | Hym |     -2.68 |       -4.87 |
 | Hys |     -6.59 |       -8.40 |
 | Psy |     -0.51 |       -0.93 |
@@ -410,7 +410,7 @@ myMix_BIC$components[[1]]
     ## A multivariate Poisson Lognormal fit with spherical covariance model.
     ## ==================================================================
     ##  nb_param   loglik      BIC      AIC       ICL
-    ##        18 -828.196 -863.223 -846.196 -1636.047
+    ##        18 -828.196 -863.223 -846.196 -1636.077
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par

@@ -102,23 +102,23 @@ myPLN <- PLN(Abundance ~ 1 + Temperature + Wind + offset(log(Offset)), data = tr
 #>  DONE!
 head(test_coefficients(myPLN))
 #>                 species   covariate    estimate std.error statistic n_nonzero
-#> Che_(Intercept)     Che (Intercept) -12.6693008 3.1813843 -3.982323         3
-#> Che_Temperature     Che Temperature   0.1818973 0.1311102  1.387362         3
-#> Che_Wind            Che        Wind  -0.6318038 0.1376890 -4.588629         3
-#> Hyc_(Intercept)     Hyc (Intercept)  -3.1274384 2.6916283 -1.161913         3
-#> Hyc_Temperature     Hyc Temperature  -0.2332592 0.1118485 -2.085491         3
-#> Hyc_Wind            Hyc        Wind   0.1662938 0.1463068  1.136610         3
+#> Che_(Intercept)     Che (Intercept) -12.6842427 3.1821474 -3.986064         3
+#> Che_Temperature     Che Temperature   0.1823063 0.1311216  1.390360         3
+#> Che_Wind            Che        Wind  -0.6320871 0.1377935 -4.587207         3
+#> Hyc_(Intercept)     Hyc (Intercept)  -3.1274470 2.6916307 -1.161915         3
+#> Hyc_Temperature     Hyc Temperature  -0.2332552 0.1118487 -2.085453         3
+#> Hyc_Wind            Hyc        Wind   0.1662844 0.1463048  1.136562         3
 #>                      p.value   p.adjusted
-#> Che_(Intercept) 6.824487e-05 5.821676e-04
-#> Che_Temperature 1.653314e-01 2.719967e-01
-#> Che_Wind        4.461661e-06 7.584824e-05
-#> Hyc_(Intercept) 2.452707e-01 3.679061e-01
-#> Hyc_Temperature 3.702472e-02 8.583004e-02
-#> Hyc_Wind        2.557012e-01 3.725932e-01
+#> Che_(Intercept) 6.717846e-05 6.182991e-04
+#> Che_Temperature 1.644194e-01 2.704965e-01
+#> Che_Wind        4.492148e-06 7.636652e-05
+#> Hyc_(Intercept) 2.452698e-01 3.679048e-01
+#> Hyc_Temperature 3.702825e-02 8.583820e-02
+#> Hyc_Wind        2.557216e-01 3.726230e-01
 test_covariates(myPLN)
 #> 6 species observed in fewer than 10 samples are left out of the tests (see `min_nonzero`).
 #>     covariate      p.value method n_species
-#> 1 (Intercept) 4.423906e-06  simes        11
-#> 2 Temperature 1.264370e-06  simes        11
-#> 3        Wind 1.084042e-01  simes        11
+#> 1 (Intercept) 4.429325e-06  simes        11
+#> 2 Temperature 1.264256e-06  simes        11
+#> 3        Wind 1.083627e-01  simes        11
 ```

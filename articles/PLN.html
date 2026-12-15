@@ -251,7 +251,7 @@ when printing/showing such an object in the <code>R</code> console:</p>
 <pre><code><span><span class="co">## A multivariate Poisson Lognormal fit with full covariance model.</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">##  nb_param    loglik       BIC       AIC       ICL</span></span>
-<span><span class="co">##       170 -1129.544 -1460.349 -1299.544 -2308.536</span></span>
+<span><span class="co">##       170 -1129.544 -1460.349 -1299.544 -2309.065</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $var_par, $optim_par</span></span>
@@ -268,11 +268,11 @@ when printing/showing such an object in the <code>R</code> console:</p>
 just like with a traditional list, <em>e.g.</em>,</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">$</span><span class="va">loglik</span>, <span class="va">myPLN</span><span class="op">$</span><span class="va">BIC</span>, <span class="va">myPLN</span><span class="op">$</span><span class="va">ICL</span><span class="op">)</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] -1129.544 -1460.349 -2308.536</span></span></code></pre>
+<pre><code><span><span class="co">## [1] -1129.544 -1460.349 -2309.065</span></span></code></pre>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPLN</span><span class="op">$</span><span class="va">criteria</span></span></code></pre></div>
 <pre><code><span><span class="co">##   nb_param    loglik       BIC       AIC       ICL</span></span>
-<span><span class="co">## 1      170 -1129.544 -1460.349 -1299.544 -2308.536</span></span></code></pre>
+<span><span class="co">## 1      170 -1129.544 -1460.349 -1299.544 -2309.065</span></span></code></pre>
 </div>
 <div class="section level4">
 <h4 id="glm-like-interface">GLM-like interface<a class="anchor" aria-label="anchor" href="#glm-like-interface"></a>
@@ -391,14 +391,14 @@ offsets term was used&lt;/p&gt;"><sup>3</sup></a>:</p>
 <td align="right">-1129.544</td>
 <td align="right">-1460.349</td>
 <td align="right">-1299.544</td>
-<td align="right">-2308.536</td>
+<td align="right">-2309.065</td>
 </tr>
 <tr class="even">
 <td align="right">170</td>
-<td align="right">-1051.671</td>
-<td align="right">-1382.475</td>
-<td align="right">-1221.671</td>
-<td align="right">-2202.025</td>
+<td align="right">-1051.668</td>
+<td align="right">-1382.473</td>
+<td align="right">-1221.668</td>
+<td align="right">-2200.630</td>
 </tr>
 </tbody>
 </table>
@@ -429,17 +429,17 @@ variable:</p>
 <tbody>
 <tr class="odd">
 <td align="right">170</td>
-<td align="right">-1051.671</td>
-<td align="right">-1382.475</td>
-<td align="right">-1221.671</td>
-<td align="right">-2202.025</td>
+<td align="right">-1051.668</td>
+<td align="right">-1382.473</td>
+<td align="right">-1221.668</td>
+<td align="right">-2200.630</td>
 </tr>
 <tr class="even">
 <td align="right">187</td>
-<td align="right">-1027.789</td>
-<td align="right">-1391.674</td>
-<td align="right">-1214.789</td>
-<td align="right">-2047.998</td>
+<td align="right">-1027.787</td>
+<td align="right">-1391.673</td>
+<td align="right">-1214.787</td>
+<td align="right">-2046.769</td>
 </tr>
 </tbody>
 </table>
@@ -520,18 +520,18 @@ additional parameters:</p>
 <tr class="odd">
 <td align="left">full</td>
 <td align="right">170</td>
-<td align="right">-1051.671</td>
-<td align="right">-1382.475</td>
-<td align="right">-1221.671</td>
-<td align="right">-2202.025</td>
+<td align="right">-1051.668</td>
+<td align="right">-1382.473</td>
+<td align="right">-1221.668</td>
+<td align="right">-2200.630</td>
 </tr>
 <tr class="even">
 <td align="left">diagonal</td>
 <td align="right">34</td>
-<td align="right">-1109.399</td>
-<td align="right">-1175.559</td>
-<td align="right">-1143.399</td>
-<td align="right">-1958.223</td>
+<td align="right">-1109.408</td>
+<td align="right">-1175.569</td>
+<td align="right">-1143.408</td>
+<td align="right">-1968.451</td>
 </tr>
 <tr class="odd">
 <td align="left">spherical</td>
@@ -539,7 +539,7 @@ additional parameters:</p>
 <td align="right">-1158.438</td>
 <td align="right">-1193.465</td>
 <td align="right">-1176.438</td>
-<td align="right">-2154.687</td>
+<td align="right">-2154.689</td>
 </tr>
 </tbody>
 </table>
@@ -567,24 +567,24 @@ covariate, which gives a slight improvement.</p>
 <tbody>
 <tr class="odd">
 <td align="right">187</td>
-<td align="right">-1027.789</td>
-<td align="right">-1391.674</td>
-<td align="right">-1214.789</td>
-<td align="right">-2047.998</td>
+<td align="right">-1027.787</td>
+<td align="right">-1391.673</td>
+<td align="right">-1214.787</td>
+<td align="right">-2046.769</td>
 </tr>
 <tr class="even">
 <td align="right">34</td>
-<td align="right">-1109.399</td>
-<td align="right">-1175.559</td>
-<td align="right">-1143.399</td>
-<td align="right">-1958.223</td>
+<td align="right">-1109.408</td>
+<td align="right">-1175.569</td>
+<td align="right">-1143.408</td>
+<td align="right">-1968.451</td>
 </tr>
 <tr class="odd">
 <td align="right">51</td>
-<td align="right">-1072.804</td>
-<td align="right">-1172.046</td>
-<td align="right">-1123.804</td>
-<td align="right">-1610.688</td>
+<td align="right">-1072.791</td>
+<td align="right">-1172.033</td>
+<td align="right">-1123.791</td>
+<td align="right">-1582.574</td>
 </tr>
 </tbody>
 </table>

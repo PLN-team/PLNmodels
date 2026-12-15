@@ -72,6 +72,8 @@
 <li>
 <strong>The outer loops of <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> and <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> have their own controls, <code>ftol_out</code> and <code>maxit_out</code></strong> (defaults 1e-3 and 50 for <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>, 1e-5 and 20 for <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>). They used <code>ftol_em</code> and <code>maxit_em</code>, which the mixture components and the inception of <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> shared, so that these stopped far from convergence; they now have the defaults of <code><a href="../reference/PLN.html">PLN()</a></code>. <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> is faster and better.</li>
 <li>
+<strong>The VE step of the builtin backend is preconditioned in two levels</strong> (new <code>coarse = TRUE</code> in <code>config_optim</code> of <code><a href="../reference/PLN_param.html">PLN_param()</a></code>): the Newton step is corrected exactly in the directions of the regression coefficients, along which the former step stalled on small counts. Fits reach a better bound, often faster (e.g. twice as fast on large single-cell data). Also in <code><a href="../reference/PLNLDA_param.html">PLNLDA_param()</a></code> and <code><a href="../reference/PLNmixture_param.html">PLNmixture_param()</a></code>; <code>config_optim = list(coarse = FALSE)</code> gives the former step. Not used by <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>.</li>
+<li>
 <strong><code>maxit_ve</code> now has an effect in <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code></strong> (builtin backend): it caps the Newton steps of the VE step at fixed <code>Omega</code>, which used to run to convergence. Selected networks may differ; in simulations they are recovered as well as before.</li>
 </ul></div>
 <div class="section level3">
@@ -82,7 +84,7 @@
 <li>
 <strong>The outer loop is accelerated by SQUAREM</strong> (<code>accelerate = TRUE</code>, not used for sparse fits), and the default <code>maxit_out</code> of the builtin backend goes from 200 to 500: the former defaults often stopped before convergence on large data sets.</li>
 <li>
-<strong>The VE step is a truncated Newton method</strong> (builtin backend; <code>cg_max = 5</code>, new), and the default <code>ftol_in</code> goes from 1e-8 to 1e-6, tested on the bound with its constant term. Faster and better; <code>cg_max = 1, ftol_in = 1e-8</code> gives the former VE step. Not used with a sparse covariance nor in <code><a href="../reference/ZIPLNnetwork.html">ZIPLNnetwork()</a></code>.</li>
+<strong>The VE step is a truncated Newton method</strong> (builtin backend; <code>cg_max = 5</code>, new), and the default <code>ftol_in</code> goes from 1e-8 to 1e-6, tested on the bound with its constant term, and preconditioned in two levels as in <code><a href="../reference/PLN.html">PLN()</a></code> (<code>coarse = TRUE</code>, new). Better, and mostly faster; <code>cg_max = 1, ftol_in = 1e-8, coarse = FALSE</code> gives the former VE step. Not used with a sparse covariance nor in <code><a href="../reference/ZIPLNnetwork.html">ZIPLNnetwork()</a></code>.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="degenerate-species-and-structural-zeros-development-version">Degenerate species and structural zeros<a class="anchor" aria-label="anchor" href="#degenerate-species-and-structural-zeros-development-version"></a></h3>
@@ -107,6 +109,7 @@
 <strong>The sandwich estimator of the variance of <code>B</code> is now exact</strong> (<code>standard_error(type = "sandwich")</code>, the default). It used to neglect the cross terms between <code>B</code> and the covariance parameters, which underestimates the variance of the intercepts when counts are low. It accounts for the observation weights and, with <code>covariance = "genpop"</code>, for the estimation of <code>sigma2</code> and <code>rho</code>. When the number of species is not small compared to the number of samples, the sandwich underestimates the variance: prefer the jackknife.</li>
 <li>
 <strong>The jackknife starts each fit from the full one</strong>, which makes it much faster.</li>
+<li>The exact sandwich with a full covariance needs 2 to 4 times fewer iterations on small counts (better preconditioned conjugate gradients).</li>
 <li>
 <strong>New <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/test_coefficients.html">test_coefficients()</a></code> and <code><a href="../reference/test_coefficients.html">test_covariates()</a></code></strong>: Wald confidence intervals and tests for the entries of <code>B</code>, and, for each covariate, a test of its nullity for all species, combining the per-species tests (Simes by default, Bonferroni or Cauchy). Species observed in fewer than 10 samples are left out of the combined tests (<code>min_nonzero</code>): no variance estimator is reliable for them. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and these functions take an <code>estimator</code> argument (sandwich, jackknife, bootstrap…).</li>
 <li>
@@ -114,7 +117,10 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li>The variance-covariance matrix of <code>B</code> estimated by the jackknife (<code>attr(coef(fit), "vcov_jackknife")</code>) lacked the factor <code>(n - 1)^2 / n</code>: it was about <code>n</code> times too small. Its diagonal now matches <code>standard_error(type = "jackknife")</code>.</li>
+<ul><li>
+<code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> failed when given its initial clusterings (<code>init_cl</code> as a list of clusterings in <code><a href="../reference/PLNmixture_param.html">PLNmixture_param()</a></code>); they are now used.</li>
+<li>The VE step of the builtin backend (<code><a href="../reference/PLN.html">PLN()</a></code>, <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code>) ran to its maximal number of iterations from a point where the bound overflows, such as a point extrapolated by SQUAREM (then rejected): it now stops at once.</li>
+<li>The variance-covariance matrix of <code>B</code> estimated by the jackknife (<code>attr(coef(fit), "vcov_jackknife")</code>) lacked the factor <code>(n - 1)^2 / n</code>: it was about <code>n</code> times too small. Its diagonal now matches <code>standard_error(type = "jackknife")</code>.</li>
 <li>The variational variance of the off-diagonal entries of <code>Omega</code> (<code>variational_var = TRUE</code>) was <code>2 Omega_kk Omega_ll / n</code>, which ignores the symmetry of <code>Omega</code>; it is now <code>(Omega_kk Omega_ll + Omega_kl^2) / n</code>. The diagonal is unchanged.</li>
 <li>
 <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> (builtin backend) reported an objective inconsistent with its parameters and could settle far from the optimum, on data with many zeros (<a href="https://github.com/pln-team/PLNmodels/issues/186" class="external-link">#186</a>).</li>

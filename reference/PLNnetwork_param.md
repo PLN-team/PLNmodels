@@ -292,6 +292,20 @@ and
 
 - "cg_tol" relative tolerance of the conjugate gradients. Default is 0.1
 
+- "coarse" if TRUE, the Newton step of the VE step is preconditioned in
+  two levels: the cell-wise step, corrected exactly in the directions of
+  the regression coefficients B (one small d x d system per species, no
+  product by Omega). Along these directions the cell-wise step only
+  moves B by a fraction A / (A + diag(Omega)) of its Newton step, which
+  stalls on small counts. With `cg_max = 1`, the step is then this
+  two-level correction of the cell-wise step; above 1, it preconditions
+  the conjugate gradients. Default is TRUE in
+  [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md),
+  [`PLNLDA_param()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA_param.md)
+  and
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md),
+  FALSE in `PLNnetwork_param()`
+
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries
 (defaults may vary depending on the specific function, check

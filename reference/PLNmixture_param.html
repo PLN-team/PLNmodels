@@ -80,7 +80,7 @@
 
 
 <dt id="arg-init-cl">init_cl<a class="anchor" aria-label="anchor" href="#arg-init-cl"></a></dt>
-<dd><p>The initial clustering to apply. Either, 'kmeans', CAH' or a user defined clustering given as a list of  clusterings, the size of which is equal to the number of clusters considered. Default is 'kmeans'.</p></dd>
+<dd><p>The initial clustering to apply. Either 'kmeans', 'ward.D2' (hierarchical clustering) or user-defined clusterings: a list with one vector of labels per number of clusters considered (or a single vector when only one number of clusters is considered). Default is 'kmeans'.</p></dd>
 
 
 <dt id="arg-smoothing">smoothing<a class="anchor" aria-label="anchor" href="#arg-smoothing"></a></dt>
@@ -150,6 +150,12 @@ step is computed cell-wise, ignoring the coupling of the variational means throu
 above 1, it is a truncated Newton step computed by conjugate gradients preconditioned by the cell-wise
 step. Default is 1, and 5 with <code>covariance = "fixed"</code>, where the VE step is the whole optimization</p></li>
 <li><p>"cg_tol" relative tolerance of the conjugate gradients. Default is 0.1</p></li>
+<li><p>"coarse" if TRUE, the Newton step of the VE step is preconditioned in two levels: the cell-wise step, corrected
+exactly in the directions of the regression coefficients B (one small d x d system per species, no product by
+Omega). Along these directions the cell-wise step only moves B by a fraction A / (A + diag(Omega)) of its Newton
+step, which stalls on small counts. With <code>cg_max = 1</code>, the step is then this two-level correction of the
+cell-wise step; above 1, it preconditions the conjugate gradients.
+Default is TRUE in <code><a href="PLN_param.html">PLN_param()</a></code>, <code><a href="PLNLDA_param.html">PLNLDA_param()</a></code> and <code>PLNmixture_param()</code>, FALSE in <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code></p></li>
 </ul><p>The list of parameters <code>config_post</code> controls the post-treatment processing (for most <code>PLN*()</code> functions), with the following entries (defaults may vary depending on the specific function, check <code>config_post_default_*</code> for defaults values):</p><ul><li><p>jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.</p></li>
 <li><p>bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).</p></li>
 <li><p>variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B (use <code>sandwich_var</code>). Default is FALSE.</p></li>

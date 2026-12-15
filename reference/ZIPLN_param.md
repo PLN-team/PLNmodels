@@ -156,8 +156,8 @@ ZIPLN_param() has two parameters controlling the outer EM loop:
   does better; `maxit_out` counts all of them. Not used with a sparse
   covariance.
 
-and, for the "builtin" backend, two parameters controlling the VE step
-(a Newton method in the variational parameters):
+and, for the "builtin" backend, parameters controlling the VE step (a
+Newton method in the variational parameters):
 
 - "cg_max" integer: the Newton system is solved by at most `cg_max`
   conjugate gradient iterations, preconditioned by the cell-wise 2x2
@@ -171,6 +171,13 @@ and, for the "builtin" backend, two parameters controlling the VE step
   stop. Default is 0.1
 
 - "ftol_in" the VE step stops when a Newton step changes the variational
-  bound (constants included when `cg_max > 1`) by less than `ftol_in`
-  times its absolute value. Default is 1e-6, 1e-8 with a sparse
+  bound (constants included when `cg_max > 1` or `coarse = TRUE`) by
+  less than `ftol_in` times its absolute value. Default is 1e-6, 1e-8
+  with a sparse covariance.
+
+- "coarse" logical: if TRUE, the conjugate gradients are preconditioned
+  in two levels, the cell-wise step being corrected exactly in the
+  directions of the regression coefficients B (one small system per
+  species, no product by the covariance), along which the cell-wise step
+  stalls on small counts. Default is TRUE, FALSE with a sparse
   covariance.

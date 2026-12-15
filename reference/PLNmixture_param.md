@@ -37,9 +37,10 @@ PLNmixture_param(
 
 - init_cl:
 
-  The initial clustering to apply. Either, 'kmeans', CAH' or a user
-  defined clustering given as a list of clusterings, the size of which
-  is equal to the number of clusters considered. Default is 'kmeans'.
+  The initial clustering to apply. Either 'kmeans', 'ward.D2'
+  (hierarchical clustering) or user-defined clusterings: a list with one
+  vector of labels per number of clusters considered (or a single vector
+  when only one number of clusters is considered). Default is 'kmeans'.
 
 - smoothing:
 
@@ -191,6 +192,19 @@ and
   optimization
 
 - "cg_tol" relative tolerance of the conjugate gradients. Default is 0.1
+
+- "coarse" if TRUE, the Newton step of the VE step is preconditioned in
+  two levels: the cell-wise step, corrected exactly in the directions of
+  the regression coefficients B (one small d x d system per species, no
+  product by Omega). Along these directions the cell-wise step only
+  moves B by a fraction A / (A + diag(Omega)) of its Newton step, which
+  stalls on small counts. With `cg_max = 1`, the step is then this
+  two-level correction of the cell-wise step; above 1, it preconditions
+  the conjugate gradients. Default is TRUE in
+  [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md),
+  [`PLNLDA_param()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA_param.md)
+  and `PLNmixture_param()`, FALSE in
+  [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md)
 
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries

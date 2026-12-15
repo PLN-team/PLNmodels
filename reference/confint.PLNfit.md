@@ -64,6 +64,6 @@ myPLN <- PLN(Abundance ~ 1 + Temperature + offset(log(Offset)), data = trichopte
 #>  DONE!
 confint(myPLN, parm = c("Hym_Temperature", "Hys_Temperature"))
 #>                      2.5 %      97.5 %
-#> Hym_Temperature -0.3273066 -0.15797262
-#> Hys_Temperature -0.4262029 -0.05305767
+#> Hym_Temperature -0.3273054 -0.15797487
+#> Hys_Temperature -0.4261996 -0.05306512
 ```

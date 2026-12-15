@@ -90,6 +90,19 @@ identical, since the graphical Lasso has changed too.
   [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md).
   [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
   is faster and better.
+- **The VE step of the builtin backend is preconditioned in two levels**
+  (new `coarse = TRUE` in `config_optim` of
+  [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md)):
+  the Newton step is corrected exactly in the directions of the
+  regression coefficients, along which the former step stalled on small
+  counts. Fits reach a better bound, often faster (e.g. twice as fast on
+  large single-cell data). Also in
+  [`PLNLDA_param()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA_param.md)
+  and
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md);
+  `config_optim = list(coarse = FALSE)` gives the former step. Not used
+  by
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md).
 - **`maxit_ve` now has an effect in
   [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)**
   (builtin backend): it caps the Newton steps of the VE step at fixed
@@ -120,9 +133,12 @@ change; fits are better, and differ from version 1.3.2.
   convergence on large data sets.
 - **The VE step is a truncated Newton method** (builtin backend;
   `cg_max = 5`, new), and the default `ftol_in` goes from 1e-8 to 1e-6,
-  tested on the bound with its constant term. Faster and better;
-  `cg_max = 1, ftol_in = 1e-8` gives the former VE step. Not used with a
-  sparse covariance nor in
+  tested on the bound with its constant term, and preconditioned in two
+  levels as in
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md)
+  (`coarse = TRUE`, new). Better, and mostly faster;
+  `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE step.
+  Not used with a sparse covariance nor in
   [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md).
 
 ### Degenerate species and structural zeros
@@ -190,6 +206,9 @@ change; fits are better, and differ from version 1.3.2.
   jackknife.
 - **The jackknife starts each fit from the full one**, which makes it
   much faster.
+- The exact sandwich with a full covariance needs 2 to 4 times fewer
+  iterations on small counts (better preconditioned conjugate
+  gradients).
 - **New [`confint()`](https://rdrr.io/r/stats/confint.html),
   [`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
   and
@@ -206,6 +225,17 @@ change; fits are better, and differ from version 1.3.2.
 
 ### Bug fixes
 
+- [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+  failed when given its initial clusterings (`init_cl` as a list of
+  clusterings in
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md));
+  they are now used.
+- The VE step of the builtin backend
+  ([`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md),
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md))
+  ran to its maximal number of iterations from a point where the bound
+  overflows, such as a point extrapolated by SQUAREM (then rejected): it
+  now stops at once.
 - The variance-covariance matrix of `B` estimated by the jackknife
   (`attr(coef(fit), "vcov_jackknife")`) lacked the factor
   `(n - 1)^2 / n`: it was about `n` times too small. Its diagonal now
