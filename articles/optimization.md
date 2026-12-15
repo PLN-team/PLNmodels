@@ -62,17 +62,17 @@ each `*_param()` helper:
 |----|----|----|----|----|
 | `PLN` | $`\boldsymbol\Sigma`$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint Newton VE-step with a two-level preconditioner, EM loop accelerated by SQUAREM (§3.1) |
 | `PLNLDA` | PLN with per-group means | (via `PLN`) | **builtin** | as `PLN` |
-| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | nlopt, builtin, torch | **nlopt** | profiled trust-region Newton (§3.4) |
+| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | builtin, nlopt, torch | **builtin** | profiled trust-region Newton (§3.4) |
 | `PLNnetwork` | sparse $`\boldsymbol\Omega`$ ($`\ell_1`$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
 | `PLNmixture` | mixture of $`K`$ PLN | builtin, nlopt, torch | **builtin** | outer mixture-EM + per-component builtin (§3.5) |
 | `ZIPLN` | zero-inflation + $`\boldsymbol\Sigma`$ structure | builtin, nlopt | **builtin** | joint Newton on $`(\mathbf M,\boldsymbol\psi,\mathbf R)`$ (§3.3) |
 | `ZIPLNnetwork` | zero-inflation + sparse $`\boldsymbol\Omega`$ | builtin, nlopt | **builtin** | as `ZIPLN` + graphical-lasso |
 
-The default is `builtin` everywhere but `PLNPCA`, which keeps `nlopt`
-(conservative, well tested). `PLN` and `PLNLDA` switched to `builtin` in
-version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches
-a better bound than `nlopt` on every benchmark data set, in the same
-total time.
+The default is `builtin` everywhere. `PLN` and `PLNLDA` switched to
+`builtin` in version 1.4.0, once its EM loop was accelerated (§3.1): it
+then reaches a better bound than `nlopt` on every benchmark data set, in
+the same total time. `PLNPCA` switched in the same version, once its
+trust region was preconditioned by species blocks (§3.4).
 
 ## 3 The `builtin` backend: mathematical principles
 
@@ -273,6 +273,32 @@ covariance (`ZIPLNnetwork`), the VE-step is a single cell-wise Newton
 step (`maxit_ve = 1`) and the outer loop is not accelerated: as for
 `PLNnetwork`, these refinements do not pay off there.
 
+> **Two starting points and the zero-inflation probabilities**
+>
+> The starting point matters most for the zero-inflation probabilities
+> $`\boldsymbol\pi`$. [Figure 1](#fig-zipln-init) compares their
+> estimation error on simulated data ($`n=100`$, $`p=20`$, AR latent
+> correlations, 10 replicates for each of three correlation levels) when
+> `ZIPLN` starts from the linear model only (`init = "lm"`, the former
+> default), from the two points (`init = "best"`, the default), and from
+> the true parameters. With abundant species, the linear model on
+> $`\log(1+Y)`$ mistakes the excess zeros for latent variance: the fit
+> stops at a local optimum whose bound is about 150 lower,
+> $`\boldsymbol\pi`$ is underestimated and the latent variances are more
+> than twice too large. Starting from the positive counts reaches the
+> same optimum as the true parameters, and the error on
+> $`\boldsymbol\pi`$ falls from 0.25 to 0.06 under strong zero
+> inflation. With scarce species, the excess zeros are hard to tell
+> apart from small Poisson counts: the bound prefers to explain them by
+> the latent variance (from the true parameters, the fit ends at a lower
+> bound, with a better $`\boldsymbol\pi`$), so that no choice of the
+> starting point by the bound helps.
+>
+> ![](figures/zipln_init_pi.png)
+>
+> Figure 1: Error (root mean square over species) on the zero-inflation
+> probabilities, by starting point. Scripts in `inst/simus_ZIPLN/init/`.
+
 ### 3.4 PLNPCA — profiled trust-region Newton
 
 `PLNPCA` constrains $`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ to
@@ -287,8 +313,9 @@ trust-region Newton.
 **Profiling.** The score block $`(\mathbf M,\boldsymbol\psi)`$ is
 concave and is solved by a per-observation Newton VE-step (a
 $`q\times q`$ solve for each $`\mathbf m_i`$, plus a fixed point for
-$`\mathbf s_i^2`$). This defines the profiled objective on the loadings
-alone,
+$`\mathbf s_i^2`$, safeguarded by a line search since it is not exact:
+otherwise the profiled objective is not continuous and the trust region
+collapses). This defines the profiled objective on the loadings alone,
 ``` math
 g(\mathbf B,\mathbf C)=\max_{\mathbf M,\mathbf S^2}J(\mathbf B,\mathbf C,\mathbf M,\mathbf S^2).
 ```
@@ -312,14 +339,24 @@ plus $`n`$ small solves.
 **Saddle-aware trust region.** The reduced Hessian is *indefinite* (the
 landscape is saddle-rich), so $`g`$ is maximized with a **trust-region**
 method whose subproblem is solved by a **preconditioned Steihaug
-conjugate gradient**. The preconditioner is the analytic diagonal of
-$`J_{\theta\theta}`$ (a Jacobi metric that absorbs the very different
-scales of $`\mathbf B`$ and $`\mathbf C`$), and the conjugate gradient
-follows negative-curvature directions to the trust-region boundary —
-precisely the directions that let the iterate *escape saddles* rather
-than stall at them. On the benchmark data sets it reaches a bound
-comparable to that of `nlopt`, higher in most cases, in one to two
-orders of magnitude fewer outer iterations.
+conjugate gradient**. The outer block $`J_{\theta\theta}`$ is
+block-diagonal by species: the preconditioner, which is also the metric
+of the trust region, is made of its blocks of size $`(d+q)\times(d+q)`$
+in $`(\mathbf B_{\cdot j},\mathbf C_{j\cdot})`$, inverted once per outer
+iteration (`precond = "block"`). It absorbs the very different scales of
+$`\mathbf B`$ and $`\mathbf C`$ and their coupling within a species; its
+diagonal alone (`precond = "jacobi"`, the former default) took about
+twice as many outer iterations and two to four times as many conjugate
+gradient iterations. The conjugate gradient follows negative-curvature
+directions to the trust-region boundary — precisely the directions that
+let the iterate *escape saddles* rather than stall at them. Most of the
+time goes into the profiling at the trial points; the VE step starts
+there from the first-order prediction
+$`\varphi-J_{\varphi\varphi}^{-1}J_{\varphi\theta}\,\mathbf s`$ of the
+profiled scores, a by-product of the Hessian–vector product. On the
+benchmark data sets it reaches a bound comparable to that of `nlopt`,
+higher in most cases, in one to two orders of magnitude fewer outer
+iterations.
 
 > **Large data**
 >
@@ -355,5 +392,6 @@ $`\boldsymbol\tau`$.
 - The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated
   by SQUAREM. The network fits maximize a fixed penalized criterion,
   with partial VE-steps.
-- `builtin` is the default everywhere but `PLNPCA`, where `nlopt`
-  remains the default for its robustness. `torch` is experimental.
+- `builtin` is the default everywhere; `nlopt` remains available, and
+  can find a better basin for `PLNPCA` at some ranks. `torch` is
+  experimental.

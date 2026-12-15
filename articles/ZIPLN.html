@@ -152,8 +152,17 @@ per species.</li>
 <li>covariates:
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">logit</mtext><mo stretchy="false" form="prefix">(</mo><msub><mi>π</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo>=</mo><msubsup><mi>𝐱</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow><mi>⊤</mi></msubsup><msub><mi>𝐁</mi><mrow><mn>0</mn><mo>,</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\text{logit}(\pi_{ij}) = \mathbf{x}_{0,i}^\top\mathbf{B}_{0,j}</annotation></semantics></math>,
 specified with the formula syntax
-<code>Y ~ PLN effect | ZI effect</code> (see below).</li>
+<code>Y ~ PLN effect | ZI effect</code> (see below); the <code>zi</code>
+argument is then ignored.</li>
 </ul>
+<p>The likelihood of zero-inflated models has several local optima when
+the zero inflation is strong. <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> starts from two
+points, a linear model on the log counts and a fit on the positive
+counts only, and keeps the best (<code>init = "best"</code> in
+<code><a href="../reference/ZIPLN_param.html">ZIPLN_param()</a></code>). With abundant species, this estimates the
+zero-inflation probabilities much better than the linear model alone
+(see the <a href="https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-zi">article
+on optimization</a>).</p>
 <p><code>ZIPLNnetwork</code> further adds a sparsity penalty on
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛀</mi><mo>=</mo><msup><mi>𝚺</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\boldsymbol\Omega = \boldsymbol\Sigma^{-1}</annotation></semantics></math>,
 exactly as <code>PLNnetwork</code> does for PLN (see <a href="PLNnetwork.html">the PLNnetwork vignette</a> and <span class="citation">Chiquet et al. (<a href="#ref-PLNnetwork">2019</a>)</span>), so that both the excess of
@@ -221,7 +230,7 @@ fit:</p>
 <td align="left">ZIPLN (site-dependent)</td>
 <td align="right">-46918.9</td>
 <td align="right">-49308.8</td>
-<td align="right">-79789.8</td>
+<td align="right">-79791.9</td>
 </tr>
 </tbody>
 </table>

@@ -114,11 +114,14 @@ parameters. Inference in PLN-PCA focuses on the regression parameters
 $`\mathbf{B}`$ and on the covariance matrix $`\boldsymbol\Sigma`$.
 Technically speaking, we adopt a variational strategy to approximate the
 log-likelihood function and optimize the consecutive variational
-surrogate of the log-likelihood with a gradient-ascent-based approach.
-To this end, we rely on the CCSA algorithm of Svanberg
-([2002](#ref-Svan02)) implemented in the C++ library ([Johnson
-2011](#ref-nlopt)), which we link to the package. Technical details can
-be found in Chiquet et al. ([2018](#ref-PLNPCA)).
+surrogate of the log-likelihood. By default, the variational parameters
+are profiled out and the model parameters are optimized by a
+trust-region Newton method (`backend = "builtin"`); the CCSA algorithm
+of Svanberg ([2002](#ref-Svan02)) implemented in the C++ library
+([Johnson 2011](#ref-nlopt)), which we link to the package, is also
+available (`PLNPCA_param(backend = "nlopt")`). Technical details can be
+found in Chiquet et al. ([2018](#ref-PLNPCA)) and in the [article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html).
 
 ## Analysis of trichoptera data with a PLNPCA model
 
@@ -188,10 +191,10 @@ PCA_models$criteria %>% knitr::kable()
 
 | param | nb_param |    loglik |       BIC |       AIC |       ICL |
 |------:|---------:|----------:|----------:|----------:|----------:|
-|     1 |       34 | -1458.497 | -1524.658 | -1492.497 | -1537.558 |
-|     2 |       50 | -1147.882 | -1245.177 | -1197.882 | -1276.791 |
-|     3 |       65 | -1056.666 | -1183.150 | -1121.666 | -1241.904 |
-|     4 |       79 | -1016.133 | -1169.860 | -1095.133 | -1262.343 |
+|     1 |       34 | -1458.478 | -1524.639 | -1492.478 | -1538.518 |
+|     2 |       50 | -1148.668 | -1245.964 | -1198.668 | -1277.146 |
+|     3 |       65 | -1053.742 | -1180.226 | -1118.742 | -1239.861 |
+|     4 |       79 | -1011.993 | -1165.720 | -1090.993 | -1254.496 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -201,12 +204,12 @@ A quick diagnostic of the optimization process is available via the
 PCA_models$convergence  %>% knitr::kable()
 ```
 
-|       | param | nb_param | status | backend | objective | iterations |
-|:------|------:|:---------|:-------|:--------|:----------|:-----------|
-| out   |     1 | 34       | 3      | nlopt   | -36014.31 | 524        |
-| elt   |     2 | 50       | 3      | nlopt   | -36324.93 | 1422       |
-| elt.1 |     3 | 65       | 3      | nlopt   | -36416.14 | 996        |
-| elt.2 |     4 | 79       | 3      | nlopt   | -36456.68 | 1225       |
+|  | param | nb_param | status | backend | objective | iterations | cg_iterations | cg_exits | ve_iterations |
+|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|
+| out | 1 | 34 | 3 | builtin | -36014.33 | 10 | 24 | 2 | 41 |
+| elt | 2 | 50 | 3 | builtin | -36324.14 | 8 | 23 | 2 | 40 |
+| elt.1 | 3 | 65 | 3 | builtin | -36419.07 | 25 | 126 | 13 | 75 |
+| elt.2 | 4 | 79 | 3 | builtin | -36460.82 | 26 | 131 | 12 | 93 |
 
 Comprehensive information about `PLNPCAfamily` is available via
 [`?PLNPCAfamily`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfamily.md).
@@ -288,7 +291,7 @@ coef(myPCA_ICL) %>% head() %>% knitr::kable()
 
 |  | Che | Hyc | Hym | Hys | Psy | Aga | Glo | Ath | Cea | Ced | Set | All | Han | Hfo | Hsp | Hve | Sta |
 |:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| (Intercept) | -7.425185 | -8.06299 | -3.019403 | -6.88941 | -0.5356882 | -3.828138 | -6.401873 | -5.806608 | -7.318295 | -3.518343 | -4.11263 | -5.023289 | -4.35381 | -5.919134 | -3.958622 | -7.117586 | -2.583407 |
+| (Intercept) | -7.395992 | -8.168347 | -3.028953 | -6.918775 | -0.5268795 | -3.801144 | -6.434454 | -5.805052 | -7.32018 | -3.524868 | -4.173875 | -4.962363 | -4.416026 | -6.047117 | -4.013543 | -7.06217 | -2.586079 |
 
 - the estimated covariance matrix $`\boldsymbol\Sigma`$ with fixed rank
 
@@ -308,12 +311,12 @@ myPCA_ICL$rotation %>% head() %>% knitr::kable()
 
 |     |        PC1 |        PC2 |        PC3 |
 |:----|-----------:|-----------:|-----------:|
-| Che | -0.2092558 |  0.3167443 | -0.0228176 |
-| Hyc | -0.4289185 | -0.2322068 |  0.2033934 |
-| Hym | -0.1312407 |  0.1662469 |  0.2953822 |
-| Hys | -0.4398732 |  0.3595196 |  0.2754098 |
-| Psy |  0.0511698 |  0.0185471 | -0.0711684 |
-| Aga |  0.0647963 |  0.2934537 |  0.1986950 |
+| Che | -0.1891658 |  0.3181468 | -0.0413451 |
+| Hyc | -0.4490519 | -0.1967997 |  0.2172574 |
+| Hym | -0.1248435 |  0.1986283 |  0.2739932 |
+| Hys | -0.4107593 |  0.4235648 |  0.2390813 |
+| Psy |  0.0500617 |  0.0086739 | -0.0709713 |
+| Aga |  0.0646107 |  0.2953500 |  0.1671418 |
 
 - the principal components values (or scores)
 
@@ -324,12 +327,12 @@ myPCA_ICL$scores %>% head() %>% knitr::kable()
 
 |       PC1 |        PC2 |        PC3 |
 |----------:|-----------:|-----------:|
-| -1.697152 | -0.4680595 |  0.7276600 |
-|  3.450812 |  0.9991471 |  2.0307222 |
-|  7.314138 | -1.0610823 |  0.5581466 |
-|  6.369853 | -1.3233243 | -1.6507293 |
-|  4.636397 |  0.0086203 | -1.0003746 |
-|  3.948977 |  0.8457189 |  0.4495206 |
+| -1.865989 | -0.3439708 |  0.7341652 |
+|  3.356267 |  1.1238383 |  1.9682364 |
+|  7.133501 | -1.3288611 |  0.6742937 |
+|  6.307690 | -1.7811175 | -1.5146515 |
+|  4.636782 | -0.2734088 | -0.9822232 |
+|  3.917702 |  0.7691843 |  0.3894042 |
 
 `PLNPCAfit` also inherits from the methods of `PLNfit` (see the
 [appropriate
@@ -343,8 +346,8 @@ myPCA_ICL
 
     ## Poisson Lognormal with rank constrained for PCA (rank = 3)
     ## ==================================================================
-    ##  nb_param    loglik      BIC       AIC       ICL
-    ##        65 -1056.666 -1183.15 -1121.666 -1241.904
+    ##  nb_param    loglik       BIC       AIC       ICL
+    ##        65 -1053.742 -1180.226 -1118.742 -1239.861
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par
@@ -371,19 +374,19 @@ str(myPCA_ICL$ind)
 ```
 
     ## List of 4
-    ##  $ coord  : num [1:49, 1:3] -1.7 3.45 7.31 6.37 4.64 ...
+    ##  $ coord  : num [1:49, 1:3] -1.87 3.36 7.13 6.31 4.64 ...
     ##   ..- attr(*, "dimnames")=List of 2
     ##   .. ..$ : chr [1:49] "1" "2" "3" "4" ...
     ##   .. ..$ : chr [1:3] "Dim.1" "Dim.2" "Dim.3"
-    ##  $ cos2   : num [1:49, 1:3] 0.794 0.699 0.974 0.901 0.956 ...
+    ##  $ cos2   : num [1:49, 1:3] 0.841 0.687 0.958 0.879 0.954 ...
     ##   ..- attr(*, "dimnames")=List of 2
     ##   .. ..$ : chr [1:49] "1" "2" "3" "4" ...
     ##   .. ..$ : chr [1:3] "Dim.1" "Dim.2" "Dim.3"
-    ##  $ contrib: num [1:49, 1:3] 0.586 2.421 10.877 8.25 4.371 ...
+    ##  $ contrib: num [1:49, 1:3] 0.71 2.3 10.38 8.12 4.39 ...
     ##   ..- attr(*, "dimnames")=List of 2
     ##   .. ..$ : chr [1:49] "1" "2" "3" "4" ...
     ##   .. ..$ : chr [1:3] "Dim.1" "Dim.2" "Dim.3"
-    ##  $ dist   : Named num [1:49] 1.9 4.13 7.41 6.71 4.74 ...
+    ##  $ dist   : Named num [1:49] 2.03 4.05 7.29 6.73 4.75 ...
     ##   ..- attr(*, "names")= chr [1:49] "1" "2" "3" "4" ...
 
 ``` r
@@ -392,13 +395,13 @@ str(myPCA_ICL$ind)
 head(myPCA_ICL$ind$coord)
 ```
 
-    ##       Dim.1        Dim.2      Dim.3
-    ## 1 -1.697152 -0.468059540  0.7276600
-    ## 2  3.450812  0.999147108  2.0307222
-    ## 3  7.314138 -1.061082274  0.5581466
-    ## 4  6.369854 -1.323324254 -1.6507293
-    ## 5  4.636397  0.008620286 -1.0003746
-    ## 6  3.948976  0.845718854  0.4495206
+    ##       Dim.1      Dim.2      Dim.3
+    ## 1 -1.865989 -0.3439708  0.7341652
+    ## 2  3.356267  1.1238383  1.9682364
+    ## 3  7.133501 -1.3288611  0.6742937
+    ## 4  6.307690 -1.7811175 -1.5146515
+    ## 5  4.636782 -0.2734088 -0.9822232
+    ## 6  3.917702  0.7691843  0.3894042
 
 You can also use high level functions from the
 [factoextra](https://cran.r-project.org/package=factoextra) package to
@@ -411,9 +414,9 @@ factoextra::get_eig(myPCA_ICL)
 ```
 
     ##       eigenvalue variance.percent cumulative.variance.percent
-    ## Dim.1   491.8114         39.79964                    39.79964
-    ## Dim.2   287.1214         23.23519                    63.03483
-    ## Dim.3   213.7985         17.30156                    80.33639
+    ## Dim.1   490.1929         39.11699                    39.11699
+    ## Dim.2   300.2485         23.95958                    63.07657
+    ## Dim.3   216.5802         17.28292                    80.35948
 
 ``` r
 

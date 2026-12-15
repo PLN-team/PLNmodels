@@ -70,7 +70,17 @@ parameterized in several ways, controlled by the `zi` argument of
 - covariates:
   $`\text{logit}(\pi_{ij}) = \mathbf{x}_{0,i}^\top\mathbf{B}_{0,j}`$,
   specified with the formula syntax `Y ~ PLN effect | ZI effect` (see
-  below).
+  below); the `zi` argument is then ignored.
+
+The likelihood of zero-inflated models has several local optima when the
+zero inflation is strong.
+[`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+starts from two points, a linear model on the log counts and a fit on
+the positive counts only, and keeps the best (`init = "best"` in
+[`ZIPLN_param()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN_param.md)).
+With abundant species, this estimates the zero-inflation probabilities
+much better than the linear model alone (see the [article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-zi)).
 
 `ZIPLNnetwork` further adds a sparsity penalty on
 $`\boldsymbol\Omega = \boldsymbol\Sigma^{-1}`$, exactly as `PLNnetwork`
@@ -115,7 +125,7 @@ data.frame(
 | ZIPLN (single)         | -48785.9 | -50772.5 |  -91272.1 |
 | ZIPLN (row)            | -46794.2 | -51760.5 |  -90880.5 |
 | ZIPLN (col)            | -48559.1 | -50644.0 |  -85170.4 |
-| ZIPLN (site-dependent) | -46918.9 | -49308.8 |  -79789.8 |
+| ZIPLN (site-dependent) | -46918.9 | -49308.8 |  -79791.9 |
 
 Accounting for zero-inflation brings a large improvement over plain
 `PLN`, and letting the zero-inflation probability depend on the body

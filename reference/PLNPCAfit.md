@@ -689,8 +689,8 @@ class(myPCA)
 print(myPCA)
 #> Poisson Lognormal with rank constrained for PCA (rank = 3)
 #> ==================================================================
-#>  nb_param    loglik      BIC       AIC       ICL
-#>        65 -1056.666 -1183.15 -1121.666 -1241.904
+#>  nb_param    loglik       BIC       AIC       ICL
+#>        65 -1053.742 -1180.226 -1118.742 -1239.861
 #> ==================================================================
 #> * Useful fields
 #>     $model_par, $latent, $latent_pos, $var_par, $optim_par
