@@ -14,6 +14,76 @@
 // The methods are templated on State rather than using `typename Derived::State`:
 // Derived is incomplete where the traits inherit from CovTraitsBase<Derived>.
 // ─────────────────────────────────────────────────────────────────────────────
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Coarse space of the profiling of B, for the preconditioner of the Newton system
+// of the VE step. Along the directions of B, V = X C (with ψ moved by its cell-wise
+// optimal response -h_mp/h_pp ⊙ X C), the penalty is flat (Q X = 0): the curvature
+// is the data term only, w ⊙ dS with dS = A - h_mp²/(w h_pp) > 0, far below the
+// cell-wise curvature A + diag(Omega) on small counts. The cell-wise step then
+// moves B by a fraction A / (A + diag(Omega)) of its Newton step. The Galerkin
+// matrix of this space is block diagonal over the species, E_j = X' diag(w dS_j) X
+// (d × d), the Hessian of a Poisson GLM; neither it nor the two-level
+// preconditioner below need any product by Omega (Q X = 0, X'WQ = 0).
+// E_j is damped by a fraction tau of the cell-wise curvature, w ⊙ diag(Omega): no effect
+// as long as A >> tau diag(Omega), but a species (almost) absent from a level of a factor
+// (structural zeros, no finite optimum: B -> -inf) keeps the self-limiting cell-wise step
+// in that direction, instead of a Newton step of constant length towards -inf (then 0/0
+// once A underflows).
+// ─────────────────────────────────────────────────────────────────────────────
+struct CoarseB {
+    const arma::mat * X = nullptr;
+    arma::mat wd, ratio;     // w ⊙ dS and h_mp / h_pp (n × p)
+    arma::cube Einv;         // inverses of the equilibrated E_j (d × d × p)
+    arma::mat  sc;           // equilibration: E_j^-1 = diag(sc_j) Einv_j diag(sc_j)  (d × p)
+    static constexpr double tau = 1e-4;
+
+    bool active() const { return X != nullptr; }
+
+    CoarseB() = default;
+    CoarseB(const arma::mat & X_, const arma::mat & A, const arma::vec & w,
+            const arma::mat & h_mm, const arma::mat & h_mp, const arma::mat & h_pp) {
+        if (X_.n_cols == 0) return;
+        X = &X_;
+        ratio = h_mp / h_pp;
+        const arma::mat wA = A.each_col() % w;
+        wd    = wA - h_mp % ratio;
+        const arma::mat wd_damped = wd + tau * (h_mm - wA);   // h_mm - w A = w diag(Omega)
+        // overflowed point (e.g. extrapolated by SQUAREM, then rejected): cell-wise step only
+        if (!wd_damped.is_finite()) { X = nullptr; return; }
+        const arma::uword n = X_.n_rows, d = X_.n_cols, p = A.n_cols;
+        // all the E_j at once: column j of XX' wd_damped is vec(E_j), XX[i, (k, l)] = X_ik X_il
+        arma::mat XX(n, d * d);
+        for (arma::uword k = 0; k < d; k++)
+            for (arma::uword l = 0; l < d; l++) XX.col(k * d + l) = X_.col(k) % X_.col(l);
+        const arma::mat Eall = XX.t() * wd_damped;
+        Einv.set_size(d, d, p); sc.set_size(d, p);
+        for (arma::uword j = 0; j < p; j++) {
+            arma::mat E = arma::reshape(Eall.col(j), d, d);
+            // equilibrated on its diagonal: the curvature of a species can be tiny in the
+            // direction of a level where it is (almost) absent (structural zeros), where the
+            // Newton step is nevertheless well defined
+            const arma::vec s = 1.0 / arma::sqrt(arma::clamp(E.diag(), 1e-300, arma::datum::inf));
+            E = (E.each_col() % s).each_row() % s.t();
+            E = 0.5 * (E + E.t());
+            E.diag().ones();
+            arma::mat Ei;
+            if (!arma::inv_sympd(Ei, E)) {
+                E.diag() += 1e-8;
+                if (!arma::inv_sympd(Ei, E)) Ei.eye(d, d);
+            }
+            Einv.slice(j) = Ei; sc.col(j) = s;
+        }
+    }
+
+    // E^-1 C, column j solved with E_j (C is d × p); d is small: explicit inverses
+    arma::mat solve(const arma::mat & C) const {
+        arma::mat out = sc % C;
+        for (arma::uword j = 0; j < C.n_cols; j++) out.col(j) = Einv.slice(j) * out.col(j);
+        return sc % out;
+    }
+};
+
 template <typename Derived>
 struct CovTraitsBase {
     static double penalty_M(const arma::mat & MO, const arma::mat & M, const arma::vec & w) {
@@ -119,6 +189,25 @@ struct CovTraitsBase {
         out_psi = (h_mm % r_psi - h_mp % r_M  ) / det;
     }
 
+    // Two-level (balancing) preconditioner: the cell-wise 2×2 blocks, corrected on the
+    // coarse space Z of the directions of B (see CoarseB; exactly, up to the damping of E),
+    //   P = (I - Z E^-1 Z'H) blocks^-1 (I - H Z E^-1 Z') + Z E^-1 Z',
+    // with Z C = (X C, -ratio ⊙ X C), Z'r = X'(r_M - ratio ⊙ r_psi), H Z C = (wd ⊙ X C, 0).
+    // Symmetric positive definite; cost O(n d p) on top of the blocks.
+    static void solve_two_level(
+        const arma::mat & h_mm, const arma::mat & h_mp, const arma::mat & h_pp, const arma::mat & det,
+        const CoarseB & cb, const arma::mat & r_M, const arma::mat & r_psi,
+        arma::mat & out_M, arma::mat & out_psi)
+    {
+        if (!cb.active()) { solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, out_M, out_psi); return; }
+        const arma::mat & X = *cb.X;
+        const arma::mat XC1 = X * cb.solve(X.t() * (r_M - cb.ratio % r_psi));
+        solve_blocks(h_mm, h_mp, h_pp, det, r_M - cb.wd % XC1, r_psi, out_M, out_psi);
+        const arma::mat D = XC1 - X * cb.solve(X.t() * (cb.wd % out_M));
+        out_M   += D;
+        out_psi -= cb.ratio % D;
+    }
+
     // Truncated Newton step (Newton-CG) in (M, ψ = log S²), Omega fixed, B profiled.
     // The cell-wise 2×2 step ignores the coupling of the cells through Omega (off its
     // diagonal) and through the profiling of B; on small counts (A ≈ 0) the diagonal of the
@@ -126,7 +215,9 @@ struct CovTraitsBase {
     //   H_mm v = w ⊙ (A ⊙ v + Q v Omega),  H_mp = h_mp,  H_pp = h_pp  (cell-wise)
     // is solved by at most cg_max conjugate gradient iterations preconditioned by the 2×2
     // blocks (the first iterate is the cell-wise step, up to its length), stopped at a
-    // relative residual cg_tol. Q is the projection of the profiling of B (`project`,
+    // relative residual cg_tol. With a non-empty coarse basis Xc (= X, when B is profiled),
+    // the preconditioner is two-level (solve_two_level): the directions of B, the slowest
+    // ones of the cell-wise step, are solved exactly at no extra product by Omega. Q is the projection of the profiling of B (`project`,
     // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, for which Q'WQ = WQ). Each iteration
     // costs one product by Omega; the step, Q step and Q step Omega are accumulated along
     // the iterations, so that the line search needs no further product.
@@ -136,17 +227,18 @@ struct CovTraitsBase {
         const arma::mat & M, const State & s,
         const arma::mat & A, const arma::mat & S2,
         const arma::mat & Y, const arma::vec & w,
-        Project && project, int cg_max, double cg_tol,
+        Project && project, const arma::mat & Xc, int cg_max, double cg_tol,
         arma::mat & grad_M, arma::mat & grad_psi, arma::mat & MO,
         arma::mat & step_M, arma::mat & step_psi,
         arma::mat & Q_step, arma::mat & QstepO)
     {
         arma::mat h_mm, h_mp, h_pp, det;
         joint_blocks(M, s, A, S2, Y, w, grad_M, grad_psi, MO, h_mm, h_mp, h_pp, det);
+        const CoarseB cb(Xc, A, w, h_mm, h_mp, h_pp);
         step_M.zeros(arma::size(grad_M)); step_psi.zeros(arma::size(grad_M));
         Q_step.zeros(arma::size(grad_M)); QstepO.zeros(arma::size(grad_M));
         arma::mat r_M = grad_M, r_psi = grad_psi, z_M, z_psi;
-        solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
+        solve_two_level(h_mm, h_mp, h_pp, det, cb, r_M, r_psi, z_M, z_psi);
         arma::mat s_M = z_M, s_psi = z_psi;
         double rz = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
         const double tol = cg_tol * std::sqrt(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
@@ -164,8 +256,9 @@ struct CovTraitsBase {
             const double a = rz / curv;
             step_M += a * s_M; step_psi += a * s_psi; Q_step += a * Qs; QstepO += a * QsO;
             r_M -= a * H_M; r_psi -= a * H_psi;
-            if (std::sqrt(arma::accu(arma::square(r_M)) + arma::accu(arma::square(r_psi))) <= tol) break;
-            solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
+            if (k == cg_max - 1 ||
+                std::sqrt(arma::accu(arma::square(r_M)) + arma::accu(arma::square(r_psi))) <= tol) break;
+            solve_two_level(h_mm, h_mp, h_pp, det, cb, r_M, r_psi, z_M, z_psi);
             const double rz_new = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
             s_M   = z_M   + (rz_new / rz) * s_M;
             s_psi = z_psi + (rz_new / rz) * s_psi;

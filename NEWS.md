@@ -51,6 +51,13 @@ are then close to those of 1.3.2, not identical, since the graphical Lasso has c
   `PLNnetwork()`). They used `ftol_em` and `maxit_em`, which the mixture components and
   the inception of `PLNnetwork()` shared, so that these stopped far from convergence;
   they now have the defaults of `PLN()`. `PLNmixture()` is faster and better.
+* **The VE step of the builtin backend is preconditioned in two levels** (new
+  `coarse = TRUE` in `config_optim` of `PLN_param()`): the Newton step is corrected
+  exactly in the directions of the regression coefficients, along which the former
+  step stalled on small counts. Fits reach a better bound, often faster (e.g. twice
+  as fast on large single-cell data). Also in `PLNLDA_param()` and `PLNmixture_param()`;
+  `config_optim = list(coarse = FALSE)` gives the former step. Not used by
+  `PLNnetwork()`.
 * **`maxit_ve` now has an effect in `PLNnetwork()`** (builtin backend): it caps the
   Newton steps of the VE step at fixed `Omega`, which used to run to convergence.
   Selected networks may differ; in simulations they are recovered as well as before.
@@ -71,8 +78,9 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   former defaults often stopped before convergence on large data sets.
 * **The VE step is a truncated Newton method** (builtin backend; `cg_max = 5`, new), and
   the default `ftol_in` goes from 1e-8 to 1e-6, tested on the bound with its constant
-  term. Faster and better; `cg_max = 1, ftol_in = 1e-8` gives the former VE step. Not used
-  with a sparse covariance nor in `ZIPLNnetwork()`.
+  term, and preconditioned in two levels as in `PLN()` (`coarse = TRUE`, new). Better,
+  and mostly faster; `cg_max = 1, ftol_in = 1e-8, coarse = FALSE` gives the former VE
+  step. Not used with a sparse covariance nor in `ZIPLNnetwork()`.
 
 ## Degenerate species and structural zeros
 
@@ -118,6 +126,8 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   species is not small compared to the number of samples, the sandwich underestimates
   the variance: prefer the jackknife.
 * **The jackknife starts each fit from the full one**, which makes it much faster.
+* The exact sandwich with a full covariance needs 2 to 4 times fewer iterations on
+  small counts (better preconditioned conjugate gradients).
 * **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
   intervals and tests for the entries of `B`, and, for each covariate, a test of its
   nullity for all species, combining the per-species tests (Simes by default,
@@ -128,6 +138,13 @@ The defaults of `ZIPLN()` change; fits are better, and differ from version 1.3.2
   severely underestimates the variance of `B`.
 
 ## Bug fixes
+
+* `PLNmixture()` failed when given its initial clusterings (`init_cl` as a list of
+  clusterings in `PLNmixture_param()`); they are now used.
+
+* The VE step of the builtin backend (`PLN()`, `ZIPLN()`) ran to its maximal number of
+  iterations from a point where the bound overflows, such as a point extrapolated by
+  SQUAREM (then rejected): it now stops at once.
 
 * The variance-covariance matrix of `B` estimated by the jackknife
   (`attr(coef(fit), "vcov_jackknife")`) lacked the factor `(n - 1)^2 / n`: it was about

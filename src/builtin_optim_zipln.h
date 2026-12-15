@@ -25,15 +25,16 @@
 // iterate is the cell-wise step, up to its length), stopped at a relative
 // residual of cg_tol. Each iteration costs one product by Omega; the step and
 // its product by Omega are combinations of the CG directions and of their
-// products, so the line search stays free of products. Unit weights assumed
-// (the Hessian of the penalty is then v -> Q v Omega).
+// products, so the line search stays free of products (CovTraitsBase::newton_cg_step,
+// with unit weights). coarse = true: two-level preconditioner, the directions of B being
+// solved exactly (see CoarseB); then the Newton-CG step is used even with cg_max = 1.
 template <typename Traits>
 Rcpp::List builtin_vestep_zipln_impl(
     const PlnData & d,
     const arma::mat & init_M, const arma::mat & init_S2,
     const arma::mat & Pi, const arma::mat & B,
     const typename Traits::State & state,
-    int maxiter, double ftol_rel, int cg_max = 1, double cg_tol = 0.1
+    int maxiter, double ftol_rel, int cg_max = 1, double cg_tol = 0.1, bool coarse = false
 ) {
     constexpr double c1 = 1e-4;
 
@@ -56,53 +57,13 @@ Rcpp::List builtin_vestep_zipln_impl(
         return do_profile ? arma::mat(V - d.X * (P_X * V)) : V;
     };
 
-    // Truncated Newton step by preconditioned conjugate gradients on
-    // H (step_M, step_psi) = (grad_M, grad_psi), with
-    //   H_mm v = A_eff ⊙ v + Q v Omega,  H_mp = h_mp (cell-wise),  H_pp = h_pp (cell-wise)
-    // (Q (Q v Omega) = Q v Omega since Q v Omega is in null(X')).
-    // Also returns Q_step and Q_step Omega, accumulated along the CG iterations.
-    auto newton_cg_step = [&](const arma::mat & A_eff, const arma::mat & S2,
-                              arma::mat & grad_M, arma::mat & grad_psi, arma::mat & MresO,
-                              arma::mat & step_M, arma::mat & step_psi,
-                              arma::mat & Q_step, arma::mat & QstepO) {
-        arma::mat h_mm, h_mp, h_pp, det;
-        CovTraitsBase<Traits>::joint_blocks(M_res, state, A_eff, S2, d.Y, d.w,
-                                            grad_M, grad_psi, MresO, h_mm, h_mp, h_pp, det);
-        step_M.zeros(arma::size(grad_M)); step_psi.zeros(arma::size(grad_M));
-        Q_step.zeros(arma::size(grad_M)); QstepO.zeros(arma::size(grad_M));
-        arma::mat r_M = grad_M, r_psi = grad_psi, z_M, z_psi;
-        CovTraitsBase<Traits>::solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
-        arma::mat s_M = z_M, s_psi = z_psi;
-        double rz = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
-        const double tol = cg_tol * std::sqrt(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
-        for (int k = 0; k < cg_max; k++) {
-            const arma::mat Qs  = project(s_M);
-            const arma::mat QsO = Traits::times_Omega(Qs, state);
-            const arma::mat H_M   = A_eff % s_M + QsO + h_mp % s_psi;
-            const arma::mat H_psi = h_mp % s_M + h_pp % s_psi;
-            const double curv = arma::accu(s_M % H_M) + arma::accu(s_psi % H_psi);
-            if (curv <= 0.0) {
-                // negative curvature: keep the iterate, or the preconditioned gradient
-                if (k == 0) { step_M = s_M; step_psi = s_psi; Q_step = Qs; QstepO = QsO; }
-                break;
-            }
-            const double a = rz / curv;
-            step_M += a * s_M; step_psi += a * s_psi; Q_step += a * Qs; QstepO += a * QsO;
-            r_M -= a * H_M; r_psi -= a * H_psi;
-            if (std::sqrt(arma::accu(arma::square(r_M)) + arma::accu(arma::square(r_psi))) <= tol) break;
-            CovTraitsBase<Traits>::solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, z_M, z_psi);
-            const double rz_new = arma::accu(r_M % z_M) + arma::accu(r_psi % z_psi);
-            s_M   = z_M   + (rz_new / rz) * s_M;
-            s_psi = z_psi + (rz_new / rz) * s_psi;
-            rz = rz_new;
-        }
-    };
 
     // The objective omits the constant sum log(Y!), which dominates it on large counts (e.g.
     // 5.6e7 against a bound of 2e5 on microcosm) and makes a relative tolerance far looser
     // than it reads. The Newton-CG step tests convergence on the objective shifted back by
     // this constant (the cell-wise step keeps its historical test).
-    const double f_shift = (cg_max > 1) ? arma::accu(arma::lgamma(d.Y + 1.0)) : 0.0;
+    const bool use_cg = (cg_max > 1) || coarse;
+    const double f_shift = use_cg ? arma::accu(arma::lgamma(d.Y + 1.0)) : 0.0;
 
     arma::mat R(arma::size(A), arma::fill::zeros);
     std::vector<double> objective_vec;
@@ -116,18 +77,22 @@ Rcpp::List builtin_vestep_zipln_impl(
 
         arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
         double slope;
-        if (cg_max <= 1) {
+        if (!use_cg) {
             CovTraitsBase<Traits>::compute_joint_step_MS(M_res, state, A_eff, S2, d.Y, d.w,
                                                            grad_M, step_M, grad_psi, step_psi, MresO);
             Q_step = project(step_M);
             QstepO = Traits::times_Omega(Q_step, state);
             slope  = -arma::accu(grad_M % Q_step) - arma::accu(grad_psi % step_psi);
         } else {
-            newton_cg_step(A_eff, S2, grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
+            CovTraitsBase<Traits>::newton_cg_step(M_res, state, A_eff, S2, d.Y, d.w, project,
+                                                  (coarse && do_profile) ? d.X : arma::mat(),
+                                                  std::max(1, cg_max), cg_tol,
+                                                  grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
             // exact directional derivative: Q M Omega = M_res Omega is in null(X')
             slope  = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
         }
         const double f0 = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A_eff);
+        if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }   // overflowed starting point
         if (slope >= 0.0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
 
         double alpha = 1.0;
@@ -174,6 +139,7 @@ Rcpp::List builtin_optimize_vestep_zipln_wrapper(
     // Newton-CG step (see builtin_vestep_zipln_impl); cg_max = 1 gives the cell-wise step
     const int    cg_max = config.containsElementNamed("cg_max") ? Rcpp::as<int>(config["cg_max"])    : 1;
     const double cg_tol = config.containsElementNamed("cg_tol") ? Rcpp::as<double>(config["cg_tol"]) : 0.1;
+    const bool   coarse = config.containsElementNamed("coarse") ? Rcpp::as<bool>(config["coarse"])  : false;
     typename Traits::State state(Omega);
-    return builtin_vestep_zipln_impl<Traits>(d, init_M, init_S2, Pi, B, state, cfg.maxiter, cfg.ftol, cg_max, cg_tol);
+    return builtin_vestep_zipln_impl<Traits>(d, init_M, init_S2, Pi, B, state, cfg.maxiter, cfg.ftol, cg_max, cg_tol, coarse);
 }

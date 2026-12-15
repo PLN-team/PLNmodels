@@ -191,6 +191,8 @@ test_that("PLN builtin: SQUAREM, Newton-CG VE step and tests on the bound with i
   expect_equal(PLN_param()$config_optim[c("ftol_in", "ftol_em")], list(ftol_in = 1e-4, ftol_em = 1e-7))
   expect_null(PLN_param()$config_optim$cg_max)
   expect_identical(PLN_param(covariance = "fixed", Omega = diag(2))$config_optim$cg_max, 5L)
+  expect_true(PLN_param()$config_optim$coarse)
+  expect_null(PLN_param(backend = "nlopt")$config_optim$coarse)
   expect_null(PLN_param(backend = "nlopt")$config_optim$accelerate)
   ## at least as good as the plain EM loop of version 1.3.2, for every covariance model
   legacy <- list(objective_constant = FALSE, accelerate = FALSE, ftol_in = 1e-8, ftol_em = 1e-8, maxit_em = 200L)
@@ -206,9 +208,9 @@ test_that("PLN builtin: SQUAREM, Newton-CG VE step and tests on the bound with i
   expect_gte(fit$loglik, ref$loglik - 1e-2)
   ## fixed covariance: the VE step alone, to the final tolerance; Newton-CG by default
   Omega <- as.matrix(ref$model_par$Omega)
-  fixed <- lapply(c(cellwise = 1L, cg = 5L), function(k)
+  fixed <- lapply(list(cellwise = list(cg_max = 1L, coarse = FALSE), cg = list(cg_max = 5L)), function(co)
     PLN(Abundance ~ 1 + Wind, data = tr, control = PLN_param(trace = 0, covariance = "fixed", Omega = Omega,
-                                                              config_optim = list(cg_max = k))))
+                                                              config_optim = co)))
   expect_gte(fixed$cg$loglik, fixed$cellwise$loglik - 1e-3)
   expect_equal(fixed$cg$loglik, PLN(Abundance ~ 1 + Wind, data = tr,
                                     control = PLN_param(trace = 0, covariance = "fixed", Omega = Omega))$loglik)
@@ -223,4 +225,17 @@ test_that("PLN builtin: SQUAREM, Newton-CG VE step and tests on the bound with i
     PLNmodels:::builtin_optimize_vestep_full(data, params, list(cg_max = k, ftol_in = 1e-12, maxeval = 10000L)))
   expect_equal(sum(ve$cg$Ji), sum(ve$cellwise$Ji), tolerance = 1e-6)
   expect_lt(length(ve$cg$monitoring$objective), length(ve$cellwise$monitoring$objective))
+})
+
+test_that("PLN builtin: the two-level preconditioner reaches a better bound, structural zeros included", {
+  ## mollusk: many species absent from some sites (structural zeros, B -> -Inf), where the
+  ## cell-wise step stalls and where an undamped coarse correction would overflow
+  mol <- suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate))
+  for (cov in c("full", "diagonal", "spherical")) {
+    fits <- lapply(c(cellwise = FALSE, coarse = TRUE), function(co)
+      suppressWarnings(PLN(Abundance ~ site + season, data = mol,
+                           control = PLN_param(trace = 0, covariance = cov, config_optim = list(coarse = co)))))
+    expect_true(is.finite(fits$coarse$loglik))
+    expect_gte(fits$coarse$loglik, fits$cellwise$loglik - 1e-3)
+  }
 })

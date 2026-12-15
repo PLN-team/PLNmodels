@@ -13,6 +13,11 @@ test_that("Check that PLNLDA is running and robust",  {
   expect_is(model1, "PLNfit")
 })
 
+test_that("PLNLDA: two-level preconditioner of the VE step by default (builtin backend)", {
+  expect_true(PLNLDA_param()$config_optim$coarse)
+  expect_null(PLNLDA_param(backend = "nlopt")$config_optim$coarse)
+})
+
 test_that("Invalid group throws an error",  {
   expect_error(PLNLDA(Abundance ~ 0 + offset(log(Offset)),
                       grouping = group, data = trichoptera),
