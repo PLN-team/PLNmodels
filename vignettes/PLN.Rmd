@@ -185,18 +185,8 @@ data.frame(
     theme_bw() + annotation_logticks()
 ```
 
-<!-- I suggest to comment the part about standard error since we disable this by default. We should present bootstrap and jackknife along with the variational variance, which highly underestimates the variance. -->
+The regression coefficients $\mathbf{B}$ are given by `coef()`, and the residual covariance matrix $\boldsymbol\Sigma$ by `sigma()`; their uncertainty is the subject of [a section below](#uncertainty-on-the-regression-coefficients).
 
-<!-- We can also reach the matrix of regression parameters $\mathbf{B}$ and the residual variance/covariance matrix $\boldsymbol{\Sigma}$ of the latent variable with the traditional functions found in `R` for (G)LM manipulation: for the regression coefficients, we can use the `coef` (or `coefficients`) method. Approximated standard errors of the coefficients are also accessible via `standard_error`: -->
-
-<!-- ```{r coef} -->
-<!-- data.frame( -->
-<!--   rbind(coef(myPLN), standard_error(myPLN)),  -->
-<!--   row.names = c("effect", "stderr") -->
-<!--  ) %>% select(1:5) %>% knitr::kable() -->
-<!-- ``` -->
-
-<!-- rmarkdown::paged_table() causes re-building of vignette to fail on CRAN for OS X and Solaris flavor (probably due to a too old version of pandoc) -->
 
 The residual correlation matrix better displays as an image matrix: 
 
@@ -276,6 +266,44 @@ rbind(
   myPLN_offsets$criteria,
   myPLN_wind$criteria
 ) %>% knitr::kable()
+```
+
+### Uncertainty on the regression coefficients
+
+`PLN()` computes no variance of the estimated coefficients by default. A variance estimator is computed the first time it is requested, by `standard_error()`, `vcov()`, `confint()` or the tests below, then kept in the fit. Four estimators are available:
+
+- `"sandwich"` (the default): the asymptotic variance of the variational estimator, an M-estimator [@westling2019beyond; @PLNsandwich]. It is computed exactly, and is cheap with a diagonal or spherical covariance;
+- `"jackknife"`: the model is refitted $n$ times, leaving out one sample each time, each fit starting from the full one;
+- `"bootstrap"`: the model is refitted on resampled data (100 times by default, see `$compute_variance()`);
+- `"variational"`: the inverse of the variational Fisher information. It severely underestimates the variance and is deprecated.
+
+Let us compare the first two on the effect of the wind:
+
+```{r standard errors}
+se_sandwich  <- standard_error(myPLN_wind)
+se_jackknife <- standard_error(myPLN_wind, type = "jackknife")
+data.frame(
+  estimate  = coef(myPLN_wind)["Wind", ],
+  sandwich  = se_sandwich["Wind", ],
+  jackknife = se_jackknife["Wind", ],
+  n_nonzero = colSums(trichoptera$Abundance > 0)
+) %>% knitr::kable(digits = 3)
+```
+
+The sandwich relies on asymptotics in the number of samples $n$; when the number of species $p$ is not small compared to $n$, as here ($p = 17$, $n = 49$), it underestimates the variance, and the jackknife should be preferred. Species observed in a handful of samples (`n_nonzero`) have unreliable standard errors whatever the estimator.
+
+Wald confidence intervals are given by `confint()`, with the estimator of our choice:
+
+```{r confint}
+confint(myPLN_wind, parm = c("Hym_Wind", "Ced_Wind"), estimator = "jackknife")
+```
+
+`test_coefficients()` gives, for each coefficient, its Wald test, with p-values adjusted for multiple testing (Benjamini-Hochberg by default). `test_covariates()` tests, for each covariate, that its effect is null for all species at once, by combining the tests of the species (Simes' procedure by default); species observed in fewer than 10 samples are left out of this test (argument `min_nonzero`):
+
+```{r tests}
+tests <- test_coefficients(myPLN_wind, estimator = "jackknife")
+head(tests[tests$covariate == "Wind", ])
+test_covariates(myPLN_wind, estimator = "jackknife")
 ```
 
 ### Covariance models (full, diagonal, spherical)
