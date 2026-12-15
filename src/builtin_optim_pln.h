@@ -10,7 +10,9 @@
 // Outer EM loop (max_em) over an inner VE-step optimizing (M, ψ) jointly at fixed
 // Omega, then one M-step for Omega. The VE step is a Newton method: cell-wise 2×2
 // step (opts.cg_max <= 1), or truncated Newton step by preconditioned conjugate
-// gradients (opts.cg_max > 1, see CovTraitsBase::newton_cg_step).
+// gradients (opts.cg_max > 1, see CovTraitsBase::newton_cg_step). With opts.coarse,
+// the preconditioner is two-level (directions of B solved exactly, see CoarseB); with
+// cg_max <= 1, the step is then the two-level preconditioned gradient, of unit length.
 //
 // The EM loop converges linearly, slowly when the latent means of small counts are
 // poorly determined (rate 0.994 on microcosm). With opts.accelerate, it is accelerated
@@ -53,7 +55,7 @@ Rcpp::List builtin_optimize_pln_impl(
         for (int it = 0; it < maxiter; it++) {
             arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
             double slope;
-            if (opts.cg_max <= 1) {
+            if (opts.cg_max <= 1 && !opts.coarse) {
                 // Joint Newton step: compute_joint_step_MS also returns MO = M_res * Omega
                 // so we reuse it for the Armijo penalty — avoids a redundant O(n p²) product.
                 Traits::compute_joint_step_MS(M_res, state, A, S2, d.Y, d.w,
@@ -63,13 +65,17 @@ Rcpp::List builtin_optimize_pln_impl(
                 slope  = -arma::accu(grad_M % Q_step) - arma::accu(grad_psi % step_psi);
                 if (slope >= 0) slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
             } else {
-                Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.cg_max, opts.cg_tol,
+                Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
+                                       std::max(1, opts.cg_max), opts.cg_tol,
                                        grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
                 // exact directional derivative (W M_res Omega is orthogonal to (I - Q) step)
                 slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
                 if (slope >= 0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
             }
             const double f0 = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A);
+            // overflowed starting point (e.g. extrapolated by SQUAREM, which then rejects it):
+            // no descent is possible, and the convergence test would never pass
+            if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }
             double alpha = 1.0;
             for (int ls = 0; ls < 20; ls++) {
                 const arma::mat MresT  = M_res - alpha * Q_step;
@@ -209,19 +215,12 @@ Rcpp::List builtin_vestep_pln_impl(
     arma::mat M_res = M - XB;  // carried across iterations: XB is fixed, so M_res moves by the same increment as M
 
     for (int it = 0; it < maxiter; it++) {
-        // Joint Newton step: MO = M_res * Omega returned to avoid recomputing it
-        // for the Armijo penalty evaluation.
-        arma::mat grad_M, step_M, grad_psi, step_psi, MO, dMO;
-        if (opts.cg_max <= 1) {
-            Traits::compute_joint_step_MS(M_res, state, A, S2, d.Y, d.w,
-                                          grad_M, step_M, grad_psi, step_psi, MO);
-            dMO = Traits::times_Omega(step_M, state);
-        } else {
-            // Newton-CG step, B fixed (no projection)
-            arma::mat step_copy;
-            Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, [](const arma::mat & V) { return V; },
-                                   opts.cg_max, opts.cg_tol, grad_M, grad_psi, MO, step_M, step_psi, step_copy, dMO);
-        }
+        // Newton step, B fixed (no projection, no coarse space): cell-wise with cg_max <= 1,
+        // Newton-CG above. MO = M_res * Omega and dMO = step * Omega are returned for the
+        // line search, which then needs no product by Omega.
+        arma::mat grad_M, step_M, grad_psi, step_psi, MO, dMO, step_copy;
+        Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, [](const arma::mat & V) { return V; },
+                               arma::mat(), opts.cg_max, opts.cg_tol, grad_M, grad_psi, MO, step_M, step_psi, step_copy, dMO);
         double f0    = Traits::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, A);
         double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
         double alpha = 1.0;

@@ -126,6 +126,12 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #'   above 1, it is a truncated Newton step computed by conjugate gradients preconditioned by the cell-wise
 #'   step. Default is 1, and 5 with `covariance = "fixed"`, where the VE step is the whole optimization
 #' * "cg_tol" relative tolerance of the conjugate gradients. Default is 0.1
+#' * "coarse" if TRUE, the Newton step of the VE step is preconditioned in two levels: the cell-wise step, corrected
+#'   exactly in the directions of the regression coefficients B (one small d x d system per species, no product by
+#'   Omega). Along these directions the cell-wise step only moves B by a fraction A / (A + diag(Omega)) of its Newton
+#'   step, which stalls on small counts. With `cg_max = 1`, the step is then this two-level correction of the
+#'   cell-wise step; above 1, it preconditions the conjugate gradients.
+#'   Default is TRUE in [PLN_param()], [PLNLDA_param()] and [PLNmixture_param()], FALSE in [PLNnetwork_param()]
 #'
 #' The list of parameters `config_post` controls the post-treatment processing (for most `PLN*()` functions), with the following entries (defaults may vary depending on the specific function, check `config_post_default_*` for defaults values):
 #' * jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
@@ -164,11 +170,13 @@ PLN_param <- function(
   backend <- match.arg(backend)
   if (backend == "torch")
     message("torch backend is experimental: may converge to suboptimal solutions or fail on some datasets.")
-  ## fixed covariance: the VE step is the whole optimization, where the Newton-CG step
-  ## pays off (the cell-wise step stalls on the coupling through Omega)
+  ## builtin backend: two-level preconditioner of the VE step (directions of B, see
+  ## inst/devlog); fixed covariance: the VE step is the whole optimization, where the
+  ## Newton-CG step pays off (the cell-wise step stalls on the coupling through Omega)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = if (backend == "builtin" && covariance == "fixed") list(cg_max = 5L) else list())
+                                  extra = if (backend == "builtin")
+                                    c(list(coarse = TRUE), if (covariance == "fixed") list(cg_max = 5L)) else list())
 
   structure(list(
     backend       = backend    ,

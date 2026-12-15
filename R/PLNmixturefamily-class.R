@@ -153,8 +153,12 @@ PLNmixturefamily <-
         private$formula <- formula
 
         ## Default clustering is obtained by performing kmeans or CAH on the variational parameters of the means of a fully parametrized PLN
-        if (is.numeric(control$config_optim$init_cl)) {
-          clusterings <- control$init_cl
+        if (is.list(control$init_cl) || is.numeric(control$init_cl)) {
+          ## user-defined clusterings: one per number of clusters
+          clusterings <- if (is.list(control$init_cl)) control$init_cl else list(control$init_cl)
+          stopifnot("init_cl must give one clustering per number of clusters" = length(clusterings) == length(clusters),
+                    "each clustering in init_cl must have one label per sample" =
+                      all(lengths(clusterings) == nrow(responses)))
         } else if (is.character(control$init_cl)) {
           myPLN <- PLNfit$new(responses, covariates, offsets, rep(1, nrow(responses)), formula, control)
           myPLN$optimize(responses, covariates, offsets, rep(1, nrow(responses)), control$config_optim)

@@ -88,7 +88,8 @@ PLNLDA_param <- function(
 
   ## optimization config
   config_opt <- make_config_optim(backend, config_optim, trace,
-                                  builtin_default = config_default_builtin_pln)
+                                  builtin_default = config_default_builtin_pln,
+                                  extra = if (backend == "builtin") list(coarse = TRUE) else list())
 
   structure(list(
     backend       = backend   ,

@@ -42,6 +42,7 @@ struct SolverOptions {
     int    cg_max     = 1;
     double cg_tol     = 0.1;
     bool   accelerate = false;
+    bool   coarse     = false;   // two-level preconditioner (directions of B), see CoarseB
 };
 
 struct NewtonConfig {
@@ -63,6 +64,7 @@ struct NewtonConfig {
         if (cfg.containsElementNamed("cg_max"))     opts.cg_max     = Rcpp::as<int>(cfg["cg_max"]);
         if (cfg.containsElementNamed("cg_tol"))     opts.cg_tol     = Rcpp::as<double>(cfg["cg_tol"]);
         if (cfg.containsElementNamed("accelerate")) opts.accelerate = Rcpp::as<bool>(cfg["accelerate"]);
+        if (cfg.containsElementNamed("coarse"))     opts.coarse     = Rcpp::as<bool>(cfg["coarse"]);
     }
     // tolerance of a VE step solved on its own (prediction, fixed covariance): the final
     // tolerance, the tighter of ftol_in (inner VE steps of the EM loop) and ftol_em

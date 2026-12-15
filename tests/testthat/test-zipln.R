@@ -237,15 +237,29 @@ test_that("ZIPLN: the Newton-CG VE step reaches a better bound than the cell-wis
   M0 <- fit$var_par$M + matrix(rnorm(length(Y), sd = .5), n)
   params <- list(M = M0, S2 = fit$var_par$S2, Pi = fit$model_par$Pi,
                  B = solve(crossprod(X), crossprod(X, M0)), Omega = fit$model_par$Omega)
-  ve <- lapply(c(cellwise = 1L, cg = 5L), function(k)
-    PLNmodels:::builtin_optimize_vestep_zipln_full(data, params, list(cg_max = k, ftol_in = 1e-8, maxeval = 10000L)))
+  ve <- lapply(list(cellwise = list(cg_max = 1L), cg = list(cg_max = 5L), coarse = list(cg_max = 5L, coarse = TRUE)),
+               function(co) PLNmodels:::builtin_optimize_vestep_zipln_full(data, params,
+                                                                     c(co, list(ftol_in = 1e-8, maxeval = 10000L))))
   ## (the objective keeps decreasing slowly on these data: a latent mean drifts to -Inf)
   expect_lt(tail(ve$cg$monitoring$objective, 1), tail(ve$cellwise$monitoring$objective, 1))
   expect_lt(ve$cg$monitoring$iterations, ve$cellwise$monitoring$iterations)
+  ## two-level preconditioner (directions of B): at least as good
+  expect_lte(tail(ve$coarse$monitoring$objective, 1), tail(ve$cg$monitoring$objective, 1) + 1e-6 * abs(tail(ve$cg$monitoring$objective, 1)))
 
   ## default: Newton-CG for a non-sparse covariance with the builtin backend only
   expect_equal(ZIPLN_param()$config_optim$cg_max, 5L)
   expect_null(ZIPLN_param(backend = "nlopt")$config_optim$cg_max)
   expect_null(suppressMessages(ZIPLN_param(penalty = .2))$config_optim$cg_max)
   expect_null(ZIPLNnetwork_param()$config_optim$cg_max)
+  expect_true(ZIPLN_param()$config_optim$coarse)
+  expect_null(suppressMessages(ZIPLN_param(penalty = .2))$config_optim$coarse)
+  expect_null(ZIPLNnetwork_param()$config_optim$coarse)
+
+  ## structural zeros (mollusk): finite, and at least as good as without the coarse correction
+  mol <- suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate))
+  fits <- lapply(c(cellwise = FALSE, coarse = TRUE), function(co)
+    suppressWarnings(ZIPLN(Abundance ~ site + season, data = mol,
+                           control = ZIPLN_param(trace = 0, config_optim = list(coarse = co)))))
+  expect_true(is.finite(fits$coarse$loglik))
+  expect_gte(fits$coarse$loglik, fits$cellwise$loglik - 1e-3)
 })

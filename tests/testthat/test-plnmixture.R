@@ -101,6 +101,24 @@ test_that("PLN works for abitrary cluster sequences when smoothing is requested"
   ), "PLNmixturefamily")
 })
 
+test_that("PLNmixture: two-level preconditioner of the VE step by default (builtin backend)", {
+  expect_true(PLNmixture_param()$config_optim$coarse)
+  expect_false(PLNmixture_param(config_optim = list(coarse = FALSE))$config_optim$coarse)
+})
+
+test_that("PLNmixture starts from user-defined clusterings", {
+  cl <- list(rep(1:2, length.out = n), rep(1:3, length.out = n))
+  fit <- PLNmixture(Abundance ~ 1, clusters = 2:3, data = trichoptera,
+                    control = PLNmixture_param(trace = 0, init_cl = cl))
+  expect_is(fit, "PLNmixturefamily")
+  expect_equal(fit$clusters, 2:3)
+  ## a single clustering for a single number of clusters
+  expect_is(PLNmixture(Abundance ~ 1, clusters = 2, data = trichoptera,
+                       control = PLNmixture_param(trace = 0, init_cl = cl[[1]])), "PLNmixturefamily")
+  expect_error(PLNmixture(Abundance ~ 1, clusters = 2:3, data = trichoptera,
+                          control = PLNmixture_param(trace = 0, init_cl = cl[1])), "one clustering per")
+})
+
 test_that("Check that PLNmixture is running and robust",  {
 
   for (family in models) {

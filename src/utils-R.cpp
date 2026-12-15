@@ -19,7 +19,8 @@ using namespace arma ;
 //   orthogonal of the scores of omega. Explicit for the diagonal and spherical
 //   covariances; for the full covariance, C_ww^-1 C_wb is obtained by
 //   preconditioned conjugate gradients on symmetric matrices (preconditioner:
-//   Gaussian part of C_ww), each iteration costing O(n m p^3) in BLAS-3 products
+//   Gaussian part of C_ww, Jacobi-rescaled where the data cancel most of it), each
+//   iteration costing O(n m p^3) in BLAS-3 products
 //   over blocks of observations.
 // "parametrized": Omega = Omega(eta) with a few parameters eta (genpop: sigma2, rho),
 //   given by the derivatives of Omega (Edir, p^2 x q, one vectorised symmetric matrix per
@@ -149,11 +150,20 @@ Rcpp::List sandwich_variance_B(
   // C_bb = -1/n sum_i wt_i (D_c - D_c Q D_c) (x) x x'; accumulated by pairs of covariates
   field<mat> Pacc(m, m) ;
   for (uword k = 0; k < m; k++) for (uword l = 0; l < m; l++) Pacc(k, l).zeros(p, p) ;
+  // diagonal of -C_ww (entry (a, b) <-> E = e_a e_b' + e_b e_a'), for its Jacobi scaling:
+  // <E, corr(E)> = sum_i wt_i R_i' Q_i R_i (+ s2h on the diagonal), R_i = E w_i - diag(E) e_i
+  mat Nacc(p, p, fill::zeros) ; vec Ndiag(p, fill::zeros) ;
   for (uword i = 0; i < n; i++) {
     const mat Rc = chol(symmatu(Omega + diagmat(Cc.row(i)))) ;
     if (cache) Rchol.slice(i) = Rc ;
     const vec ci = Cc.row(i).t() ;
     const mat QDc = Qsolve(Rc, diagmat(ci)) ;
+    if (covariance == "full") {
+      const mat Qi = Qsolve(Rc, eye(p, p)) ;
+      const vec dq = Qi.diag(), wi = W.row(i).t(), w2 = square(wi) ;
+      Nacc  += wt(i) * (dq * w2.t() + w2 * dq.t() + 2.0 * ((wi * wi.t()) % Qi)) ;
+      Ndiag += wt(i) * square(wi - Ee.row(i).t()) % dq ;
+    }
     mat P = - (QDc.each_col() % ci) ;
     P.diag() += ci ;
     for (uword k = 0; k < m; k++) for (uword l = k; l < m; l++)
@@ -239,7 +249,29 @@ Rcpp::List sandwich_variance_B(
     out -= corr / nn ;
     return out ;
   } ;
-  auto precond = [&](const mat & F) -> mat { return (2.0 / wbar) * congruence(Omega, F) ; } ;
+  // Preconditioner: Gaussian part, F -> 2/wbar Omega F Omega, with a thresholded Jacobi
+  // scaling: r = diag(-C_ww) / diag(Gaussian part) in (0, 1], D = min(1, r / 0.2)^1/2,
+  // F -> D^-1 o (2/wbar Omega (D^-1 o F) Omega). Only the entries where the data cancel most
+  // of the Gaussian curvature (small counts) are rescaled: the PCG then needs 2 to 4 times
+  // fewer iterations there (e.g. 153 -> 35 on mollusk), and the same elsewhere.
+  vec Dinv = ones(p * p) ;
+  {
+    const vec ds = Sigma.diag() ;
+    mat G = wbar * (ds * ds.t() + square(Sigma)) ;
+    G.diag() = 0.5 * wbar * square(ds) ;
+    mat C = G - Nacc / nn ;
+    C.diag() = G.diag() - (Ndiag + s2h) / nn ;
+    mat ratio = clamp(C / G / 0.2, 1e-12, 1.0) ;
+    Dinv = vectorise(1 / sqrt(ratio)) ;
+  }
+  // the output is re-symmetrized: -C_ww is self-adjoint on symmetric matrices only, and
+  // the round-off antisymmetric part of the iterates would otherwise grow
+  auto precond = [&](const mat & F) -> mat {
+    mat Fs = F.each_col() % Dinv ;
+    Fs = (2.0 / wbar) * congruence(Omega, Fs) ;
+    Fs.each_col() %= Dinv ;
+    return 0.5 * (Fs + reshape(transpose_blocks(reshape(Fs, p, p * Fs.n_cols)), p * p, Fs.n_cols)) ;
+  } ;
 
   // (G_w Y)[i, k] = <g_w,i, Y_k> = 1/2 (<Sigma, Y_k> - w_i' Y_k w_i - sum_a s2_ia Y_k[a, a])
   auto scores_omega = [&](const mat & Yk) -> mat {
@@ -286,17 +318,24 @@ Rcpp::List sandwich_variance_B(
   const rowvec nrm0 = sqrt(sum(square(Rhs), 0)) + 1e-300 ;
   int it = 0 ;
   double resid = max(sqrt(sum(square(Rk), 0)) / nrm0) ;
+  // columns are frozen once converged (further iterations on a converged column divide
+  // round-off by round-off)
+  rowvec res_col = sqrt(sum(square(Rk), 0)) / nrm0 ;
   while (it < maxit && resid > tol) {
     it++ ;
     const mat AP = minus_Cww(Pk) ;
-    const rowvec alpha = rz / sum(Pk % AP, 0) ;
+    rowvec alpha = rz / sum(Pk % AP, 0) ;
+    alpha.elem(find(res_col <= tol)).zeros() ;
     Yk += Pk.each_row() % alpha ;
     Rk -= AP.each_row() % alpha ;
     Zk = precond(Rk) ;
     const rowvec rz_new = sum(Rk % Zk, 0) ;
-    Pk = Zk + Pk.each_row() % (rz_new / rz) ;
+    rowvec beta = rz_new / rz ;
+    beta.elem(find(res_col <= tol)).zeros() ;
+    Pk = Zk + Pk.each_row() % beta ;
     rz = rz_new ;
-    resid = max(sqrt(sum(square(Rk), 0)) / nrm0) ;
+    res_col = sqrt(sum(square(Rk), 0)) / nrm0 ;
+    resid = max(res_col) ;
   }
 
   // ---- Schur complement and projected scores
