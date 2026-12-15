@@ -10,6 +10,7 @@ S3method(coef,PLNLDAfit)
 S3method(coef,PLNfit)
 S3method(coef,PLNmixturefit)
 S3method(coef,ZIPLNfit)
+S3method(confint,PLNfit)
 S3method(fitted,PLNfit)
 S3method(fitted,PLNmixturefit)
 S3method(fitted,ZIPLNfit)
@@ -80,6 +81,8 @@ export(rPLN)
 export(stability_selection)
 export(standard_error)
 export(structural_zeros)
+export(test_coefficients)
+export(test_covariates)
 import(Matrix)
 import(R6)
 import(dplyr)
@@ -134,6 +137,7 @@ importFrom(stats,
   binomial,
   coef,
   coefficients,
+  confint,
   fitted,
   glm.control,
   glm.fit,
@@ -147,8 +151,11 @@ importFrom(stats,
   model.offset,
   model.response,
   model.weights,
+  p.adjust,
   phyper,
+  pnorm,
   poisson,
+  qnorm,
   quantile,
   residuals,
   rnorm,

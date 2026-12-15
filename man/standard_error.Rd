@@ -18,7 +18,7 @@
 
 standard_error(
   object,
-  type = c("sandwich", "variational", "jackknife"),
+  type = c("sandwich", "variational", "jackknife", "bootstrap"),
   parameter = c("B", "Omega")
 )
 
@@ -49,7 +49,7 @@ standard_error(
 \arguments{
 \item{object}{an R6 object with class PLNfit}
 
-\item{type}{string describing the type of variance approximation: "variational", "jackknife", "sandwich". Default is "sandwich".}
+\item{type}{string describing the type of variance approximation: "sandwich", "variational", "jackknife" or "bootstrap". Default is "sandwich".}
 
 \item{parameter}{string describing the target parameter: either B (regression coefficients) or Omega (inverse residual covariance)}
 }
@@ -57,7 +57,24 @@ standard_error(
 A p * d positive matrix (same size as \eqn{B}) with standard errors for the coefficients of \eqn{B}
 }
 \description{
-Extracts univariate standard errors for the estimated coefficient of B. Standard errors are computed from the (approximate) Fisher information matrix.
+Extracts univariate standard errors for the estimated coefficient of B.
+}
+\details{
+The variational estimator of B is an M-estimator: its asymptotic variance is given by
+a sandwich formula (Westling and McCormick, 2019; Batardière, Chiquet and Mariadassou, 2024).
+\code{"sandwich"} is this estimator, computed exactly through the Schur complement of the block of
+the covariance parameters (\code{Omega}, or \code{sigma2} and \code{rho} for the \code{genpop} covariance; a \code{rho}
+on the boundary of \verb{[0, 1]} is held fixed).
+\code{"variational"} (the inverse of the variational Fisher information) severely underestimates the
+variance and is deprecated. \code{"jackknife"} and \code{"bootstrap"} refit the model on resampled data;
+the jackknife starts each fit from the full one.
+
+None of them is computed by \code{\link[=PLN]{PLN()}} by default: the estimator requested is computed on the
+first call (see \code{PLNfit$compute_variance()}), then stored in the fit. Its cost may exceed that of
+the fit: the sandwich with a full covariance costs O(n d p^3) per conjugate gradient iteration,
+the jackknife n fits started from the full fit. The sandwich relies on asymptotics in n with p
+fixed: when p is not small compared to n, it underestimates the variance, and the jackknife is
+preferable.
 }
 \section{Methods (by class)}{
 \itemize{
@@ -75,9 +92,8 @@ Extracts univariate standard errors for the estimated coefficient of B. Standard
 \examples{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
-myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera,
-              control = PLN_param(config_post = list(sandwich_var = TRUE)))
-standard_error(myPLN)
+myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
+standard_error(myPLN) ## computed now, then stored in myPLN
 }
 \seealso{
 \code{\link[=vcov.PLNfit]{vcov.PLNfit()}} for the complete variance covariance estimation of the coefficient

@@ -140,8 +140,12 @@ The list of parameters \code{config_post} controls the post-treatment processing
 \itemize{
 \item jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
 \item bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).
-\item variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
-\item sandwich_var boolean indicating whether sandwich estimation should be used to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
+\item variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B (use \code{sandwich_var}). Default is FALSE.
+\item sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed. Default is FALSE.
+}
+
+None of these estimators of the variance is needed at fitting time: \code{\link[=standard_error]{standard_error()}}, \code{\link[=vcov.PLNfit]{vcov.PLNfit()}}, \code{\link[=confint.PLNfit]{confint.PLNfit()}} and \code{\link[=test_coefficients]{test_coefficients()}} compute the one requested when it is missing.
+\itemize{
 \item rsquared boolean indicating whether approximation of R2 based on deviance should be computed. Default is TRUE
 }
 }

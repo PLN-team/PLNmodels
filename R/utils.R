@@ -280,6 +280,15 @@ make_config_optim <- function(backend, config_optim, trace,
   config_opt
 }
 
+## Deprecation of the variational Fisher variance of B, once per session
+warn_variational_var <- function() {
+  if (isTRUE(getOption("PLNmodels.variational_var_warned"))) return(invisible())
+  options(PLNmodels.variational_var_warned = TRUE)
+  warning("`variational_var = TRUE` is deprecated: the variational Fisher information severely ",
+          "underestimates the variance of B. Use `sandwich_var = TRUE` and `standard_error(type = \"sandwich\")`.",
+          call. = FALSE)
+}
+
 config_post_default_PLN <-
   list(
     jackknife       = FALSE,

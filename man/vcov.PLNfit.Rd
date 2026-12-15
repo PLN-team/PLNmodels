@@ -4,18 +4,27 @@
 \alias{vcov.PLNfit}
 \title{Calculate Variance-Covariance Matrix for a fitted \code{\link[=PLN]{PLN()}} model object}
 \usage{
-\method{vcov}{PLNfit}(object, type = c("main", "covariance"), ...)
+\method{vcov}{PLNfit}(
+  object,
+  type = c("main", "covariance"),
+  estimator = NULL,
+  compute = TRUE,
+  ...
+)
 }
 \arguments{
 \item{object}{an R6 object with class \code{\link{PLNfit}}}
 
 \item{type}{type of parameter that should be extracted. Either "main" (default) for \deqn{B} or "covariance" for \deqn{\Sigma}}
 
+\item{estimator}{estimator of the variance of B: \code{"sandwich"}, \code{"jackknife"}, \code{"bootstrap"} or \code{"variational"} (see \code{\link[=standard_error]{standard_error()}}). It is computed now if it was not yet (see \code{PLNfit$compute_variance()}). By default, the first one already computed in this order, else the sandwich.}
+
+\item{compute}{if \code{FALSE}, an estimator not computed yet gives an error instead of being computed.}
+
 \item{...}{additional parameters for S3 compatibility. Not used}
 }
 \value{
-A matrix of variance/covariance extracted from the PLNfit model. If type="main" and \eqn{B} is a matrix of size d * p, the result is a block-diagonal matrix with p (number of species) blocks of size d (number of covariates). if type="main", it is a symmetric matrix of size p.
-.
+A matrix of variance/covariance extracted from the PLNfit model. If type="main" and \eqn{B} is a matrix of size d * p, the result is a matrix of size dp indexed by vec(B) (species varying slowest), block-diagonal for the jackknife and the bootstrap. If type="covariance", it is a symmetric matrix of size p.
 }
 \description{
 Returns the variance-covariance matrix of the main parameters of a fitted \code{\link[=PLN]{PLN()}} model object. The main parameters of the model correspond to \deqn{B}, as returned by \code{\link[=coef.PLNfit]{coef.PLNfit()}}. The function can also be used to return the variance-covariance matrix of the residuals. The latter matrix can also be accessed via \code{\link[=sigma.PLNfit]{sigma.PLNfit()}}
@@ -27,5 +36,5 @@ myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 vcov(myPLN, type = "covariance") ## Sigma
 }
 \seealso{
-\code{\link[=sigma.PLNfit]{sigma.PLNfit()}}, \code{\link[=coef.PLNfit]{coef.PLNfit()}}, \code{\link[=standard_error.PLNfit]{standard_error.PLNfit()}}
+\code{\link[=sigma.PLNfit]{sigma.PLNfit()}}, \code{\link[=coef.PLNfit]{coef.PLNfit()}}, \code{\link[=standard_error.PLNfit]{standard_error.PLNfit()}}, \code{\link[=confint.PLNfit]{confint.PLNfit()}}
 }

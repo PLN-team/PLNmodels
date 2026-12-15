@@ -44,6 +44,7 @@ sigma2 (variance scale) and rho (mixing weight / heritability), decoded from Sig
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
+  <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="compute_variance"><a href='../../PLNmodels/html/PLNfit.html#method-PLNfit-compute_variance'><code>PLNfit$compute_variance()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="optimize"><a href='../../PLNmodels/html/PLNfit.html#method-PLNfit-optimize'><code>PLNfit$optimize()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="optimize_vestep"><a href='../../PLNmodels/html/PLNfit.html#method-PLNfit-optimize_vestep'><code>PLNfit$optimize_vestep()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="postTreatment"><a href='../../PLNmodels/html/PLNfit.html#method-PLNfit-postTreatment'><code>PLNfit$postTreatment()</code></a></span></li>

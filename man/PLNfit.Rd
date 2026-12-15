@@ -48,7 +48,9 @@ print(myPLN)
 
     \item{\code{fitted}}{a matrix: fitted values of the observations (A in the model)}
 
-    \item{\code{vcov_coef}}{matrix of sandwich estimator of the variance-covariance of B (need fixed -ie known- covariance at the moment)}
+    \item{\code{vcov_coef}}{matrix: estimated variance-covariance of vec(B), from the first estimator already computed among sandwich, jackknife, bootstrap and variational (NULL if none was computed)}
+
+    \item{\code{nb_nonzero}}{number of samples in which each species is observed (NULL before the post-treatment)}
 
     \item{\code{vcov_model}}{character: the model used for the residual covariance}
 
@@ -80,6 +82,7 @@ print(myPLN)
     \item \href{#method-PLNfit-optimize}{\code{PLNfit$optimize()}}
     \item \href{#method-PLNfit-optimize_vestep}{\code{PLNfit$optimize_vestep()}}
     \item \href{#method-PLNfit-postTreatment}{\code{PLNfit$postTreatment()}}
+    \item \href{#method-PLNfit-compute_variance}{\code{PLNfit$compute_variance()}}
     \item \href{#method-PLNfit-predict}{\code{PLNfit$predict()}}
     \item \href{#method-PLNfit-predict_cond}{\code{PLNfit$predict_cond()}}
     \item \href{#method-PLNfit-show}{\code{PLNfit$show()}}
@@ -254,10 +257,40 @@ print(myPLN)
 \itemize{
 \item jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
 \item bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).
-\item variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
-\item sandwich_var boolean indicating whether sandwich estimator should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.
+\item variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B. Default is FALSE.
+\item sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed (exact, with the approximation neglecting the cross terms between B and Omega also stored). Default is FALSE.
 \item trace integer for verbosity. should be > 1 to see output in post-treatments
 }
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PLNfit-compute_variance"></a>}}
+\if{latex}{\out{\hypertarget{method-PLNfit-compute_variance}{}}}
+\subsection{\code{PLNfit$compute_variance()}}{
+  Compute an estimator of the variance of the parameters, after the fit. The
+result is stored in the fit, and used by \code{\link[=standard_error]{standard_error()}}, \code{\link[=vcov.PLNfit]{vcov.PLNfit()}},
+\code{\link[=confint.PLNfit]{confint.PLNfit()}}, \code{\link[=test_coefficients]{test_coefficients()}} and \code{\link[=test_covariates]{test_covariates()}}, which call this method
+themselves when needed.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PLNfit$compute_variance(
+  type = c("sandwich", "jackknife", "bootstrap", "variational"),
+  n_resamples = 100
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{type}}{the estimator: \code{"sandwich"} (B only; the approximate sandwich is computed at the
+same time), \code{"jackknife"}, \code{"bootstrap"} or \code{"variational"} (deprecated), see \code{\link[=standard_error]{standard_error()}}.}
+      \item{\code{n_resamples}}{number of bootstrap resamples.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    The fit, invisibly.
   }
 }
 
