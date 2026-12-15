@@ -43,6 +43,8 @@ PLNnetworkfit <- R6Class(
       private$rho    <- check_penalty_weights(control$penalty_weights, self$p, control$penalize_diagonal)
       if (!is.null(control$penalty_scale)) private$scale <- control$penalty_scale
       private$floor  <- control$latent_floor
+      if (!is.null(control$inception))
+        private$D_inception <- diag(as.matrix(residual_covariance(control$inception, data$X, data$w)))
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -74,6 +76,12 @@ PLNnetworkfit <- R6Class(
                    config = inner_config)
       M_res_init <- private$M - nrm$X_sc %*% B_sc
       private$Sigma <- crossprod(M_res_init)/self$n + diag(colMeans(private$S2), self$p, self$p)
+      ## frozen scale of the penalty, if any: the loop then maximizes a fixed criterion,
+      ## pen_loglik, whose relative change is the convergence test
+      private$D_scale <- frozen_scale(config, private$D_inception, private$Sigma)
+      fixed_criterion <- !is.null(private$D_scale)
+      pen_objective <- numeric(config$maxit_out)
+      if (fixed_criterion) objective.old <- Inf
       glasso_nonconv <- 0L; glasso_stalled <- 0L; glasso_indefinite <- 0L; n_floor <- 0L
       last_glasso <- NULL # graphical Lasso output of the last iterate kept
       failure <- NULL
@@ -83,7 +91,7 @@ PLNnetworkfit <- R6Class(
         iter <- iter + 1
         if (config$trace > 1) cat("", iter)
         ## M step: graphical Lasso for Omega
-        rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale)
+        rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale, private$D_scale)
         glasso_out <- graphical_lasso(private$Sigma, rho = rho)
         if (!glasso_out$converged) glasso_nonconv <- glasso_nonconv + 1L
         if (!all(is.finite(glasso_out$wi))) {
@@ -119,13 +127,15 @@ PLNnetworkfit <- R6Class(
         private$rho_glasso <- rho
 
         ## Check convergence
-        objective[iter]   <- new_objective
-        convergence[iter] <- abs(objective[iter] - objective.old)/abs(objective[iter])
+        objective[iter]     <- new_objective
+        pen_objective[iter] <- new_objective + .5 * sum(data$w) * sum(abs(rho * as.matrix(private$Omega)))
+        current <- if (fixed_criterion) pen_objective[iter] else objective[iter]
+        convergence[iter] <- abs(current - objective.old)/abs(current)
         if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
 
         ## Prepare next iterate (private$B = B_sc from self$update above)
         args$params <- list(B = private$B, M = private$M, S2 = private$S2)
-        objective.old <- objective[iter]
+        objective.old <- current
       }
       if (!is.null(failure)) iter <- iter - 1 # the iterations actually kept
 
@@ -136,6 +146,7 @@ PLNnetworkfit <- R6Class(
       ## OUTPUT
       if (!is.null(last_glasso)) private$Sigma <- Matrix::symmpart(last_glasso$w)
       private$monitoring$objective   <- objective[seq_len(iter)]
+      private$monitoring$pen_objective <- pen_objective[seq_len(iter)] # minus the penalized bound
       private$monitoring$convergence <- convergence[seq_len(iter)]
       private$monitoring$iterations  <- iter
       private$monitoring$glasso_nonconverged <- glasso_nonconv
@@ -147,7 +158,7 @@ PLNnetworkfit <- R6Class(
       if (is.null(last_glasso)) {
         ## Not a single iterate kept: the fit is marked as failed (its criteria
         ## are NA), with the precision matrix of the empty network
-        private$rho_glasso <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale)
+        private$rho_glasso <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale, private$D_scale)
         private$Omega <- diag(1 / (diag(as.matrix(private$Sigma)) + diag(private$rho_glasso)), self$p, self$p)
         private$Ji    <- rep(NA_real_, self$n)
         warning("The alternating optimization failed at its first iteration for penalty ",
@@ -228,6 +239,8 @@ PLNnetworkfit <- R6Class(
     rho    = NA,  # the p x p penalty weight
     rho_glasso = NULL, # the penalty matrix of the graphical Lasso of the iterate kept
     scale  = "covariance", # the scale of the penalty: "covariance" or "correlation"
+    D_inception = NULL, # diagonal of the residual covariance of the inception, if any
+    D_scale = NULL, # variances setting the correlation scale when frozen (see frozen_scale())
     floor  = NULL, # lower bound on exp(O + M), if any
     gamma_ebic = 0.5 # the tuning parameter of the EBIC
   ),

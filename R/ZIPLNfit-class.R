@@ -799,6 +799,9 @@ ZIPLNfit_sparse <- R6Class(
     glasso_status    = "converged", # how the last graphical Lasso call ended
     scale      = "covariance", # the scale of the penalty: "covariance" or "correlation"
     rho_glasso = NULL, # the penalty matrix of the last graphical Lasso call
+    D_inception = NULL, # diagonal of the residual covariance of the inception, if any
+    D_scale = NULL, # variances setting the correlation scale when frozen (see frozen_scale())
+    frozen  = "none", # config_optim$scale_frozen of the current optimization
     glasso_nonconv   = 0L,   # number of non-converged graphical Lasso calls
     glasso_indef     = 0L,   # number of graphical Lasso calls with an indefinite wi
     gamma_ebic       = 0.5,  # the tuning parameter of the EBIC
@@ -810,10 +813,10 @@ ZIPLNfit_sparse <- R6Class(
     floored = NULL, # species bounded by the floor so far (logical)
     newly_floored = FALSE, # did the last projection bound a new species?
     ## Not on the correlation scale, where the penalty changes with the residual
-    ## covariance at each iteration, nor when a species has just been floored,
-    ## the previous iterates no longer being feasible
+    ## covariance at each iteration (unless its scale is frozen), nor when a species
+    ## has just been floored, the previous iterates no longer being feasible
     objective_is_comparable = function() {
-      private$scale != "correlation" && !private$newly_floored
+      (private$scale != "correlation" || !is.null(private$D_scale)) && !private$newly_floored
     },
     ## The penalty and the floor change the fixed-point map along the iterations
     accelerable = FALSE,
@@ -858,11 +861,16 @@ ZIPLNfit_sparse <- R6Class(
       private$rho    <- check_penalty_weights(control$penalty_weights, self$p, control$penalize_diagonal)
       if (!is.null(control$penalty_scale)) private$scale <- control$penalty_scale
       private$floor <- control$latent_floor
+      if (!is.null(control$inception))
+        private$D_inception <- diag(as.matrix(residual_covariance(control$inception, data$X)))
       private$optimizer$Omega <-
         function(M, X, B, S2) {
           S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
+          ## frozen scale, if any, set at the first M step of the optimization
+          if (is.null(private$D_scale))
+            private$D_scale <- frozen_scale(list(scale_frozen = private$frozen), private$D_inception, S)
           ## kept for the penalized objective
-          private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale)
+          private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$D_scale)
           out <- graphical_lasso(S, rho = private$rho_glasso)
           private$glasso_status <- out$status
           if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
@@ -881,6 +889,8 @@ ZIPLNfit_sparse <- R6Class(
       private$floored <- if (is.null(control$floored)) rep(FALSE, self$p) else control$floored
       private$n_floor <- 0L
       control$floored <- NULL
+      private$frozen  <- if (is.null(control$scale_frozen)) "none" else control$scale_frozen
+      private$D_scale <- NULL
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
       private$monitoring$floored <- private$floored
