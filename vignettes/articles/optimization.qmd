@@ -240,6 +240,25 @@ counts only, and keeps the best bound (`init = "best"`). With a sparse covarianc
 outer loop is not accelerated: as for `PLNnetwork`, these refinements do not pay off
 there.
 
+::: {.callout-note}
+## Two starting points and the zero-inflation probabilities
+The starting point matters most for the zero-inflation probabilities $\boldsymbol\pi$.
+@fig-zipln-init compares their estimation error on simulated data ($n=100$, $p=20$, AR
+latent correlations, 10 replicates for each of three correlation levels) when `ZIPLN`
+starts from the linear model only (`init = "lm"`, the former default), from the two points
+(`init = "best"`, the default), and from the true parameters. With abundant species, the
+linear model on $\log(1+Y)$ mistakes the excess zeros for latent variance: the fit stops
+at a local optimum whose bound is about 150 lower, $\boldsymbol\pi$ is underestimated
+and the latent variances are more than twice too large. Starting from the positive counts reaches the same
+optimum as the true parameters, and the error on $\boldsymbol\pi$ falls from 0.25 to
+0.06 under strong zero inflation. With scarce species, the excess zeros are hard to
+tell apart from small Poisson counts: the bound prefers to explain them by the latent
+variance (from the true parameters, the fit ends at a lower bound, with a better
+$\boldsymbol\pi$), so that no choice of the starting point by the bound helps.
+
+![Error (root mean square over species) on the zero-inflation probabilities, by starting point. Scripts in `inst/simus_ZIPLN/init/`.](figures/zipln_init_pi.png){#fig-zipln-init}
+:::
+
 ## PLNPCA — profiled trust-region Newton {#sec-plnpca}
 
 `PLNPCA` constrains $\boldsymbol\Sigma=\mathbf C\mathbf C^\top$ to rank $q$, so the
