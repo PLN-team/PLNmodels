@@ -20,7 +20,7 @@ PLN_param(
 \item{backend}{optimization backend, either \code{"builtin"} (default), \code{"nlopt"} or \code{"torch"}.
 \code{"builtin"} is the built-in Newton optimizer: EM loop accelerated by SQUAREM, VE steps by Newton on
 the variational means and log-variances, convergence tests on the bound with its constants (see
-details). Since version 1.3.3 it reaches a better bound than \code{"nlopt"} on every benchmark data set,
+details). Since version 1.4.0 it reaches a better bound than \code{"nlopt"} on every benchmark data set,
 in about the same time (and much better on large data sets: +235 on a data set with n = 880 and
 p = 259 with full covariance). \code{"nlopt"} (CCSAQ, with \code{config_optim$profiled = TRUE}), the default
 until version 1.3.2, optimizes the variational parameters jointly with B and Omega profiled.

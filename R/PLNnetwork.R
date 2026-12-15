@@ -134,7 +134,7 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' `inst/simus_PLNnetwork/frozen_scale/`, the two give the same networks, and the fixed scale halves the number of
 #' iterations.
 #'
-#' It is the default since version 1.3.3. In simulations with a known network (a hundred configurations of graph,
+#' It is the default since version 1.4.0. In simulations with a known network (a hundred configurations of graph,
 #' sample size, dimension, latent variances and abundances, with or without species absent from groups of samples),
 #' the edges were recovered better on the correlation scale in every configuration, the more so as the latent
 #' variances differed between species, and the time was the same.
