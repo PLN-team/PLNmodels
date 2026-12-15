@@ -204,13 +204,21 @@ processing (for most `PLN*()` functions), with the following entries
   generated to evaluate the variance of the model parameters. Default is
   0 (inactivated).
 
-- variational_var boolean indicating whether variational Fisher
+- variational_var boolean indicating whether the variational Fisher
   information matrix should be computed to estimate the variance of the
-  model parameters (highly underestimated). Default is FALSE.
+  model parameters. Deprecated: it severely underestimates the variance
+  of B (use `sandwich_var`). Default is FALSE.
 
-- sandwich_var boolean indicating whether sandwich estimation should be
-  used to estimate the variance of the model parameters (highly
-  underestimated). Default is FALSE.
+- sandwich_var boolean indicating whether the sandwich estimator of the
+  variance of B should be computed. Default is FALSE.
+
+None of these estimators of the variance is needed at fitting time:
+[`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md),
+[`vcov.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/vcov.PLNfit.md),
+[`confint.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/confint.PLNfit.md)
+and
+[`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+compute the one requested when it is missing.
 
 - rsquared boolean indicating whether approximation of R2 based on
   deviance should be computed. Default is TRUE

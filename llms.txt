@@ -397,6 +397,19 @@ PLNnetworkfit, PLNLDAfit).
 - [`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md)
   : Component-wise standard errors of B
 
+- [`confint(`*`<PLNfit>`*`)`](https://pln-team.github.io/PLNmodels/reference/confint.PLNfit.md)
+  :
+
+  Confidence intervals for the regression coefficients of a fitted
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) model
+
+- [`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+  [`test_covariates()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+  :
+
+  Tests of the regression coefficients of a fitted
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) model
+
 - [`logLik(`*`<PLNfit>`*`)`](https://pln-team.github.io/PLNmodels/reference/logLik.PLNfit.md)
   : Extract log-likelihood of a fitted PLN model
 

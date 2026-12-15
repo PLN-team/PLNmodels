@@ -126,6 +126,7 @@ the class
 
 Inherited methods
 
+- [`PLNfit$compute_variance()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-compute_variance)
 - [`PLNfit$predict()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-predict)
 - [`PLNfit$predict_cond()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-predict_cond)
 - [`PLNfit$print()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-print)
@@ -688,8 +689,8 @@ class(myPCA)
 print(myPCA)
 #> Poisson Lognormal with rank constrained for PCA (rank = 3)
 #> ==================================================================
-#>  nb_param    loglik      BIC       AIC       ICL
-#>        65 -1056.666 -1183.15 -1121.666 -1241.904
+#>  nb_param    loglik       BIC       AIC       ICL
+#>        65 -1056.964 -1183.448 -1121.964 -1242.123
 #> ==================================================================
 #> * Useful fields
 #>     $model_par, $latent, $latent_pos, $var_par, $optim_par

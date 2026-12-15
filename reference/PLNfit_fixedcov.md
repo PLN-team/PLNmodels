@@ -18,11 +18,6 @@ fixed (inverse) residual covariance
 
   character: the model used for the residual covariance
 
-- `vcov_coef`:
-
-  matrix of sandwich estimator of the variance-covariance of B (needs
-  known covariance at the moment)
-
 ## Methods
 
 ### Public methods
@@ -35,6 +30,7 @@ fixed (inverse) residual covariance
 
 Inherited methods
 
+- [`PLNfit$compute_variance()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-compute_variance)
 - [`PLNfit$optimize_vestep()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-optimize_vestep)
 - [`PLNfit$postTreatment()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-postTreatment)
 - [`PLNfit$predict()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-predict)

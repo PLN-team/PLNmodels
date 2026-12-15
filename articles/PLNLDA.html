@@ -67,7 +67,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Supervized classification of multivariate count table with the Poisson discriminant Analysis</h1>
                         <h4 data-toc-skip class="author">PLN team</h4>
             
-            <h4 data-toc-skip class="date">2026-12-02</h4>
+            <h4 data-toc-skip class="date">2026-12-15</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/pln-team/PLNmodels/blob/master/vignettes/PLNLDA.Rmd" class="external-link"><code>vignettes/PLNLDA.Rmd</code></a></small>
       <div class="d-none name"><code>PLNLDA.Rmd</code></div>
@@ -377,8 +377,8 @@ brief summary of the estimation process and available methods:</p>
 <code class="sourceCode R"><span><span class="va">myLDA_nocov</span></span></code></pre></div>
 <pre><code><span><span class="co">## Linear Discriminant Analysis for Poisson Lognormal distribution</span></span>
 <span><span class="co">## ==================================================================</span></span>
-<span><span class="co">##  nb_param   loglik       BIC       AIC     ICL</span></span>
-<span><span class="co">##       357 -800.853 -1495.543 -1157.853 -554.36</span></span>
+<span><span class="co">##  nb_param   loglik       BIC       AIC      ICL</span></span>
+<span><span class="co">##       357 -800.855 -1495.545 -1157.855 -556.218</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $var_par, $optim_par</span></span>
@@ -463,11 +463,11 @@ matrix of group means
 <td align="right">-11.88</td>
 <td align="right">-13.99</td>
 <td align="right">-11.18</td>
-<td align="right">-10.05</td>
+<td align="right">-10.04</td>
 <td align="right">-9.89</td>
 <td align="right">-5.60</td>
 <td align="right">-3.44</td>
-<td align="right">-10.45</td>
+<td align="right">-10.44</td>
 </tr>
 <tr class="even">
 <td align="right">-9.03</td>
@@ -479,7 +479,7 @@ matrix of group means
 <td align="right">-10.73</td>
 <td align="right">-9.59</td>
 <td align="right">-9.44</td>
-<td align="right">-9.73</td>
+<td align="right">-9.72</td>
 <td align="right">-8.98</td>
 <td align="right">-4.46</td>
 </tr>
@@ -498,18 +498,18 @@ matrix of group means
 <td align="right">-3.85</td>
 </tr>
 <tr class="even">
-<td align="right">-10.71</td>
-<td align="right">-12.34</td>
+<td align="right">-10.70</td>
+<td align="right">-12.33</td>
 <td align="right">-5.67</td>
 <td align="right">-4.50</td>
-<td align="right">-13.09</td>
-<td align="right">-15.18</td>
-<td align="right">-12.37</td>
+<td align="right">-13.08</td>
+<td align="right">-15.17</td>
+<td align="right">-12.36</td>
 <td align="right">-5.49</td>
 <td align="right">-5.56</td>
 <td align="right">-4.91</td>
-<td align="right">-10.62</td>
-<td align="right">-11.64</td>
+<td align="right">-10.61</td>
+<td align="right">-11.63</td>
 </tr>
 <tr class="odd">
 <td align="right">-0.28</td>
@@ -591,82 +591,82 @@ matrix of sample scores from the <code>PLNLDAfit</code> object …</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="right">246486.5</td>
-<td align="right">-415057.6</td>
-<td align="right">-28536.68</td>
-<td align="right">36956.96</td>
-<td align="right">2150.22</td>
-<td align="right">935.99</td>
-<td align="right">35.78</td>
-<td align="right">214.70</td>
-<td align="right">-118.66</td>
-<td align="right">-30.14</td>
-<td align="right">10.11</td>
+<td align="right">243256.6</td>
+<td align="right">-411407.5</td>
+<td align="right">-28222.37</td>
+<td align="right">36574.82</td>
+<td align="right">2133.22</td>
+<td align="right">926.12</td>
+<td align="right">35.12</td>
+<td align="right">213.17</td>
+<td align="right">-116.95</td>
+<td align="right">-30.12</td>
+<td align="right">10.08</td>
 </tr>
 <tr class="even">
-<td align="right">250782.4</td>
-<td align="right">-413982.5</td>
-<td align="right">-28534.09</td>
-<td align="right">37461.96</td>
-<td align="right">2049.41</td>
-<td align="right">949.85</td>
-<td align="right">49.88</td>
-<td align="right">213.72</td>
-<td align="right">-121.51</td>
-<td align="right">-28.66</td>
-<td align="right">10.11</td>
+<td align="right">247511.9</td>
+<td align="right">-410343.9</td>
+<td align="right">-28219.76</td>
+<td align="right">37075.19</td>
+<td align="right">2033.27</td>
+<td align="right">939.81</td>
+<td align="right">49.08</td>
+<td align="right">212.17</td>
+<td align="right">-119.78</td>
+<td align="right">-28.64</td>
+<td align="right">10.08</td>
 </tr>
 <tr class="odd">
-<td align="right">288969.7</td>
-<td align="right">-404330.2</td>
-<td align="right">-28497.78</td>
-<td align="right">41795.03</td>
-<td align="right">1187.68</td>
-<td align="right">1120.01</td>
-<td align="right">192.90</td>
-<td align="right">225.21</td>
-<td align="right">-157.16</td>
-<td align="right">-23.87</td>
-<td align="right">8.75</td>
+<td align="right">285344.6</td>
+<td align="right">-400792.4</td>
+<td align="right">-28183.28</td>
+<td align="right">41367.90</td>
+<td align="right">1178.99</td>
+<td align="right">1108.40</td>
+<td align="right">190.91</td>
+<td align="right">223.45</td>
+<td align="right">-155.16</td>
+<td align="right">-23.86</td>
+<td align="right">8.72</td>
 </tr>
 <tr class="even">
-<td align="right">332537.0</td>
-<td align="right">-393290.6</td>
-<td align="right">-28444.70</td>
-<td align="right">46722.34</td>
-<td align="right">216.40</td>
-<td align="right">1322.26</td>
-<td align="right">362.94</td>
-<td align="right">246.42</td>
-<td align="right">-197.46</td>
+<td align="right">328507.8</td>
+<td align="right">-389867.7</td>
+<td align="right">-28130.04</td>
+<td align="right">46249.28</td>
+<td align="right">216.16</td>
+<td align="right">1308.84</td>
+<td align="right">359.60</td>
+<td align="right">244.41</td>
+<td align="right">-195.16</td>
 <td align="right">-21.13</td>
-<td align="right">6.99</td>
+<td align="right">6.96</td>
 </tr>
 <tr class="odd">
-<td align="right">307544.2</td>
-<td align="right">-399609.8</td>
-<td align="right">-28471.05</td>
-<td align="right">43894.11</td>
-<td align="right">779.90</td>
-<td align="right">1209.09</td>
-<td align="right">268.82</td>
-<td align="right">236.83</td>
-<td align="right">-174.46</td>
-<td align="right">-23.45</td>
-<td align="right">7.85</td>
+<td align="right">303746.9</td>
+<td align="right">-396121.0</td>
+<td align="right">-28156.49</td>
+<td align="right">43447.40</td>
+<td align="right">774.81</td>
+<td align="right">1196.70</td>
+<td align="right">266.25</td>
+<td align="right">234.95</td>
+<td align="right">-172.34</td>
+<td align="right">-23.44</td>
+<td align="right">7.82</td>
 </tr>
 <tr class="even">
-<td align="right">275510.6</td>
-<td align="right">-407721.4</td>
-<td align="right">-28505.38</td>
-<td align="right">40265.16</td>
-<td align="right">1495.79</td>
-<td align="right">1063.10</td>
-<td align="right">145.34</td>
-<td align="right">224.28</td>
-<td align="right">-144.47</td>
-<td align="right">-26.58</td>
-<td align="right">9.13</td>
+<td align="right">272010.5</td>
+<td align="right">-404148.1</td>
+<td align="right">-28190.95</td>
+<td align="right">39852.28</td>
+<td align="right">1484.46</td>
+<td align="right">1052.03</td>
+<td align="right">143.77</td>
+<td align="right">222.58</td>
+<td align="right">-142.57</td>
+<td align="right">-26.57</td>
+<td align="right">9.10</td>
 </tr>
 </tbody>
 </table>
@@ -713,7 +713,7 @@ matrix of correlations between scores and (latent) variables</p>
 <td align="right">-0.14</td>
 <td align="right">-0.48</td>
 <td align="right">-0.08</td>
-<td align="right">-0.05</td>
+<td align="right">-0.04</td>
 <td align="right">-0.72</td>
 <td align="right">-0.68</td>
 <td align="right">-0.31</td>
@@ -845,84 +845,84 @@ probabilities
 <td align="right">-28.33</td>
 <td align="right">-28.95</td>
 <td align="right">-25.50</td>
-<td align="right">-40.33</td>
+<td align="right">-40.32</td>
 <td align="right">-32.84</td>
 <td align="right">-25.92</td>
 <td align="right">-33.64</td>
 <td align="right">-30.02</td>
 <td align="right">-20.60</td>
-<td align="right">-80.46</td>
-<td align="right">-45.51</td>
+<td align="right">-80.41</td>
+<td align="right">-45.50</td>
 </tr>
 <tr class="even">
 <td align="right">-9.68</td>
 <td align="right">-17.04</td>
-<td align="right">-30.70</td>
+<td align="right">-30.68</td>
 <td align="right">-21.34</td>
-<td align="right">-43.38</td>
+<td align="right">-43.36</td>
 <td align="right">-27.33</td>
 <td align="right">-14.69</td>
 <td align="right">-15.60</td>
 <td align="right">-15.21</td>
 <td align="right">-14.70</td>
-<td align="right">-57.04</td>
-<td align="right">-40.40</td>
+<td align="right">-57.00</td>
+<td align="right">-40.39</td>
 </tr>
 <tr class="odd">
 <td align="right">-12.97</td>
 <td align="right">-22.59</td>
-<td align="right">-56.75</td>
+<td align="right">-56.72</td>
 <td align="right">-40.21</td>
-<td align="right">-62.25</td>
+<td align="right">-62.21</td>
 <td align="right">-30.79</td>
 <td align="right">-22.60</td>
-<td align="right">-32.24</td>
+<td align="right">-32.23</td>
 <td align="right">-26.30</td>
 <td align="right">-23.01</td>
-<td align="right">-67.76</td>
-<td align="right">-68.68</td>
+<td align="right">-67.72</td>
+<td align="right">-68.65</td>
 </tr>
 <tr class="even">
 <td align="right">-18.65</td>
 <td align="right">-31.27</td>
-<td align="right">-78.98</td>
+<td align="right">-78.95</td>
 <td align="right">-118.85</td>
-<td align="right">-100.83</td>
+<td align="right">-100.80</td>
 <td align="right">-54.05</td>
 <td align="right">-42.44</td>
 <td align="right">-61.95</td>
 <td align="right">-49.22</td>
 <td align="right">-45.32</td>
-<td align="right">-122.17</td>
-<td align="right">-123.18</td>
+<td align="right">-122.12</td>
+<td align="right">-123.16</td>
 </tr>
 <tr class="odd">
 <td align="right">-13.92</td>
 <td align="right">-20.02</td>
-<td align="right">-38.29</td>
+<td align="right">-38.28</td>
 <td align="right">-61.61</td>
-<td align="right">-58.15</td>
+<td align="right">-58.14</td>
 <td align="right">-38.19</td>
 <td align="right">-27.00</td>
 <td align="right">-34.25</td>
 <td align="right">-27.20</td>
 <td align="right">-26.01</td>
-<td align="right">-82.65</td>
-<td align="right">-69.69</td>
+<td align="right">-82.61</td>
+<td align="right">-69.68</td>
 </tr>
 <tr class="even">
 <td align="right">-9.26</td>
 <td align="right">-13.48</td>
-<td align="right">-22.62</td>
+<td align="right">-22.61</td>
 <td align="right">-24.46</td>
-<td align="right">-33.72</td>
+<td align="right">-33.71</td>
 <td align="right">-23.74</td>
 <td align="right">-14.62</td>
 <td align="right">-15.97</td>
 <td align="right">-15.32</td>
 <td align="right">-14.33</td>
-<td align="right">-45.63</td>
-<td align="right">-38.15</td>
+<td align="right">-45.61</td>
+<td align="right">-38.14</td>
 </tr>
 </tbody>
 </table>

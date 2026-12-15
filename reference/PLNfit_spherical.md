@@ -28,6 +28,7 @@ spherical residual covariance
 
 Inherited methods
 
+- [`PLNfit$compute_variance()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-compute_variance)
 - [`PLNfit$optimize()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-optimize)
 - [`PLNfit$optimize_vestep()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-optimize_vestep)
 - [`PLNfit$postTreatment()`](https://pln-team.github.io/PLNmodels/reference/PLNfit.html#method-postTreatment)

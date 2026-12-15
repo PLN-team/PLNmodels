@@ -87,8 +87,14 @@ user.
 
 - `vcov_coef`:
 
-  matrix of sandwich estimator of the variance-covariance of B (need
-  fixed -ie known- covariance at the moment)
+  matrix: estimated variance-covariance of vec(B), from the first
+  estimator already computed among sandwich, jackknife, bootstrap and
+  variational (NULL if none was computed)
+
+- `nb_nonzero`:
+
+  number of samples in which each species is observed (NULL before the
+  post-treatment)
 
 - `vcov_model`:
 
@@ -143,6 +149,8 @@ user.
 - [`PLNfit$optimize_vestep()`](#method-PLNfit-optimize_vestep)
 
 - [`PLNfit$postTreatment()`](#method-PLNfit-postTreatment)
+
+- [`PLNfit$compute_variance()`](#method-PLNfit-compute_variance)
 
 - [`PLNfit$predict()`](#method-PLNfit-predict)
 
@@ -438,16 +446,56 @@ with the following entries:
   generated to evaluate the variance of the model parameters. Default is
   0 (inactivated).
 
-- variational_var boolean indicating whether variational Fisher
+- variational_var boolean indicating whether the variational Fisher
   information matrix should be computed to estimate the variance of the
-  model parameters (highly underestimated). Default is FALSE.
+  model parameters. Deprecated: it severely underestimates the variance
+  of B. Default is FALSE.
 
-- sandwich_var boolean indicating whether sandwich estimator should be
-  computed to estimate the variance of the model parameters (highly
-  underestimated). Default is FALSE.
+- sandwich_var boolean indicating whether the sandwich estimator of the
+  variance of B should be computed (exact, with the approximation
+  neglecting the cross terms between B and Omega also stored). Default
+  is FALSE.
 
 - trace integer for verbosity. should be \> 1 to see output in
   post-treatments
+
+------------------------------------------------------------------------
+
+### `PLNfit$compute_variance()`
+
+Compute an estimator of the variance of the parameters, after the fit.
+The result is stored in the fit, and used by
+[`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md),
+[`vcov.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/vcov.PLNfit.md),
+[`confint.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/confint.PLNfit.md),
+[`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+and
+[`test_covariates()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md),
+which call this method themselves when needed.
+
+#### Usage
+
+    PLNfit$compute_variance(
+      type = c("sandwich", "jackknife", "bootstrap", "variational"),
+      n_resamples = 100
+    )
+
+#### Arguments
+
+- `type`:
+
+  the estimator: `"sandwich"` (B only; the approximate sandwich is
+  computed at the same time), `"jackknife"`, `"bootstrap"` or
+  `"variational"` (deprecated), see
+  [`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md).
+
+- `n_resamples`:
+
+  number of bootstrap resamples.
+
+#### Returns
+
+The fit, invisibly.
 
 ------------------------------------------------------------------------
 

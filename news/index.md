@@ -168,8 +168,52 @@ change; fits are better, and differ from version 1.3.2.
 - A matrix of penalty weights that leaves no entry to penalize now stops
   with an explicit message.
 
+### Uncertainty of the regression coefficients
+
+- **Variances are computed after the fit, on demand**:
+  [`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html) and the new tests
+  compute the estimator requested the first time, then keep it in the
+  fit (also `$compute_variance()`).
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) still
+  computes none by default; `config_post` still computes them at fitting
+  time.
+- **The sandwich estimator of the variance of `B` is now exact**
+  (`standard_error(type = "sandwich")`, the default). It used to neglect
+  the cross terms between `B` and the covariance parameters, which
+  underestimates the variance of the intercepts when counts are low. It
+  accounts for the observation weights and, with
+  `covariance = "genpop"`, for the estimation of `sigma2` and `rho`.
+  When the number of species is not small compared to the number of
+  samples, the sandwich underestimates the variance: prefer the
+  jackknife.
+- **The jackknife starts each fit from the full one**, which makes it
+  much faster.
+- **New [`confint()`](https://rdrr.io/r/stats/confint.html),
+  [`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
+  and
+  [`test_covariates()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)**:
+  Wald confidence intervals and tests for the entries of `B`, and, for
+  each covariate, a test of its nullity for all species, combining the
+  per-species tests (Simes by default, Bonferroni or Cauchy). Species
+  observed in fewer than 10 samples are left out of the combined tests
+  (`min_nonzero`): no variance estimator is reliable for them.
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and these functions take
+  an `estimator` argument (sandwich, jackknife, bootstrap…).
+- **`variational_var = TRUE` is deprecated**: the variational Fisher
+  information severely underestimates the variance of `B`.
+
 ### Bug fixes
 
+- The variance-covariance matrix of `B` estimated by the jackknife
+  (`attr(coef(fit), "vcov_jackknife")`) lacked the factor
+  `(n - 1)^2 / n`: it was about `n` times too small. Its diagonal now
+  matches `standard_error(type = "jackknife")`.
+- The variational variance of the off-diagonal entries of `Omega`
+  (`variational_var = TRUE`) was `2 Omega_kk Omega_ll / n`, which
+  ignores the symmetry of `Omega`; it is now
+  `(Omega_kk Omega_ll + Omega_kl^2) / n`. The diagonal is unchanged.
 - [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
   (builtin backend) reported an objective inconsistent with its
   parameters and could settle far from the optimum, on data with many

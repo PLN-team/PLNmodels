@@ -146,7 +146,8 @@ See the documentation for the methods inherited by  <code><a href="PLNfit.html">
 <li><p><a href="#method-PLNPCAfit-plot_PCA"><code>PLNPCAfit$plot_PCA()</code></a></p></li>
 <li><p><a href="#method-PLNPCAfit-show"><code>PLNPCAfit$show()</code></a></p></li>
 <li><p><a href="#method-PLNPCAfit-clone"><code>PLNPCAfit$clone()</code></a></p></li>
-</ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="predict"><a href="PLNfit.html#method-predict"><code>PLNfit$predict()</code></a></span></li>
+</ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="compute_variance"><a href="PLNfit.html#method-compute_variance"><code>PLNfit$compute_variance()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="predict"><a href="PLNfit.html#method-predict"><code>PLNfit$predict()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="predict_cond"><a href="PLNfit.html#method-predict_cond"><code>PLNfit$predict_cond()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="PLNmodels" data-topic="PLNfit" data-id="print"><a href="PLNfit.html#method-print"><code>PLNfit$print()</code></a></span></li>
 </ul></details></p><hr><a id="method-PLNPCAfit-initialize"></a><div class="section">
@@ -578,8 +579,8 @@ are carried over; new columns are padded using the inception SVD (C) or zeros/0.
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">myPCA</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Poisson Lognormal with rank constrained for PCA (rank = 3)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  nb_param    loglik      BIC       AIC       ICL</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        65 -1056.666 -1183.15 -1121.666 -1241.904</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nb_param    loglik       BIC       AIC       ICL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        65 -1056.964 -1183.448 -1121.964 -1242.123</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Useful fields</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     $model_par, $latent, $latent_pos, $var_par, $optim_par</span>

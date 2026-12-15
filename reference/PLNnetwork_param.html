@@ -232,9 +232,9 @@ step. Default is 1, and 5 with <code>covariance = "fixed"</code>, where the VE s
 <li><p>"cg_tol" relative tolerance of the conjugate gradients. Default is 0.1</p></li>
 </ul><p>The list of parameters <code>config_post</code> controls the post-treatment processing (for most <code>PLN*()</code> functions), with the following entries (defaults may vary depending on the specific function, check <code>config_post_default_*</code> for defaults values):</p><ul><li><p>jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.</p></li>
 <li><p>bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).</p></li>
-<li><p>variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.</p></li>
-<li><p>sandwich_var boolean indicating whether sandwich estimation should be used to estimate the variance of the model parameters (highly underestimated). Default is FALSE.</p></li>
-<li><p>rsquared boolean indicating whether approximation of R2 based on deviance should be computed. Default is TRUE</p></li>
+<li><p>variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B (use <code>sandwich_var</code>). Default is FALSE.</p></li>
+<li><p>sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed. Default is FALSE.</p></li>
+</ul><p>None of these estimators of the variance is needed at fitting time: <code><a href="standard_error.html">standard_error()</a></code>, <code><a href="vcov.PLNfit.html">vcov.PLNfit()</a></code>, <code><a href="confint.PLNfit.html">confint.PLNfit()</a></code> and <code><a href="test_coefficients.html">test_coefficients()</a></code> compute the one requested when it is missing.</p><ul><li><p>rsquared boolean indicating whether approximation of R2 based on deviance should be computed. Default is TRUE</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="outer-loop-optimization-parameters">Outer-loop optimization parameters<a class="anchor" aria-label="anchor" href="#outer-loop-optimization-parameters"></a></h2>

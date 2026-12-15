@@ -1,8 +1,6 @@
 # Component-wise standard errors of B
 
 Extracts univariate standard errors for the estimated coefficient of B.
-Standard errors are computed from the (approximate) Fisher information
-matrix.
 
 ## Usage
 
@@ -16,7 +14,7 @@ standard_error(
 
 standard_error(
   object,
-  type = c("sandwich", "variational", "jackknife"),
+  type = c("sandwich", "variational", "jackknife", "bootstrap"),
   parameter = c("B", "Omega")
 )
 
@@ -57,8 +55,8 @@ standard_error(
 
 - type:
 
-  string describing the type of variance approximation: "variational",
-  "jackknife", "sandwich". Default is "sandwich".
+  string describing the type of variance approximation: "sandwich",
+  "variational", "jackknife" or "bootstrap". Default is "sandwich".
 
 - parameter:
 
@@ -69,6 +67,29 @@ standard_error(
 
 A p \* d positive matrix (same size as \\B\\) with standard errors for
 the coefficients of \\B\\
+
+## Details
+
+The variational estimator of B is an M-estimator: its asymptotic
+variance is given by a sandwich formula (Westling and McCormick, 2019;
+Batardière, Chiquet and Mariadassou, 2024). `"sandwich"` is this
+estimator, computed exactly through the Schur complement of the block of
+the covariance parameters (`Omega`, or `sigma2` and `rho` for the
+`genpop` covariance; a `rho` on the boundary of `[0, 1]` is held fixed).
+`"variational"` (the inverse of the variational Fisher information)
+severely underestimates the variance and is deprecated. `"jackknife"`
+and `"bootstrap"` refit the model on resampled data; the jackknife
+starts each fit from the full one.
+
+None of them is computed by
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) by
+default: the estimator requested is computed on the first call (see
+`PLNfit$compute_variance()`), then stored in the fit. Its cost may
+exceed that of the fit: the sandwich with a full covariance costs O(n d
+p^3) per conjugate gradient iteration, the jackknife n fits started from
+the full fit. The sandwich relies on asymptotics in n with p fixed: when
+p is not small compared to n, it underestimates the variance, and the
+jackknife is preferable.
 
 ## Methods (by class)
 
@@ -103,18 +124,17 @@ for the complete variance covariance estimation of the coefficient
 ``` r
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
-myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera,
-              control = PLN_param(config_post = list(sandwich_var = TRUE)))
+myPLN <- PLN(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
 #> 
 #>  Initialization...
 #>  Adjusting a full covariance PLN model with builtin optimizer
 #>  Post-treatments...
 #>  DONE!
-standard_error(myPLN)
-#>                   Che       Hyc       Hym      Hys        Psy      Aga
-#> (Intercept) 0.6871869 0.5955279 0.1892085 0.486193 0.04810791 0.207365
-#>                   Glo       Ath      Cea      Ced       Set       All       Han
-#> (Intercept) 0.3437958 0.3432832 0.246747 0.188594 0.2583259 0.2802691 0.3720163
-#>                   Hfo       Hsp       Hve       Sta
-#> (Intercept) 0.3897847 0.3040616 0.4039311 0.1777963
+standard_error(myPLN) ## computed now, then stored in myPLN
+#>                   Che       Hyc       Hym       Hys        Psy       Aga
+#> (Intercept) 0.8498806 0.7732493 0.2002668 0.6592977 0.05429905 0.2671577
+#>                   Glo       Ath       Cea       Ced       Set       All
+#> (Intercept) 0.4768724 0.3985421 0.4567417 0.1970463 0.3417015 0.3287659
+#>                   Han       Hfo       Hsp       Hve     Sta
+#> (Intercept) 0.5403231 0.5985316 0.4161902 0.4491376 0.21866
 ```

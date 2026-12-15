@@ -65,6 +65,7 @@
 <url><loc>https://pln-team.github.io/PLNmodels/reference/compute_PLN_starting_point.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/compute_ZIPLN_starting_point.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/compute_offset.html</loc></url>
+<url><loc>https://pln-team.github.io/PLNmodels/reference/confint.PLNfit.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/extract_probs.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/fitted.PLNfit.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/fitted.PLNmixturefit.html</loc></url>
@@ -102,6 +103,7 @@
 <url><loc>https://pln-team.github.io/PLNmodels/reference/stability_selection.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/standard_error.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/structural_zeros.html</loc></url>
+<url><loc>https://pln-team.github.io/PLNmodels/reference/test_coefficients.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/trichoptera.html</loc></url>
 <url><loc>https://pln-team.github.io/PLNmodels/reference/vcov.PLNfit.html</loc></url>
 </urlset>

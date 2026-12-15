@@ -100,8 +100,23 @@
 <li>A matrix of penalty weights that leaves no entry to penalize now stops with an explicit message.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="uncertainty-of-the-regression-coefficients-development-version">Uncertainty of the regression coefficients<a class="anchor" aria-label="anchor" href="#uncertainty-of-the-regression-coefficients-development-version"></a></h3>
 <ul><li>
+<strong>Variances are computed after the fit, on demand</strong>: <code><a href="../reference/standard_error.html">standard_error()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> and the new tests compute the estimator requested the first time, then keep it in the fit (also <code>$compute_variance()</code>). <code><a href="../reference/PLN.html">PLN()</a></code> still computes none by default; <code>config_post</code> still computes them at fitting time.</li>
+<li>
+<strong>The sandwich estimator of the variance of <code>B</code> is now exact</strong> (<code>standard_error(type = "sandwich")</code>, the default). It used to neglect the cross terms between <code>B</code> and the covariance parameters, which underestimates the variance of the intercepts when counts are low. It accounts for the observation weights and, with <code>covariance = "genpop"</code>, for the estimation of <code>sigma2</code> and <code>rho</code>. When the number of species is not small compared to the number of samples, the sandwich underestimates the variance: prefer the jackknife.</li>
+<li>
+<strong>The jackknife starts each fit from the full one</strong>, which makes it much faster.</li>
+<li>
+<strong>New <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/test_coefficients.html">test_coefficients()</a></code> and <code><a href="../reference/test_coefficients.html">test_covariates()</a></code></strong>: Wald confidence intervals and tests for the entries of <code>B</code>, and, for each covariate, a test of its nullity for all species, combining the per-species tests (Simes by default, Bonferroni or Cauchy). Species observed in fewer than 10 samples are left out of the combined tests (<code>min_nonzero</code>): no variance estimator is reliable for them. <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and these functions take an <code>estimator</code> argument (sandwich, jackknife, bootstrap…).</li>
+<li>
+<strong><code>variational_var = TRUE</code> is deprecated</strong>: the variational Fisher information severely underestimates the variance of <code>B</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>The variance-covariance matrix of <code>B</code> estimated by the jackknife (<code>attr(coef(fit), "vcov_jackknife")</code>) lacked the factor <code>(n - 1)^2 / n</code>: it was about <code>n</code> times too small. Its diagonal now matches <code>standard_error(type = "jackknife")</code>.</li>
+<li>The variational variance of the off-diagonal entries of <code>Omega</code> (<code>variational_var = TRUE</code>) was <code>2 Omega_kk Omega_ll / n</code>, which ignores the symmetry of <code>Omega</code>; it is now <code>(Omega_kk Omega_ll + Omega_kl^2) / n</code>. The diagonal is unchanged.</li>
+<li>
 <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> (builtin backend) reported an objective inconsistent with its parameters and could settle far from the optimum, on data with many zeros (<a href="https://github.com/pln-team/PLNmodels/issues/186" class="external-link">#186</a>).</li>
 <li>The outer loop of <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> took any increase of the objective for convergence (<a href="https://github.com/pln-team/PLNmodels/issues/185" class="external-link">#185</a>); the best iterate is now returned. Same fix in the VE step of <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>.</li>
 <li>

@@ -13,7 +13,13 @@ of the residuals. The latter matrix can also be accessed via
 
 ``` r
 # S3 method for class 'PLNfit'
-vcov(object, type = c("main", "covariance"), ...)
+vcov(
+  object,
+  type = c("main", "covariance"),
+  estimator = NULL,
+  compute = TRUE,
+  ...
+)
 ```
 
 ## Arguments
@@ -28,6 +34,20 @@ vcov(object, type = c("main", "covariance"), ...)
   type of parameter that should be extracted. Either "main" (default)
   for \$\$B\$\$ or "covariance" for \$\$\Sigma\$\$
 
+- estimator:
+
+  estimator of the variance of B: `"sandwich"`, `"jackknife"`,
+  `"bootstrap"` or `"variational"` (see
+  [`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md)).
+  It is computed now if it was not yet (see
+  `PLNfit$compute_variance()`). By default, the first one already
+  computed in this order, else the sandwich.
+
+- compute:
+
+  if `FALSE`, an estimator not computed yet gives an error instead of
+  being computed.
+
 - ...:
 
   additional parameters for S3 compatibility. Not used
@@ -35,16 +55,17 @@ vcov(object, type = c("main", "covariance"), ...)
 ## Value
 
 A matrix of variance/covariance extracted from the PLNfit model. If
-type="main" and \\B\\ is a matrix of size d \* p, the result is a
-block-diagonal matrix with p (number of species) blocks of size d
-(number of covariates). if type="main", it is a symmetric matrix of size
-p. .
+type="main" and \\B\\ is a matrix of size d \* p, the result is a matrix
+of size dp indexed by vec(B) (species varying slowest), block-diagonal
+for the jackknife and the bootstrap. If type="covariance", it is a
+symmetric matrix of size p.
 
 ## See also
 
 [`sigma.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/sigma.PLNfit.md),
 [`coef.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/coef.PLNfit.md),
-[`standard_error.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md)
+[`standard_error.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md),
+[`confint.PLNfit()`](https://pln-team.github.io/PLNmodels/reference/confint.PLNfit.md)
 
 ## Examples
 
@@ -77,7 +98,7 @@ vcov(myPLN, type = "covariance") ## Sigma
 #> Hve  0.314137990 -0.132438893  0.16476651  0.24488384  0.0454293695
 #> Sta  0.362924348  0.256836856  0.47728754  0.61282498 -0.1214861844
 #>               Aga           Glo          Ath           Cea          Ced
-#> Che  0.3098632174  0.0891550685  0.353727827 -0.0082127250  0.338530993
+#> Che  0.3098632174  0.0891550685  0.353727827 -0.0082127249  0.338530993
 #> Hyc -0.1297205050  0.1673459173  0.103945316  0.0039354532  0.218397296
 #> Hym  0.5165586506  0.2081095666  0.386199820 -0.0183298487  0.508205902
 #> Hys  0.4304353082  0.3384325639  0.605443331 -0.0143278720  0.679301202
@@ -85,14 +106,14 @@ vcov(myPLN, type = "covariance") ## Sigma
 #> Aga  1.0971999918 -0.0603409678  0.200928585 -0.0183361573  0.221363951
 #> Glo -0.0603409678  1.1159937454  0.221937572  0.0009404136  0.223995550
 #> Ath  0.2009285847  0.2219375718  1.370455399 -0.0061664970  0.441369220
-#> Cea -0.0183361573  0.0009404136 -0.006166497  0.0343587850 -0.007036513
+#> Cea -0.0183361573  0.0009404136 -0.006166497  0.0343587849 -0.007036513
 #> Ced  0.2213639512  0.2239955503  0.441369220 -0.0070365131  0.957885785
 #> Set -0.3006623752  0.2899854377  0.090727728  0.0120159226  0.191913661
 #> All  0.5906804213 -0.0742939733  0.092563121 -0.0202543117  0.082455025
 #> Han -0.1747953815 -0.1992497800 -0.209169416  0.0029508255  0.052022386
 #> Hfo -0.8252882543  0.2991288708 -0.175283791  0.0222353747 -0.144699668
-#> Hsp -0.7898573187  0.2460594484 -0.240935567  0.0205310887 -0.130124477
-#> Hve  0.1860799494  0.0898066774  0.244323552 -0.0058373429  0.205650816
+#> Hsp -0.7898573187  0.2460594484 -0.240935567  0.0205310886 -0.130124477
+#> Hve  0.1860799494  0.0898066774  0.244323552 -0.0058373428  0.205650816
 #> Sta  0.4398415581  0.0157313629  0.307050478 -0.0119487550  0.434459255
 #>             Set          All          Han         Hfo         Hsp          Hve
 #> Che -0.06391924  0.275008258 -0.191905978 -0.37963921 -0.46472472  0.314137990

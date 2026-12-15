@@ -113,7 +113,11 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 
 
     <dt><code>vcov_coef</code></dt>
-<dd><p>matrix of sandwich estimator of the variance-covariance of B (need fixed -ie known- covariance at the moment)</p></dd>
+<dd><p>matrix: estimated variance-covariance of vec(B), from the first estimator already computed among sandwich, jackknife, bootstrap and variational (NULL if none was computed)</p></dd>
+
+
+    <dt><code>nb_nonzero</code></dt>
+<dd><p>number of samples in which each species is observed (NULL before the post-treatment)</p></dd>
 
 
     <dt><code>vcov_model</code></dt>
@@ -168,6 +172,7 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <li><p><a href="#method-PLNfit-optimize"><code>PLNfit$optimize()</code></a></p></li>
 <li><p><a href="#method-PLNfit-optimize_vestep"><code>PLNfit$optimize_vestep()</code></a></p></li>
 <li><p><a href="#method-PLNfit-postTreatment"><code>PLNfit$postTreatment()</code></a></p></li>
+<li><p><a href="#method-PLNfit-compute_variance"><code>PLNfit$compute_variance()</code></a></p></li>
 <li><p><a href="#method-PLNfit-predict"><code>PLNfit$predict()</code></a></p></li>
 <li><p><a href="#method-PLNfit-predict_cond"><code>PLNfit$predict_cond()</code></a></p></li>
 <li><p><a href="#method-PLNfit-show"><code>PLNfit$show()</code></a></p></li>
@@ -382,10 +387,39 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
 <p>The list of parameters <code>config</code> controls the post-treatment processing, with the following entries:</p><ul><li><p>jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.</p></li>
 <li><p>bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).</p></li>
-<li><p>variational_var boolean indicating whether variational Fisher information matrix should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.</p></li>
-<li><p>sandwich_var boolean indicating whether sandwich estimator should be computed to estimate the variance of the model parameters (highly underestimated). Default is FALSE.</p></li>
+<li><p>variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B. Default is FALSE.</p></li>
+<li><p>sandwich_var boolean indicating whether the sandwich estimator of the variance of B should be computed (exact, with the approximation neglecting the cross terms between B and Omega also stored). Default is FALSE.</p></li>
 <li><p>trace integer for verbosity. should be &gt; 1 to see output in post-treatments</p></li>
 </ul><p></p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-PLNfit-compute_variance"></a><div class="section">
+<h3 id="plnfit-compute-variance-"><code>PLNfit$compute_variance()</code><a class="anchor" aria-label="anchor" href="#plnfit-compute-variance-"></a></h3>
+<p>Compute an estimator of the variance of the parameters, after the fit. The
+result is stored in the fit, and used by <code><a href="standard_error.html">standard_error()</a></code>, <code><a href="vcov.PLNfit.html">vcov.PLNfit()</a></code>,
+<code><a href="confint.PLNfit.html">confint.PLNfit()</a></code>, <code><a href="test_coefficients.html">test_coefficients()</a></code> and <code><a href="test_coefficients.html">test_covariates()</a></code>, which call this method
+themselves when needed.</p><div class="section">
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">compute_variance</span><span class="op">(</span></span>
+<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sandwich"</span>, <span class="st">"jackknife"</span>, <span class="st">"bootstrap"</span>, <span class="st">"variational"</span><span class="op">)</span>,</span>
+<span>  n_resamples <span class="op">=</span> <span class="fl">100</span></span>
+<span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>type</code></dt>
+<dd><p>the estimator: <code>"sandwich"</code> (B only; the approximate sandwich is computed at the
+same time), <code>"jackknife"</code>, <code>"bootstrap"</code> or <code>"variational"</code> (deprecated), see <code><a href="standard_error.html">standard_error()</a></code>.</p></dd>
+
+      <dt><code>n_resamples</code></dt>
+<dd><p>number of bootstrap resamples.</p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
+<p>The fit, invisibly.</p>
 </div>
 
 </div>
@@ -393,7 +427,7 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <p></p><hr><a id="method-PLNfit-predict"></a><div class="section">
 <h3 id="plnfit-predict-"><code>PLNfit$predict()</code><a class="anchor" aria-label="anchor" href="#plnfit-predict-"></a></h3>
 <p>Predict position, scores or observations of new data.</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">predict</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  responses <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -402,7 +436,7 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sys.parent.html" class="external-link">parent.frame</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>A data frame in which to look for variables with which to predict. If omitted, the fitted values are used.</p></dd>
 
@@ -425,7 +459,7 @@ See the documentation for <code><a href="https://rdrr.io/r/stats/coef.html" clas
 <p>Note that <code>level = 1</code> can only be used if responses are provided,
 as the variational parameters can't be estimated otherwise. In the absence of responses, <code>level</code> is ignored and the fitted values are returned</p>
 </div><p></p><div class="section">
-<h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
+<h4 id="returns-3">Returns<a class="anchor" aria-label="anchor" href="#returns-3"></a></h4>
 <p>A matrix with predictions scores or counts.</p>
 </div>
 
@@ -434,7 +468,7 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 <p></p><hr><a id="method-PLNfit-predict_cond"></a><div class="section">
 <h3 id="plnfit-predict-cond-"><code>PLNfit$predict_cond()</code><a class="anchor" aria-label="anchor" href="#plnfit-predict-cond-"></a></h3>
 <p>Predict position, scores or observations of new data, conditionally on the observation of a (set of) variables</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">predict_cond</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  <span class="va">cond_responses</span>,</span>
@@ -443,7 +477,7 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 <span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sys.parent.html" class="external-link">parent.frame</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>a data frame containing the covariates of the sites where to predict</p></dd>
 
@@ -462,7 +496,7 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-3">Returns<a class="anchor" aria-label="anchor" href="#returns-3"></a></h4>
+<h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
 <p>A matrix with predictions scores or counts.</p>
 </div>
 
@@ -471,13 +505,13 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 <p></p><hr><a id="method-PLNfit-show"></a><div class="section">
 <h3 id="plnfit-show-"><code>PLNfit$show()</code><a class="anchor" aria-label="anchor" href="#plnfit-show-"></a></h3>
 <p>User friendly print method</p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">show</span><span class="op">(</span></span>
 <span>  model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"A multivariate Poisson Lognormal fit with"</span>, <span class="va">self</span><span class="op">$</span><span class="va">vcov_model</span>,</span>
 <span>    <span class="st">"covariance model.\n"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>model</code></dt>
 <dd><p>First line of the print output</p></dd>
 
@@ -490,7 +524,7 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 <p></p><hr><a id="method-PLNfit-print"></a><div class="section">
 <h3 id="plnfit-print-"><code>PLNfit$print()</code><a class="anchor" aria-label="anchor" href="#plnfit-print-"></a></h3>
 <p>User friendly print method</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -499,10 +533,10 @@ as the variational parameters can't be estimated otherwise. In the absence of re
 <p></p><hr><a id="method-PLNfit-clone"></a><div class="section">
 <h3 id="plnfit-clone-"><code>PLNfit$clone()</code><a class="anchor" aria-label="anchor" href="#plnfit-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNfit</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-9">Arguments<a class="anchor" aria-label="anchor" href="#arguments-9"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 
