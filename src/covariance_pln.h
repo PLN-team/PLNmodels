@@ -45,13 +45,23 @@ struct CoarseB {
             const arma::mat & h_mm, const arma::mat & h_mp, const arma::mat & h_pp) {
         if (X_.n_cols == 0) return;
         X = &X_;
-        ratio = h_mp / h_pp;
-        const arma::mat wA = A.each_col() % w;
-        wd    = wA - h_mp % ratio;
-        const arma::mat wd_damped = wd + tau * (h_mm - wA);   // h_mm - w A = w diag(Omega)
-        // overflowed point (e.g. extrapolated by SQUAREM, then rejected): cell-wise step only
-        if (!wd_damped.is_finite()) { X = nullptr; return; }
         const arma::uword n = X_.n_rows, d = X_.n_cols, p = A.n_cols;
+        ratio.set_size(n, p); wd.set_size(n, p);
+        arma::mat wd_damped(n, p);
+        bool finite = true;
+        for (arma::uword j = 0; j < p; j++) {
+            const double *a = A.colptr(j), *mm = h_mm.colptr(j), *mp = h_mp.colptr(j), *pp = h_pp.colptr(j);
+            double *ra = ratio.colptr(j), *wdj = wd.colptr(j), *wdd = wd_damped.colptr(j);
+            for (arma::uword i = 0; i < n; i++) {
+                const double wa = w[i] * a[i];
+                ra[i]  = mp[i] / pp[i];
+                wdj[i] = wa - mp[i] * ra[i];
+                wdd[i] = wdj[i] + tau * (mm[i] - wa);   // h_mm - w A = w diag(Omega)
+                finite = finite && std::isfinite(wdd[i]);
+            }
+        }
+        // overflowed point (e.g. extrapolated by SQUAREM, then rejected): cell-wise step only
+        if (!finite) { X = nullptr; return; }
         // all the E_j at once: column j of XX' wd_damped is vec(E_j), XX[i, (k, l)] = X_ik X_il
         arma::mat XX(n, d * d);
         for (arma::uword k = 0; k < d; k++)
@@ -200,12 +210,31 @@ struct CovTraitsBase {
         arma::mat & out_M, arma::mat & out_psi)
     {
         if (!cb.active()) { solve_blocks(h_mm, h_mp, h_pp, det, r_M, r_psi, out_M, out_psi); return; }
+        // element-wise work fused in three passes (it dominates the cost of this step)
         const arma::mat & X = *cb.X;
-        const arma::mat XC1 = X * cb.solve(X.t() * (r_M - cb.ratio % r_psi));
-        solve_blocks(h_mm, h_mp, h_pp, det, r_M - cb.wd % XC1, r_psi, out_M, out_psi);
-        const arma::mat D = XC1 - X * cb.solve(X.t() * (cb.wd % out_M));
-        out_M   += D;
-        out_psi -= cb.ratio % D;
+        const arma::uword N = r_M.n_elem;
+        const double *rm = r_M.memptr(), *rp = r_psi.memptr(), *ra = cb.ratio.memptr(), *wd = cb.wd.memptr(),
+                     *mm = h_mm.memptr(), *mp = h_mp.memptr(), *pp = h_pp.memptr(), *dt = det.memptr();
+        arma::mat T(arma::size(r_M));
+        double * t = T.memptr();
+        for (arma::uword k = 0; k < N; k++) t[k] = rm[k] - ra[k] * rp[k];               // Z'r = X' T
+        const arma::mat XC1 = X * cb.solve(X.t() * T);
+        out_M.set_size(arma::size(r_M)); out_psi.set_size(arma::size(r_M));
+        double *om = out_M.memptr(), *op = out_psi.memptr();
+        const double * x1 = XC1.memptr();
+        for (arma::uword k = 0; k < N; k++) {                                            // blocks^-1 (r - H Z c1)
+            const double a = rm[k] - wd[k] * x1[k];
+            om[k] = (pp[k] * a - mp[k] * rp[k]) / dt[k];
+            op[k] = (mm[k] * rp[k] - mp[k] * a) / dt[k];
+            t[k]  = wd[k] * om[k];                                                       // (HZ)' z = X' T
+        }
+        const arma::mat XC2 = X * cb.solve(X.t() * T);
+        const double * x2 = XC2.memptr();
+        for (arma::uword k = 0; k < N; k++) {
+            const double D = x1[k] - x2[k];
+            om[k] += D;
+            op[k] -= ra[k] * D;
+        }
     }
 
     // Truncated Newton step (Newton-CG) in (M, ψ = log S²), Omega fixed, B profiled.
@@ -235,6 +264,14 @@ struct CovTraitsBase {
         arma::mat h_mm, h_mp, h_pp, det;
         joint_blocks(M, s, A, S2, Y, w, grad_M, grad_psi, MO, h_mm, h_mp, h_pp, det);
         const CoarseB cb(Xc, A, w, h_mm, h_mp, h_pp);
+        if (cg_max <= 1) {
+            // a single preconditioned step (two-level, or cell-wise), of unit length as the
+            // cell-wise Newton step: no conjugate gradient bookkeeping
+            solve_two_level(h_mm, h_mp, h_pp, det, cb, grad_M, grad_psi, step_M, step_psi);
+            Q_step = project(step_M);
+            QstepO = Derived::times_Omega(Q_step, s);
+            return;
+        }
         step_M.zeros(arma::size(grad_M)); step_psi.zeros(arma::size(grad_M));
         Q_step.zeros(arma::size(grad_M)); QstepO.zeros(arma::size(grad_M));
         arma::mat r_M = grad_M, r_psi = grad_psi, z_M, z_psi;
