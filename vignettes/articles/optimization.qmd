@@ -251,7 +251,9 @@ them with a profiled, saddle-aware trust-region Newton.
 
 **Profiling.** The score block $(\mathbf M,\boldsymbol\psi)$ is concave and is
 solved by a per-observation Newton VE-step (a $q\times q$ solve for each
-$\mathbf m_i$, plus a fixed point for $\mathbf s_i^2$). This defines the profiled
+$\mathbf m_i$, plus a fixed point for $\mathbf s_i^2$, safeguarded by a line search
+since it is not exact: otherwise the profiled objective is not continuous and the trust
+region collapses). This defines the profiled
 objective on the loadings alone,
 $$
 g(\mathbf B,\mathbf C)=\max_{\mathbf M,\mathbf S^2}J(\mathbf B,\mathbf C,\mathbf M,\mathbf S^2).
@@ -275,11 +277,18 @@ evaluations plus $n$ small solves.
 **Saddle-aware trust region.** The reduced Hessian is *indefinite* (the landscape
 is saddle-rich), so $g$ is maximized with a **trust-region** method whose
 subproblem is solved by a **preconditioned Steihaug conjugate gradient**. The
-preconditioner is the analytic diagonal of $J_{\theta\theta}$ (a Jacobi metric
-that absorbs the very different scales of $\mathbf B$ and $\mathbf C$), and the
-conjugate gradient follows negative-curvature directions to the trust-region
-boundary — precisely the directions that let the iterate *escape saddles* rather
-than stall at them. On the benchmark data sets it reaches a bound comparable to that
+outer block $J_{\theta\theta}$ is block-diagonal by species: the preconditioner, which
+is also the metric of the trust region, is made of its blocks of size $(d+q)\times(d+q)$
+in $(\mathbf B_{\cdot j},\mathbf C_{j\cdot})$, inverted once per outer iteration
+(`precond = "block"`). It absorbs the very different scales of $\mathbf B$ and
+$\mathbf C$ and their coupling within a species; its diagonal alone (`precond =
+"jacobi"`, the former default) took about twice as many outer iterations and two to four times as
+many conjugate gradient iterations. The conjugate gradient follows negative-curvature
+directions to the trust-region boundary — precisely the directions that let the iterate
+*escape saddles* rather than stall at them. Most of the time goes into the profiling at
+the trial points; the VE step starts there from the first-order prediction
+$\varphi-J_{\varphi\varphi}^{-1}J_{\varphi\theta}\,\mathbf s$ of the profiled
+scores, a by-product of the Hessian–vector product. On the benchmark data sets it reaches a bound comparable to that
 of `nlopt`, higher in most cases, in one to two orders of magnitude fewer outer
 iterations.
 

@@ -25,9 +25,11 @@ datasets — not recommended).
 The \code{"builtin"} backend profiles out the variational parameters \verb{(M, S)} with a
 per-observation Newton VE-step and optimises the loadings \verb{(B, C)} with a saddle-aware
 trust-region Newton on the resulting objective (analytic Schur Hessian-vector products,
-Jacobi-preconditioned Steihaug-CG). It reliably reaches a higher variational bound than
-\code{"nlopt"} on small/moderate data at comparable speed, and is faster on large data;
-tuning keys in \code{config_optim}: \code{cg_maxit}, \code{maxit_out}, \code{ftol_out}, \code{gtol}, \code{delta0}.
+Steihaug-CG preconditioned by the species blocks of the Hessian in \verb{(B, C)}). It
+reaches a higher variational bound than \code{"nlopt"} on most data sets, faster on small and
+moderate data;
+tuning keys in \code{config_optim}: \code{cg_maxit}, \code{maxit_out}, \code{ftol_out}, \code{gtol}, \code{delta0},
+\code{precond} (\code{"block"}, default, or \code{"jacobi"}, its diagonal only, the former default).
 On large data (many samples and variables) the reduced-Hessian landscape is indefinite
 and the outer trust-region iteration converges slowly but keeps improving the bound, so
 it is capped by \code{maxit_out} (default 150) rather than by the gradient tolerance: the
