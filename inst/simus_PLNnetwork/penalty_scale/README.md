@@ -121,7 +121,8 @@ ne dit rien de la sélection. Un taux de zéros plus faible serait plus instruct
   trichoptera, les pénalités 3, 1 et 0.3 donnaient 1, 19 et 35 arêtes ; converties, 0, 31
   et 56).
 - Le critère n'est plus fixe : l'algorithme alterné cherche un point fixe, les poids de
-  pénalité étant recalculés à chaque M-step.
+  pénalité étant recalculés à chaque M-step. (Corrigé en décembre 2026 : l'échelle est
+  désormais figée au départ de chaque ajustement, voir `../frozen_scale/`.)
 - Avec `penalize_diagonal = TRUE`, l'échelle des corrélations gonfle les variances de façon
   multiplicative (`Σ_ii = S_ii (1 + λ)`) : combinaison à éviter.
 

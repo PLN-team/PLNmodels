@@ -146,26 +146,9 @@ struct CovTraitsBase {
         return data_term - Derived::elbo_cov(s, w_bar, p);
     }
 
-    // Joint Newton step for (M, ψ) where ψ = log(S²): diagonal 2×2 per (i,j).
-    // MO (output) = M * Omega — returned so the caller can reuse it for penalty/Armijo
-    // without an extra O(n p²) matrix product.
-    template <typename State>
-    static void compute_joint_step_MS(
-        const arma::mat & M, const State & s,
-        const arma::mat & A, const arma::mat & S2,
-        const arma::mat & Y, const arma::vec & w,
-        arma::mat & grad_M, arma::mat & step_M,
-        arma::mat & grad_psi, arma::mat & step_psi,
-        arma::mat & MO)
-    {
-        arma::mat h_mm, h_mp, h_pp, det;
-        joint_blocks(M, s, A, S2, Y, w, grad_M, grad_psi, MO, h_mm, h_mp, h_pp, det);
-        solve_blocks(h_mm, h_mp, h_pp, det, grad_M, grad_psi, step_M, step_psi);
-    }
-
     // Gradient in (M, ψ) and the cell-wise 2×2 diagonal blocks of the Hessian
-    // (h_mm, h_mp, h_pp, with det their clamped determinant), used by the joint
-    // Newton step and as the preconditioner of the Newton-CG step.
+    // (h_mm, h_mp, h_pp, with det their clamped determinant), used by the cell-wise
+    // Newton step and as the preconditioner of the Newton-CG step (newton_cg_step).
     template <typename State>
     static void joint_blocks(
         const arma::mat & M, const State & s,

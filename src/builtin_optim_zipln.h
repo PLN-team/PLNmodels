@@ -76,22 +76,14 @@ Rcpp::List builtin_vestep_zipln_impl(
         const arma::mat one_m_R = 1.0 - R;
         const arma::mat A_eff   = one_m_R % A;
 
+        // Newton step (cell-wise, two-level or Newton-CG, see newton_cg_step)
         arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
-        double slope;
-        if (!use_cg) {
-            CovTraitsBase<Traits>::compute_joint_step_MS(M_res, state, A_eff, S2, d.Y, d.w,
-                                                           grad_M, step_M, grad_psi, step_psi, MresO);
-            Q_step = project(step_M);
-            QstepO = Traits::times_Omega(Q_step, state);
-            slope  = -arma::accu(grad_M % Q_step) - arma::accu(grad_psi % step_psi);
-        } else {
-            CovTraitsBase<Traits>::newton_cg_step(M_res, state, A_eff, S2, d.Y, d.w, project,
-                                                  (coarse && do_profile) ? d.X : arma::mat(),
-                                                  std::max(1, cg_max), cg_tol,
-                                                  grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
-            // exact directional derivative: Q M Omega = M_res Omega is in null(X')
-            slope  = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
-        }
+        CovTraitsBase<Traits>::newton_cg_step(M_res, state, A_eff, S2, d.Y, d.w, project,
+                                              (coarse && do_profile) ? d.X : arma::mat(),
+                                              std::max(1, cg_max), cg_tol,
+                                              grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
+        // exact directional derivative: Q M Omega = M_res Omega is in null(X')
+        double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
         const double f0 = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A_eff);
         if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }   // overflowed starting point
         if (slope >= 0.0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));

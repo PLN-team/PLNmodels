@@ -32,16 +32,16 @@ ZIPLN_param(
 \item{penalty}{a user-defined penalty to sparsify the residual covariance. Defaults to 0 (no sparsity). With the default \code{penalty_scale = "correlation"}, it applies on the scale of the correlations and lies between 0 and 1 (a penalty above 1 gives the empty network); \code{penalty_scale = "covariance"} gives back the behavior of version 1.3.2.}
 
 \item{penalize_diagonal}{boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is \code{FALSE}.
-Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho} on the covariance
-scale, \eqn{\Sigma_{ii} = S_{ii} (1 + \rho)} on the correlation scale), which the VE step then feeds back into
-the residual covariance \eqn{S}: along the path, the network may then never become empty, and the latent
-variances diverge (#180).}
+Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho_{ii}}, with
+\eqn{\rho_{ii}} the penalty on the diagonal), which the VE step then feeds back into the residual covariance
+\eqn{S}: along the path, the network may then never become empty, and the latent variances diverge (#180).}
 
 \item{penalty_weights}{either a single or a list of p x p matrix of weights (default: all weights equal to 1) to adapt the amount of shrinkage to each pairs of node. Must be symmetric with positive values.}
 
 \item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
-\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the current residual covariance.
+\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
+start of the fit.
 This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. \code{"covariance"}, the only

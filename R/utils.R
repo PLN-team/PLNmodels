@@ -18,7 +18,10 @@ residual_covariance <- function(fit, X, w = rep(1, nrow(X))) {
 }
 
 ## Penalty matrix of the graphical Lasso: penalty * weights, times
-## sqrt(S_ii S_jj) on the correlation scale (graphical Lasso on the correlations)
+## sqrt(S_ii S_jj) on the correlation scale (graphical Lasso on the correlations).
+## Network fits pass the residual covariance of their starting point, so that the
+## penalty, hence the criterion maximized by the alternating loop, is fixed along
+## the fit (#203)
 glasso_penalty <- function(penalty, weights, S, scale = "covariance") {
   rho <- penalty * weights
   if (identical(scale, "correlation")) rho <- rho * tcrossprod(sqrt(diag(as.matrix(S))))

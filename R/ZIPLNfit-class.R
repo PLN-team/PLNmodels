@@ -798,7 +798,7 @@ ZIPLNfit_sparse <- R6Class(
     rho    = NA, # the p x p penalty weight
     glasso_status    = "converged", # how the last graphical Lasso call ended
     scale      = "covariance", # the scale of the penalty: "covariance" or "correlation"
-    rho_glasso = NULL, # the penalty matrix of the last graphical Lasso call
+    rho_glasso = NULL, # the penalty matrix of the graphical Lasso, set at the first M step of the fit
     glasso_nonconv   = 0L,   # number of non-converged graphical Lasso calls
     glasso_indef     = 0L,   # number of graphical Lasso calls with an indefinite wi
     gamma_ebic       = 0.5,  # the tuning parameter of the EBIC
@@ -809,13 +809,14 @@ ZIPLNfit_sparse <- R6Class(
     floor   = NULL, # lower bound on exp(O + M) for the degenerate species, if any
     floored = NULL, # species bounded by the floor so far (logical)
     newly_floored = FALSE, # did the last projection bound a new species?
-    ## Not on the correlation scale, where the penalty changes with the residual
-    ## covariance at each iteration, nor when a species has just been floored,
-    ## the previous iterates no longer being feasible
+    ## Not when a species has just been floored, the previous iterates no longer being
+    ## feasible (the penalty is fixed along the fit, on the scale of its starting point)
     objective_is_comparable = function() {
-      private$scale != "correlation" && !private$newly_floored
+      !private$newly_floored
     },
-    ## The penalty and the floor change the fixed-point map along the iterations
+    ## Not accelerated: with the penalty fixed along the fit, SQUAREM works (better bounds on
+    ## real data), but in simulations with a known network it recovers the same networks
+    ## for 20 to 45 % more time (December 2026)
     accelerable = FALSE,
     n_floor = 0L,   # cells at the floor in the last iteration
     ## As in PLNnetworkfit, the floor applies to a species once its latent
@@ -861,8 +862,9 @@ ZIPLNfit_sparse <- R6Class(
       private$optimizer$Omega <-
         function(M, X, B, S2) {
           S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
-          ## kept for the penalized objective
-          private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale)
+          ## penalty on the scale of the starting point, fixed along the fit (#203)
+          if (is.null(private$rho_glasso))
+            private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale)
           out <- graphical_lasso(S, rho = private$rho_glasso)
           private$glasso_status <- out$status
           if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
@@ -881,6 +883,7 @@ ZIPLNfit_sparse <- R6Class(
       private$floored <- if (is.null(control$floored)) rep(FALSE, self$p) else control$floored
       private$n_floor <- 0L
       control$floored <- NULL
+      private$rho_glasso <- NULL # set at the first M step
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
       private$monitoring$floored <- private$floored

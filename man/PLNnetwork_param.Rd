@@ -65,16 +65,16 @@ so does an alternating loop run to a tighter tolerance, in twice the time
 \item{min_ratio}{the penalty grid ranges from the minimal value that produces a sparse to this value multiplied by \code{min_ratio}. Default is 0.1.}
 
 \item{penalize_diagonal}{boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is \code{FALSE}.
-Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho} on the covariance
-scale, \eqn{\Sigma_{ii} = S_{ii} (1 + \rho)} on the correlation scale), which the VE step then feeds back into
-the residual covariance \eqn{S}: along the path, the network may then never become empty, and the latent
-variances diverge (#180).}
+Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho_{ii}}, with
+\eqn{\rho_{ii}} the penalty on the diagonal), which the VE step then feeds back into the residual covariance
+\eqn{S}: along the path, the network may then never become empty, and the latent variances diverge (#180).}
 
 \item{penalty_weights}{either a single or a list of p x p matrix of weights (default: all weights equal to 1) to adapt the amount of shrinkage to each pairs of node. Must be symmetric with positive values.}
 
 \item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
-\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the current residual covariance.
+\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
+start of the fit.
 This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. \code{"covariance"}, the only
@@ -186,7 +186,8 @@ None of these estimators of the variance is needed at fitting time: \code{\link[
 \code{PLNnetwork_param()} adds two parameters controlling the alternating GLASSO/VEM loop; the other
 entries of \code{config_optim} control the inception PLN and the VE steps, with the defaults of \code{\link[=PLN_param]{PLN_param()}}:
 \itemize{
-\item "ftol_out" outer alternating solver stops when the objective changes by less than ftol_out (relative). Default is 1e-5
+\item "ftol_out" outer alternating solver stops when the penalized objective (see the field \code{pen_loglik} of a
+\code{\link{PLNnetworkfit}}) changes by less than ftol_out (relative). Default is 1e-5
 \item "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 20
 }
 
@@ -197,15 +198,19 @@ PLN then shared.
 \section{Scale of the penalty}{
 
 With \code{penalty_scale = "correlation"}, the penalty on the pair \eqn{(i, j)} is \eqn{\lambda w_{ij} \sqrt{S_{ii} S_{jj}}},
-recomputed at each M step from the current residual covariance \eqn{S}. Without weights, the precision matrix is
+where \eqn{S} is the residual covariance at the start of the fit, that is of the previous fit along the path (warm
+start). Without weights, the precision matrix is
 \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the
 covariance scale. The grid of penalties is built on
-the residual correlation of the inception, and lies between 0 and 1. Since the weights depend on \eqn{S}, the
-alternating optimization does not maximize a fixed penalized criterion: it looks for a fixed point.
+the residual correlation of the inception, and lies between 0 and 1. The scale is set once per fit, so that the
+alternating optimization maximizes a fixed penalized criterion, the field \code{pen_loglik} of the fit; it would look for
+a fixed point if the scale followed the residual covariance along the iterations. In the simulations of
+\verb{inst/simus_PLNnetwork/frozen_scale/}, the two give the same networks, and the fixed scale halves the number of
+iterations.
 
-It is the default since version 1.3.3. In simulations with a known network (a hundred configurations of graph,
+It is the default since version 1.4.0. In simulations with a known network (a hundred configurations of graph,
 sample size, dimension, latent variances and abundances, with or without species absent from groups of samples),
 the edges were recovered better on the correlation scale in every configuration, the more so as the latent
 variances differed between species, and the time was the same.

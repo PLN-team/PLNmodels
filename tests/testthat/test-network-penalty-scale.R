@@ -89,23 +89,38 @@ test_that("the penalty on the correlation scale is the graphical Lasso on the co
                tolerance = 1e-8)
 })
 
-test_that("pen_loglik is the criterion that the M step maximizes, on both scales", {
+test_that("pen_loglik is the criterion that the alternating optimization maximizes, on both scales", {
   n <- nrow(trichoptera)
   for (scale in c("correlation", "covariance")) {
     nets <- PLNnetwork(Abundance ~ 1, trichoptera,
                        control = PLNnetwork_param(trace = 0, n_penalties = 4, penalty_scale = scale))
     for (m in nets$models) {
-      ## the diagonal is not penalized: the variances of the fit are those of S
-      rho <- PLNmodels:::glasso_penalty(m$penalty, m$penalty_weights, m$model_par$Sigma, scale)
-      expect_equal(m$pen_loglik, m$loglik - .5 * n * sum(abs(rho * as.matrix(m$model_par$Omega))))
+      expect_equal(m$pen_loglik, -tail(m$optim_par$pen_objective, 1))
       expect_lte(m$pen_loglik, m$loglik)
     }
     expect_equal(nets$criteria$pen_loglik, vapply(nets$models, function(m) m$pen_loglik, numeric(1)))
+    ## on the covariance scale, the penalty does not depend on S
+    if (scale == "covariance") for (m in nets$models) {
+      rho <- PLNmodels:::glasso_penalty(m$penalty, m$penalty_weights, m$model_par$Sigma, scale)
+      expect_equal(m$pen_loglik, m$loglik - .5 * n * sum(abs(rho * as.matrix(m$model_par$Omega))))
+    }
     ## for a sparse ZIPLN fit, it is the objective of the optimization
     zi <- ZIPLNnetwork(Abundance ~ 1, trichoptera,
                        control = ZIPLNnetwork_param(trace = 0, n_penalties = 3, penalty_scale = scale))
     for (m in zi$models) expect_equal(m$pen_loglik, -tail(m$optim_par$objective, 1))
   }
+})
+
+test_that("the scale of the penalty is fixed along a fit, so that the alternating optimization is an ascent (#203)", {
+  ## without the floor, whose projection is not an ascent step; the VE step is partial
+  ## (maxit_ve = 1) but its line search makes it an ascent
+  nets <- PLNnetwork(Abundance ~ 1, trichoptera,
+                     control = PLNnetwork_param(trace = 0, n_penalties = 6, latent_floor = NULL))
+  zi <- suppressWarnings(ZIPLNnetwork(Abundance ~ 1, trichoptera,
+                                      control = ZIPLNnetwork_param(trace = 0, n_penalties = 3, latent_floor = NULL)))
+  increases <- function(obj) if (length(obj) < 2) 0 else max(diff(obj) / abs(obj[-1]))
+  for (m in nets$models) expect_lte(increases(m$optim_par$pen_objective), 1e-10)
+  for (m in zi$models)   expect_lte(increases(m$optim_par$objective), 1e-10)
 })
 
 test_that("PLNnetwork: on the correlation scale the penalties are between 0 and 1, from the empty network", {
