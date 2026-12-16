@@ -141,4 +141,9 @@ myZIPLNs <- ZIPLNnetwork(Abundance ~ 1, data = trichoptera, zi = "single")
     sparsifying penalty = 0.07468444 
 
 #>  DONE!
+#> Warning: ! 1 of the 30 fits stopped at the maximal number of iterations (`maxit_out`)
+#>   before convergence, for penalties 0.165.
+#> ℹ Their criteria may be irregular along the penalty path. Increase `maxit_out`
+#>   in `config_optim`; non-converged fits are circled in `plot()`, and their
+#>   iterations are shown by `plot(type = "diagnostic")`.
 ```

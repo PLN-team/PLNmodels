@@ -55,7 +55,11 @@ plot(
 - type:
 
   a character, either "criteria", "stability" or "diagnostic" for the
-  type of plot.
+  type of plot. "criteria" circles the fits stopped by `maxit_out`
+  before convergence. "diagnostic" shows the criterion maximized by each
+  fit (minus the penalized bound) along the iterations of the
+  alternating optimization, the iterations where a new species is
+  bounded by the latent floor in red.
 
 - criteria:
 
@@ -150,6 +154,20 @@ fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 
 #>  Post-treatments
 #>  DONE!
+#> Warning: ! 1 species is degenerate, in 15 of the 30 models: "Hve".
+#> ℹ Their zeros are fitted by latent means going to minus infinity: their latent
+#>   variance exceeds 100, or is kept from growing by the latent floor (see
+#>   `latent_floor` in `PLNnetwork_param()`).
+#> ℹ This happens to species that are often absent but abundant when present,
+#>   notably those absent from a whole group of samples: adding the covariate that
+#>   explains the absences helps for these (see `structural_zeros()`).
+#> ℹ See the fields degenerate_species and floored_species of a fit, and
+#>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.
+#> Warning: ! 1 of the 30 fits stopped at the maximal number of iterations (`maxit_out`)
+#>   before convergence, for penalties 0.159.
+#> ℹ Their criteria may be irregular along the penalty path. Increase `maxit_out`
+#>   in `config_optim`; non-converged fits are circled in `plot()`, and their
+#>   iterations are shown by `plot(type = "diagnostic")`.
 if (FALSE) { # \dontrun{
 plot(fits)
 } # }

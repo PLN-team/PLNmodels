@@ -197,14 +197,14 @@ A diagnostic of the optimization process is available via the
 network_models$convergence %>% head() %>% knitr::kable()
 ```
 
-|  | param | nb_param | status | backend | objective | iterations | pen_objective | convergence | glasso_nonconverged | glasso_stalled | glasso_indefinite | n_floor | floored |
-|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| out | 0.3942411 | 34 | 3 | newton | 1109.398 | 2 | 1109.398 | 2.997885e-08 | 0 | 0 | 0 | 0 | FALSE |
-| elt | 0.3641490 | 35 | 3 | newton | 1108.661 | 2 | 1109.364 | 4.308137e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.02 | 2 | 1109.284 | 5.341751e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.94 | 2 | 1109.161 | 8.029002e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.226 | 3 | 1108.929 | 8.408633e-06 | 0 | 0 | 0 | 0 | FALSE |
-| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.334 | 3 | 1108.628 | 9.089864e-06 | 0 | 0 | 0 | 0 | FALSE |
+|  | param | nb_param | status | backend | objective | iterations | pen_objective | convergence | new_floor | converged | glasso_nonconverged | glasso_stalled | glasso_indefinite | n_floor | floored | scale |
+|:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| out | 0.3942411 | 34 | 3 | newton | 1109.398 | 2 | 1109.398 | 2.997885e-08 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 |
+| elt | 0.3641490 | 35 | 3 | newton | 1108.661 | 2 | 1109.364 | 4.308137e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 |
+| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.02 | 2 | 1109.284 | 5.341751e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 |
+| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.94 | 2 | 1109.161 | 8.029002e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 |
+| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.226 | 3 | 1108.929 | 8.408633e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.072155 |
+| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.334 | 3 | 1108.628 | 9.089864e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.077148 |
 
 An nicer view of this output comes with the option “diagnostic” in the
 `plot` method:
@@ -386,10 +386,10 @@ my_graph <- plot(model_StARS, plot = FALSE)
 my_graph
 ```
 
-    ## IGRAPH a86f8e6 UNW- 17 4 -- 
+    ## IGRAPH 3a2231c UNW- 17 4 -- 
     ## + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
     ## | label.color (v/c), weight (e/n), width (e/n), color (e/c)
-    ## + edges from a86f8e6 (vertex names):
+    ## + edges from 3a2231c (vertex names):
     ## [1] Hym--Psy Psy--Han Psy--Sta Hfo--Hsp
 
 ``` r

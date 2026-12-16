@@ -87,7 +87,7 @@ See the documentation for <code><a href="plot.PLNnetworkfit.html">plot()</a></co
 
 
     <dt><code>floored_species</code></dt>
-<dd><p>names of the species whose variational means are bounded by <code>latent_floor</code>: those whose latent variance has exceeded the threshold of <code>degenerate_species</code> during the optimization, of this fit or of the previous ones along the penalty path</p></dd>
+<dd><p>names of the species whose variational means are bounded by <code>latent_floor</code>: those whose latent variance has exceeded <code>floor_threshold</code> (see <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code>) during the optimization, of this fit or of the previous ones along the penalty path</p></dd>
 
 
     <dt><code>n_edges</code></dt>
@@ -99,7 +99,7 @@ See the documentation for <code><a href="plot.PLNnetworkfit.html">plot()</a></co
 
 
     <dt><code>pen_loglik</code></dt>
-<dd><p>variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: <code>loglik - n/2 * sum(abs(rho * Omega))</code>, where <code>rho</code> is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \(\sqrt{S_{ii} S_{jj}}\), with <code>S</code> the residual covariance of the starting point of the fit</p></dd>
+<dd><p>variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: <code>loglik - n/2 * sum(abs(rho * Omega))</code>, where <code>rho</code> is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \(s_i s_j\), with \(s_i = \sqrt{S_{ii}}\) and <code>S</code> the residual covariance of the starting point of the fit (with <code>scale_ratchet</code>, \(s_i\) of a semi-degenerate species is at least its value in the previous fit along the path)</p></dd>
 
 
     <dt><code>ebic_gamma</code></dt>

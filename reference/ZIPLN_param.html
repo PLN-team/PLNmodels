@@ -107,7 +107,8 @@ Penalizing the diagonal inflates the latent variances (\(\Sigma_{ii} = S_{ii} + 
 <dd><p>character, the scale on which the l1 penalty applies. <code>"correlation"</code> (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
 \(\lambda \sqrt{S_{ii} S_{jj}}\) on the pair \((i, j)\), where \(S\) is the residual covariance at the
-start of the fit.
+start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
+penalty of <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code>).
 This amounts to applying the graphical-Lasso to the residual <em>correlation</em> matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. <code>"covariance"</code>, the only

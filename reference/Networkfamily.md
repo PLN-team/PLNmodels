@@ -286,7 +286,10 @@ graph
 
 ### `Networkfamily$plot_objective()`
 
-Plot objective value of the optimization problem along the penalty path
+Plot the criterion maximized by each fit (minus the penalized bound)
+along the iterations of the alternating optimization, down the penalty
+path; in red, the iterations where a new species is bounded by the
+latent floor
 
 #### Usage
 

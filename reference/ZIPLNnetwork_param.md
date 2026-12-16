@@ -80,16 +80,18 @@ ZIPLNnetwork_param(
   (default) penalizes the entries of the precision matrix on the scale
   of the variables, with a penalty \\\lambda \sqrt{S\_{ii} S\_{jj}}\\ on
   the pair \\(i, j)\\, where \\S\\ is the residual covariance at the
-  start of the fit. This amounts to applying the graphical-Lasso to the
-  residual *correlation* matrix and rescaling the result, the
-  correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008),
-  and makes the penalties dimensionless, between 0 and 1.
-  `"covariance"`, the only behavior until version 1.3.2, penalizes the
-  entries of the precision matrix as they are. These are not scale
-  invariant: a species with a large latent variance then has nearly free
-  edges, and one that is often absent but abundant when present ends up
-  connected to most of the others (see the field `degenerate_species` of
-  a
+  start of the fit (bounded below along the path for the semi-degenerate
+  species: see the section on the scale of the penalty of
+  [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md)).
+  This amounts to applying the graphical-Lasso to the residual
+  *correlation* matrix and rescaling the result, the correlation-based
+  estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the
+  penalties dimensionless, between 0 and 1. `"covariance"`, the only
+  behavior until version 1.3.2, penalizes the entries of the precision
+  matrix as they are. These are not scale invariant: a species with a
+  large latent variance then has nearly free edges, and one that is
+  often absent but abundant when present ends up connected to most of
+  the others (see the field `degenerate_species` of a
   [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)).
   See the section on the scale of the penalty.
 
@@ -97,10 +99,7 @@ ZIPLNnetwork_param(
 
   a positive number \\\epsilon\\ (default `1e-3`), or `NULL` for no
   floor: a floor on the variational means of the degenerate species. As
-  soon as the latent variance of a species exceeds the threshold of the
-  field `degenerate_species` of a
-  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)
-  (100, see `options(PLNmodels.latent_variance_threshold = )`) during
+  soon as the latent variance of a species exceeds a threshold during
   the optimization, its variational means are kept above \\\log
   \epsilon - O\\, that is \\\exp(O + M) \geq \epsilon\\, in this fit and
   in the following ones along the penalty path. The species concerned
@@ -108,7 +107,17 @@ ZIPLNnetwork_param(
   preparation of the data: the species are found by the optimization
   itself. The floor restricts the variational family, not the model, and
   stops the latent variances from diverging. It leaves a fit without
-  degenerate species exactly as it is.
+  degenerate species exactly as it is. The threshold is
+  `floor_threshold` in
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
+  (an entry of `config_optim`, 30 by default), and that of the field
+  `degenerate_species` of a
+  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)
+  in
+  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)
+  and
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+  (100, see `options(PLNmodels.latent_variance_threshold = )`).
 
 - config_post:
 
@@ -149,7 +158,11 @@ defaults values are different than those used in
   is set by default to 1e-6
 
 - "maxit_out" (max number of iterations for the outer loop) is set by
-  default to 50
+  default to 200
+
+- the latent floor applies above the threshold of the field
+  `degenerate_species` (100), not above `floor_threshold` (see
+  `latent_floor`)
 
 ## References
 

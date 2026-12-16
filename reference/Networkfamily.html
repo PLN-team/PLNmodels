@@ -277,7 +277,9 @@ natural direction, on the same scale as the log-likelihood.</p></dd>
 
 <p></p><hr><a id="method-Networkfamily-plot_objective"></a><div class="section">
 <h3 id="networkfamily-plot-objective-"><code>Networkfamily$plot_objective()</code><a class="anchor" aria-label="anchor" href="#networkfamily-plot-objective-"></a></h3>
-<p>Plot objective value of the optimization problem along the penalty path</p><div class="section">
+<p>Plot the criterion maximized by each fit (minus the penalized bound) along the
+iterations of the alternating optimization, down the penalty path; in red, the iterations
+where a new species is bounded by the latent floor</p><div class="section">
 <h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">Networkfamily</span><span class="op">$</span><span class="fu">plot_objective</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">

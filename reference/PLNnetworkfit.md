@@ -51,9 +51,11 @@ the class
 - `floored_species`:
 
   names of the species whose variational means are bounded by
-  `latent_floor`: those whose latent variance has exceeded the threshold
-  of `degenerate_species` during the optimization, of this fit or of the
-  previous ones along the penalty path
+  `latent_floor`: those whose latent variance has exceeded
+  `floor_threshold` (see
+  [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md))
+  during the optimization, of this fit or of the previous ones along the
+  penalty path
 
 - `n_edges`:
 
@@ -70,9 +72,10 @@ the class
   criterion that the alternating optimization maximizes:
   `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty
   matrix of the graphical Lasso, that is the penalty times the penalty
-  weights and, on the correlation scale, times \\\sqrt{S\_{ii}
-  S\_{jj}}\\, with `S` the residual covariance of the starting point of
-  the fit
+  weights and, on the correlation scale, times \\s_i s_j\\, with \\s_i =
+  \sqrt{S\_{ii}}\\ and `S` the residual covariance of the starting point
+  of the fit (with `scale_ratchet`, \\s_i\\ of a semi-degenerate species
+  is at least its value in the previous fit along the path)
 
 - `ebic_gamma`:
 
