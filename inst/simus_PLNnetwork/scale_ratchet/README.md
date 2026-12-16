@@ -264,6 +264,64 @@ Mais sur le type oaks, il fait nettement moins bien :
 Sans cliquet, l'échelle retombe après le bond, et l'espèce redevient un hub plus loin sur le
 chemin. Sur `contaminated`, le refit seul perd aussi un peu (F1 −0,0015).
 
+## Échelle figée à l'inception (re-test)
+
+L'alternative à un critère qui dépend du chemin est une échelle fixée une fois pour tout le
+chemin, à partir de l'inception. Ce gel avait été écarté en #203 (hubs sous contamination). Il
+est re-testé ici, avec une variante : détecter les espèces semi-dégénérées dans l'inception
+(fit diagonal), par leur variance, et ne figer l'échelle que pour elles. Prototype par
+remplacement de `penalty_scale_of()` dans l'espace de noms (`inception_proto.R`), rien dans le
+package. Variantes : `default` (cliquet + refit), `none` (#208 seul), `inception` (échelle de
+l'inception pour toutes les espèces), `detect` (échelle de l'inception pour les espèces de
+variance d'inception supérieure à 5, échelle du départ de chaque fit pour les autres).
+
+**Sur oaks, les hubs ne se détectent pas dans l'inception** (`inception_oaks_diag.R`). Les
+espèces devenues hubs (b_OTU_235, _37, _59, _329, _1431, f_OTU_1090) y ont une variance
+ordinaire, de 1,1 à 2,8, sous celle de beaucoup d'autres espèces. À l'inverse, f_OTU_4
+(variance 13 à l'inception) ne devient jamais un hub. Leur variance est induite par le chemin :
+l'échelle en retard rend leurs arêtes bon marché, l'espèce devient un hub et sa variance monte.
+Le fit diagonal, le fit plein, PLN ou ZIPLN donnent le même classement.
+
+Sur oaks (`inception_oaks.R`) :
+
+| modèle | variante | excès | degré max au BIC | hub au BIC (variance d'inception → au BIC) |
+|---|---|---|---|---|
+| PLN | `default` | 0 | 22 | — |
+| PLN | `none` | 472 | 49 | b_OTU_37 (1,4 → 6,8) |
+| PLN | `inception` | 0 | 66 | b_OTU_37 (1,4 → 14,7) |
+| PLN | `detect` | 99 | 50 | b_OTU_235 |
+| ZI | `default` | 49 | 20 | — |
+| ZI | `none` | 798 | 77 | b_OTU_329 (1,4 → 20) |
+| ZI | `inception` | 37 | 49 | b_OTU_37 (1,1 → 8,5) |
+| ZI | `detect` | 813 | 75 | b_OTU_329 |
+
+L'échelle de l'inception lisse le chemin, mais rend le hub permanent : son échelle reste celle
+de l'inception pendant que sa variance monte, et le BIC le sélectionne.
+
+Sur le type oaks (`sim_oakslike_inception.R`, 320 jeux par modèle, `summarize_inception.R`),
+écarts appariés avec `default` :
+
+| modèle | variante | excès du BIC | F1 à taille vraie (pertes / gains) | AUPR |
+|---|---|---|---|---|
+| PLN | `default` | 32 | 0,543 | 0,577 |
+| PLN | `none` | 80 | −0,003 (40 / 22) | 0 |
+| PLN | `inception` | 11 | −0,022 (241 / 75) | −0,004 |
+| PLN | `detect` | 32 | −0,011 (102 / 39) | +0,006 |
+| ZI | `default` | 33 | 0,551 | 0,566 |
+| ZI | `none` | 189 | −0,008 (112 / 50) | −0,001 |
+| ZI | `inception` | 13 | −0,035 (280 / 37) | −0,025 |
+| ZI | `detect` | 59 | −0,009 (91 / 43) | +0,002 |
+
+- L'échelle de l'inception donne les chemins les plus réguliers, mais dégrade nettement la
+  reconstruction, surtout pour ZIPLNnetwork, sans réduire le degré des espèces sporadiques
+  au BIC.
+- La détection à l'inception ne rend pas le chemin plus régulier (pire pour ZI), ne réduit
+  pas les hubs et perd un point de F1.
+- On garde donc le cliquet et le refit. Le prix est un critère qui dépend du chemin : chaque
+  fit maximise `pen_loglik` à échelle fixée, mais cette échelle dépend des fits précédents.
+  C'est documenté dans la §3.2 de `vignettes/articles/optimization.qmd` et dans
+  `?PLNnetwork_param`.
+
 ## Fichiers
 
 - `sim_scale_ratchet.R` : `Rscript sim_scale_ratchet.R <bloc> [répétitions] [cœurs]`,
@@ -278,3 +336,8 @@ chemin. Sur `contaminated`, le refit seul perd aussi un peu (F1 −0,0015).
   `ref,long,ratchet,ratchet_t5,ratchet_t10`). Résultats dans `sim_<bloc>_<variantes>.rds` ;
   `summarize_targeted.R` les résume.
 - Refit : variantes `ref,default,refit` des deux scripts, résumées par `summarize_refit.R`.
+- Échelle figée à l'inception : `inception_proto.R` (prototype, chargé par les scripts
+  suivants), `inception_oaks_diag.R` et `inception_oaks.R` (oaks, résultats dans
+  `inception_oaks_diag.rds` et `inception_oaks.rds`), `sim_oakslike_inception.R`
+  (`Rscript sim_oakslike_inception.R <PLNnetwork|ZIPLNnetwork> [répétitions] [cœurs]`,
+  résultats dans `sim_oakslike_inception_<modèle>.rds`), résumé par `summarize_inception.R`.
