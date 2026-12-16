@@ -22,10 +22,34 @@ residual_covariance <- function(fit, X, w = rep(1, nrow(X))) {
 ## Network fits pass the residual covariance of their starting point, so that the
 ## penalty, hence the criterion maximized by the alternating loop, is fixed along
 ## the fit (#203)
-glasso_penalty <- function(penalty, weights, S, scale = "covariance") {
+glasso_penalty <- function(penalty, weights, S, scale = "covariance", scale_min = NULL) {
   rho <- penalty * weights
-  if (identical(scale, "correlation")) rho <- rho * tcrossprod(sqrt(diag(as.matrix(S))))
+  if (identical(scale, "correlation")) rho <- rho * tcrossprod(penalty_scale_of(S, scale_min))
   rho
+}
+
+## Scale of the correlation-scale penalty: sqrt(S_ii), bounded below by
+## `scale_min` (see ratchet_scale_min())
+penalty_scale_of <- function(S, scale_min = NULL) {
+  s <- sqrt(diag(as.matrix(S)))
+  if (!is.null(scale_min)) s <- pmax(s, scale_min)
+  s
+}
+
+## Lower bound on the scale of the penalty of the next fit along the path, from
+## the scale `s` of the current fit (config_optim$scale_ratchet): `s` for the
+## species whose latent variance (s^2) exceeds `threshold`, none for the others.
+## Recomputed at the start of each fit, the scale lags behind a latent variance
+## that grows during the fit: a semi-degenerate species (often absent but abundant
+## when present) then alternates between a hub and an isolated node from one
+## penalty to the next, and the criteria oscillate along the path (oaks,
+## inst/simus_PLNnetwork/scale_ratchet/). Once over the threshold, the scale of a
+## species never decreases. Not for all species: those with many zeros fluctuate
+## along the path of ZIPLNnetwork, and keeping their maximum degrades its networks.
+ratchet_scale_min <- function(s, threshold = NULL) {
+  if (is.null(s)) return(NULL) # covariance scale
+  if (is.null(threshold)) threshold <- 0
+  ifelse(s^2 > threshold, s, 0)
 }
 
 ## Penalty weights of a network fit: all ones by default, symmetric and
@@ -180,7 +204,7 @@ warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
     c(
       "!" = "{length(species)} species {?is/are} degenerate{if (length(fits) > 1) paste0(', in ', n_fits, ' of the ', length(fits), ' models')}: {.val {species}}.",
       "i" = if (network)
-        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is kept from it by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
+        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is kept from growing by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
       else
         "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}.",
       "i" = if (network && any(scales != "correlation"))
@@ -194,6 +218,24 @@ warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
     call = call
   )
   invisible(species)
+}
+
+## Warn, once, about the fits of a network collection stopped by maxit_out
+## before convergence (failed fits are reported on their own)
+warn_unconverged_fits <- function(fits, call = rlang::caller_env()) {
+  stopped <- vapply(fits, function(fit)
+    isFALSE(fit$optim_par$converged) && is.null(fit$optim_par$failure), logical(1))
+  if (!any(stopped)) return(invisible(NULL))
+  penalties <- vapply(fits[stopped], function(fit) fit$penalty, numeric(1))
+  cli::cli_warn(
+    c(
+      "!" = "{sum(stopped)} of the {length(fits)} fits stopped at the maximal number of iterations ({.arg maxit_out}) before convergence, for penalties {.val {signif(penalties, 3)}}.",
+      "i" = "Their criteria may be irregular along the penalty path. Increase {.arg maxit_out} in {.arg config_optim}; non-converged fits are circled in {.code plot()}, and their iterations are shown by {.code plot(type = \"diagnostic\")}."
+    ),
+    class = "PLNmodels_unconverged_fits",
+    call = call
+  )
+  invisible(penalties)
 }
 
 config_default_nlopt <-

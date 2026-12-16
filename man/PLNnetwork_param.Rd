@@ -74,7 +74,8 @@ Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii}
 \item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
 \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-start of the fit.
+start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
+penalty of \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
 This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. \code{"covariance"}, the only
@@ -84,13 +85,15 @@ abundant when present ends up connected to most of the others (see the field \co
 \code{\link{PLNfit}}). See the section on the scale of the penalty.}
 
 \item{latent_floor}{a positive number \eqn{\epsilon} (default \code{1e-3}), or \code{NULL} for no floor: a floor on the
-variational means of the degenerate species. As soon as the latent variance of a species exceeds the threshold of
-the field \code{degenerate_species} of a \code{\link{PLNfit}} (100, see \code{options(PLNmodels.latent_variance_threshold = )}) during
-the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
+variational means of the degenerate species. As soon as the latent variance of a species exceeds a threshold
+during the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
 \eqn{\exp(O + M) \geq \epsilon}, in this fit and in the following ones along the penalty path. The species
 concerned are in the field \code{floored_species} of the fits. This needs no preparation of the data: the species are
 found by the optimization itself. The floor restricts the variational family, not the model, and stops the latent
-variances from diverging. It leaves a fit without degenerate species exactly as it is.}
+variances from diverging. It leaves a fit without degenerate species exactly as it is. The threshold is
+\code{floor_threshold} in \code{PLNnetwork()} (an entry of \code{config_optim}, 30 by default), and that of the field
+\code{degenerate_species} of a \code{\link{PLNfit}} in \code{ZIPLNnetwork()} and \code{ZIPLN()} (100, see
+\code{options(PLNmodels.latent_variance_threshold = )}).}
 
 \item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
 
@@ -188,7 +191,15 @@ entries of \code{config_optim} control the inception PLN and the VE steps, with 
 \itemize{
 \item "ftol_out" outer alternating solver stops when the penalized objective (see the field \code{pen_loglik} of a
 \code{\link{PLNnetworkfit}}) changes by less than ftol_out (relative). Default is 1e-5
-\item "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 20
+\item "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 200.
+Fits stopped by \code{maxit_out} are reported (see \code{\link[=PLNnetwork]{PLNnetwork()}}); stopping them early (20 turns until version
+1.4.0) made the criteria irregular along the penalty path
+\item "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a semi-degenerate species
+never decrease along the penalty path? Default is \code{TRUE}, see the section on the scale of the penalty
+\item "ratchet_threshold" latent variance above which a species is semi-degenerate, for \code{scale_ratchet}. Default is 5;
+0 applies the ratchet to all the species
+\item "floor_threshold" latent variance above which a species is bounded by the latent floor (see \code{latent_floor}).
+Default is 30
 }
 
 Until version 1.3.2, the alternating loop was controlled by \code{ftol_em} and \code{maxit_em}, which the inception
@@ -199,7 +210,12 @@ PLN then shared.
 
 With \code{penalty_scale = "correlation"}, the penalty on the pair \eqn{(i, j)} is \eqn{\lambda w_{ij} \sqrt{S_{ii} S_{jj}}},
 where \eqn{S} is the residual covariance at the start of the fit, that is of the previous fit along the path (warm
-start). Without weights, the precision matrix is
+start). A semi-degenerate species, often absent but abundant when present, has a latent variance that grows during
+the fit: its penalty then lags behind its variance, and it alternates, from one penalty to the next, between a hub
+connected to most of the others and an isolated node, so that the criteria oscillate along the path. With
+\code{scale_ratchet = TRUE} (the default), once the latent variance of a species has exceeded \code{ratchet_threshold} (5),
+\eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits so far along the path: the scale of such a species
+never decreases. Without weights, the precision matrix is
 \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the

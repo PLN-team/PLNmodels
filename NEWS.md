@@ -22,6 +22,13 @@ networks are recovered much better.
 * **Degenerate species are kept in check** (`latent_floor = 1e-3`, see below).
 * Each fit maximizes a fixed penalized criterion, `$pen_loglik`, whose values change
   (#203): `PLNnetwork()` is about twice as fast.
+* **Smoother criteria along the penalty path.** The alternating loop runs up to
+  `maxit_out = 200` turns (20 in `PLNnetwork()`, 50 in `ZIPLNnetwork()`). Once the latent
+  variance of a species has exceeded 5, the scale of its penalty never decreases along the
+  path (`scale_ratchet`, `ratchet_threshold` in `config_optim`); in `PLNnetwork()`, the
+  latent floor applies from a latent variance of 30 (`floor_threshold`). Species often
+  absent but abundant when present no longer alternate between a hub and an isolated node
+  from one penalty to the next.
 
 To get the former behavior back:
 
@@ -90,6 +97,11 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   and always returns a positive definite matrix (#180, #184).
 * A failure along the penalty path no longer stops `PLNnetwork()`: the fit concerned is
   marked as failed and skipped by `getBestModel()`.
+* Network fits stopped by `maxit_out` before convergence are flagged
+  (`$optim_par$converged`), reported by a warning, and circled in `plot()`. The
+  diagnostic plot (`plot(type = "diagnostic")`) shows the criterion actually maximized,
+  the penalized bound, instead of the bound, and marks in red the iterations where a new
+  species is bounded by the latent floor.
 * The `"builtin"` backend of `PLNPCA()` is faster and reaches a higher bound than
   `"nlopt"` on most data sets; a bug that could stop it far from the optimum is fixed.
   `"nlopt"` remains the default of `PLNPCA()`.

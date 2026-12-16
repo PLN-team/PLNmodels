@@ -133,3 +133,17 @@ test_that("ZIPLNnetwork: the formula can be passed as a variable (#187)", {
                ZIPLNnetwork(Abundance ~ 1 + Wind, data = trichoptera, penalties = c(0.5, 0.1),
                             control = ctrl)$criteria$loglik)
 })
+
+test_that("ZIPLNnetwork: the fits stopped by maxit_out are flagged", {
+  data("trichoptera", package = "PLNmodels", envir = environment())
+  tri <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
+  expect_warning(
+    capped <- ZIPLNnetwork(Abundance ~ 1, data = tri, penalties = c(0.3, 0.1),
+                           control = ZIPLNnetwork_param(trace = 0, config_optim = list(maxit_out = 2))),
+    "stopped at the maximal number of iterations"
+  )
+  expect_false(any(vapply(capped$models, function(m) m$optim_par$converged, logical(1))))
+  expect_true(all(vapply(capped$models, function(m)
+    length(m$optim_par$new_floor) == length(m$optim_par$objective), logical(1))))
+  expect_s3_class(plot(capped, type = "diagnostic"), "ggplot")
+})

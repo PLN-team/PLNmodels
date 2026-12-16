@@ -43,6 +43,7 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 
   if (control$trace > 0) cat("\n DONE!\n")
   warn_degenerate_species(myPLN$models)
+  warn_unconverged_fits(myPLN$models)
   myPLN
 }
 
@@ -90,7 +91,8 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @param penalty_scale character, the scale on which the l1 penalty applies. `"correlation"` (default) penalizes
 #'   the entries of the precision matrix on the scale of the variables, with a penalty
 #'   \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-#'   start of the fit.
+#'   start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
+#'   penalty of [PLNnetwork_param()]).
 #'   This amounts to applying the graphical-Lasso to the residual *correlation* matrix and rescaling the result, the
 #'   correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 #'   between 0 and 1. `"covariance"`, the only
@@ -99,13 +101,15 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #'   abundant when present ends up connected to most of the others (see the field `degenerate_species` of a
 #'   [`PLNfit`]). See the section on the scale of the penalty.
 #' @param latent_floor a positive number \eqn{\epsilon} (default `1e-3`), or `NULL` for no floor: a floor on the
-#'   variational means of the degenerate species. As soon as the latent variance of a species exceeds the threshold of
-#'   the field `degenerate_species` of a [`PLNfit`] (100, see `options(PLNmodels.latent_variance_threshold = )`) during
-#'   the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
+#'   variational means of the degenerate species. As soon as the latent variance of a species exceeds a threshold
+#'   during the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
 #'   \eqn{\exp(O + M) \geq \epsilon}, in this fit and in the following ones along the penalty path. The species
 #'   concerned are in the field `floored_species` of the fits. This needs no preparation of the data: the species are
 #'   found by the optimization itself. The floor restricts the variational family, not the model, and stops the latent
-#'   variances from diverging. It leaves a fit without degenerate species exactly as it is.
+#'   variances from diverging. It leaves a fit without degenerate species exactly as it is. The threshold is
+#'   `floor_threshold` in `PLNnetwork()` (an entry of `config_optim`, 30 by default), and that of the field
+#'   `degenerate_species` of a [`PLNfit`] in `ZIPLNnetwork()` and `ZIPLN()` (100, see
+#'   `options(PLNmodels.latent_variance_threshold = )`).
 #' @inheritParams PLN_param trace config_optim config_post inception
 #'
 #' @return list of parameters configuring the fit.
@@ -115,7 +119,15 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' entries of `config_optim` control the inception PLN and the VE steps, with the defaults of [PLN_param()]:
 #' * "ftol_out" outer alternating solver stops when the penalized objective (see the field `pen_loglik` of a
 #'   [`PLNnetworkfit`]) changes by less than ftol_out (relative). Default is 1e-5
-#' * "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 20
+#' * "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 200.
+#'   Fits stopped by `maxit_out` are reported (see [PLNnetwork()]); stopping them early (20 turns until version
+#'   1.4.0) made the criteria irregular along the penalty path
+#' * "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a semi-degenerate species
+#'   never decrease along the penalty path? Default is `TRUE`, see the section on the scale of the penalty
+#' * "ratchet_threshold" latent variance above which a species is semi-degenerate, for `scale_ratchet`. Default is 5;
+#'   0 applies the ratchet to all the species
+#' * "floor_threshold" latent variance above which a species is bounded by the latent floor (see `latent_floor`).
+#'   Default is 30
 #'
 #' Until version 1.3.2, the alternating loop was controlled by `ftol_em` and `maxit_em`, which the inception
 #' PLN then shared.
@@ -123,7 +135,12 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @section Scale of the penalty:
 #' With `penalty_scale = "correlation"`, the penalty on the pair \eqn{(i, j)} is \eqn{\lambda w_{ij} \sqrt{S_{ii} S_{jj}}},
 #' where \eqn{S} is the residual covariance at the start of the fit, that is of the previous fit along the path (warm
-#' start). Without weights, the precision matrix is
+#' start). A semi-degenerate species, often absent but abundant when present, has a latent variance that grows during
+#' the fit: its penalty then lags behind its variance, and it alternates, from one penalty to the next, between a hub
+#' connected to most of the others and an isolated node, so that the criteria oscillate along the path. With
+#' `scale_ratchet = TRUE` (the default), once the latent variance of a species has exceeded `ratchet_threshold` (5),
+#' \eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits so far along the path: the scale of such a species
+#' never decreases. Without weights, the precision matrix is
 #' \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 #' estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 #' et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the
@@ -197,7 +214,8 @@ PLNnetwork_param <- function(
   if (!is.null(maxit_ve)) config_optim$maxit_ve <- as.integer(maxit_ve)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = list(ftol_out = 1e-5, maxit_out = 20))
+                                  extra = list(ftol_out = 1e-5, maxit_out = 200, scale_ratchet = TRUE,
+                                               ratchet_threshold = 5, floor_threshold = 30))
 
   structure(list(
     backend           = backend          ,

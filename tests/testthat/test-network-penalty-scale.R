@@ -39,7 +39,8 @@ test_that("the defaults are the correlation scale and a floor of 1e-3", {
 
 test_that("penalties given by the user are handled according to the scale", {
   f <- Abundance ~ 1
-  quiet <- function(...) PLNnetwork_param(trace = 0, ...)
+  ## (fitted to convergence: a fit stopped by maxit_out raises a warning)
+  quiet <- function(...) PLNnetwork_param(trace = 0, config_optim = list(maxit_out = 500), ...)
   ## a scale chosen explicitly: the penalties are used as they are, silently
   expect_no_warning(expect_no_message(
     a <- PLNnetwork(f, trichoptera, penalties = c(3, 0.3), control = quiet(penalty_scale = "covariance"))))
@@ -151,11 +152,10 @@ test_that("PLNnetwork: the floor bounds the degenerate species, and only them", 
   expect_null(free$models[[1]]$latent_floor)
   expect_length(free$models[[1]]$floored_species, 0)
 
-  ## a low threshold stands for degenerate species
-  old <- options(PLNmodels.latent_variance_threshold = 3)
-  on.exit(options(old))
-  nets <- suppressWarnings( # the degenerate species are reported in a warning
-    PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 5, latent_floor = floor))
+  ## a low threshold of the floor stands for degenerate species
+  nets <- suppressWarnings( # the floored species are reported in a warning
+    PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 5, latent_floor = floor,
+                                                          config_optim = list(floor_threshold = 3)))
   )
   floored <- lapply(nets$models, function(m) m$floored_species)
   expect_gt(length(floored[[5]]), 0)
@@ -305,4 +305,50 @@ test_that("a species absent from a group of samples is not a hub on the correlat
   ## 2 species out of 20: about 20 % of the edges would touch them by chance
   expect_gt(contaminated_share(covariance), 0.5)
   expect_lt(contaminated_share(correlation), 0.3)
+})
+
+test_that("the ratchet bounds the scale of the semi-degenerate species only", {
+  s <- c(1, 2, 3)
+  expect_equal(ratchet_scale_min(s, 5), c(0, 0, 3))
+  expect_equal(ratchet_scale_min(s, 0), s)
+  expect_equal(ratchet_scale_min(s), s)
+  expect_null(ratchet_scale_min(NULL, 5))
+  expect_equal(penalty_scale_of(diag(c(4, 1, 1)), c(0, 0, 3)), c(2, 1, 3))
+})
+
+test_that("with scale_ratchet, the scale of the penalty of a semi-degenerate species never decreases along the path", {
+  f <- Abundance ~ 1 + offset(log(Offset))
+  for (cfg in list(PLNnetwork_param()$config_optim, ZIPLNnetwork_param()$config_optim)) {
+    expect_true(cfg$scale_ratchet)
+    expect_equal(cfg$ratchet_threshold, 5)
+    expect_equal(cfg$maxit_out, 200)
+  }
+  expect_equal(PLNnetwork_param()$config_optim$floor_threshold, 30)
+
+  scales <- function(nets) sapply(nets$models, function(m) m$optim_par$scale)
+  ## once its latent variance has exceeded the threshold, the scale of a species never decreases
+  ratcheted <- function(s, threshold) {
+    latched <- t(apply(s^2 > threshold, 1, cumsum)) > 0
+    all(diff(t(s))[t(latched[, -ncol(s)])] >= 0)
+  }
+  low <- PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 8,
+                                                               config_optim = list(ratchet_threshold = 1)))
+  s <- scales(low)
+  expect_equal(dim(s), c(low$models[[1]]$p, 8))
+  expect_true(any(s^2 > 1))
+  expect_true(ratcheted(s, 1))
+  ## a null threshold applies the ratchet to all the species
+  all_species <- PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 8,
+                                                                       config_optim = list(ratchet_threshold = 0)))
+  expect_true(all(diff(t(scales(all_species))) >= 0))
+  ## without the ratchet, the scale is that of the starting point of each fit
+  free <- PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 8,
+                                                                config_optim = list(scale_ratchet = FALSE)))
+  expect_equal(scales(free)[, 1], s[, 1])
+
+  ## ZIPLNnetwork
+  tri <- trichoptera[1:30, ]
+  zi <- suppressWarnings(ZIPLNnetwork(Abundance ~ 1, tri, control = ZIPLNnetwork_param(trace = 0, n_penalties = 5,
+                                                                      config_optim = list(ratchet_threshold = 0))))
+  expect_true(all(diff(t(scales(zi))) >= 0))
 })

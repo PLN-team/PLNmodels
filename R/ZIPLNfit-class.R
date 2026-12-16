@@ -188,6 +188,7 @@ ZIPLNfit <- R6Class(
       nb_iter <- 0L  # outer iterations, i.e. VE steps
       criterion   <- numeric(0)
       convergence <- numeric(0)
+      new_floor   <- logical(0)  # a new species bounded by the floor (sparse fits)
 
       vloglik <- -Inf; objective <- Inf
       nb_increase <- 0L
@@ -230,6 +231,7 @@ ZIPLNfit <- R6Class(
         ## the best iterate is returned. When the objective cannot be compared with
         ## the previous ones (see ZIPLNfit_sparse), the current iterate is kept.
         comparable <- private$objective_is_comparable()
+        new_floor  <- c(new_floor, !comparable)
         delta <- objective - new_objective
         objective_converged <-
           abs(delta) <= control$ftol_out |
@@ -282,7 +284,9 @@ ZIPLNfit <- R6Class(
           message     = stop_reason,
           objective   = criterion,
           convergence = convergence,
-          objective_increases = nb_increase)
+          objective_increases = nb_increase,
+          new_floor   = new_floor,
+          converged   = stop_reason == "converged")
       )
 
       ### TODO: Should be in post-treatment
@@ -799,6 +803,8 @@ ZIPLNfit_sparse <- R6Class(
     glasso_status    = "converged", # how the last graphical Lasso call ended
     scale      = "covariance", # the scale of the penalty: "covariance" or "correlation"
     rho_glasso = NULL, # the penalty matrix of the graphical Lasso, set at the first M step of the fit
+    scale_min  = NULL, # lower bound on the scale of the penalty (scale_ratchet, see Networkfamily$optimize)
+    pen_scale  = NULL, # scale of the correlation-scale penalty
     glasso_nonconv   = 0L,   # number of non-converged graphical Lasso calls
     glasso_indef     = 0L,   # number of graphical Lasso calls with an indefinite wi
     gamma_ebic       = 0.5,  # the tuning parameter of the EBIC
@@ -862,9 +868,12 @@ ZIPLNfit_sparse <- R6Class(
       private$optimizer$Omega <-
         function(M, X, B, S2) {
           S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
-          ## penalty on the scale of the starting point, fixed along the fit (#203)
-          if (is.null(private$rho_glasso))
-            private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale)
+          ## penalty on the scale of the starting point (bounded below with scale_ratchet,
+          ## see Networkfamily$optimize), fixed along the fit (#203)
+          if (is.null(private$rho_glasso)) {
+            private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
+            if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)
+          }
           out <- graphical_lasso(S, rho = private$rho_glasso)
           private$glasso_status <- out$status
           if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
@@ -883,9 +892,11 @@ ZIPLNfit_sparse <- R6Class(
       private$floored <- if (is.null(control$floored)) rep(FALSE, self$p) else control$floored
       private$n_floor <- 0L
       control$floored <- NULL
+      private$scale_min <- control$scale_min; control$scale_min <- NULL
       private$rho_glasso <- NULL # set at the first M step
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
+      private$monitoring$scale   <- private$pen_scale
       private$monitoring$floored <- private$floored
       private$monitoring$glasso_nonconverged <- private$glasso_nonconv
       private$monitoring$glasso_indefinite   <- private$glasso_indef
