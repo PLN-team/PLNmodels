@@ -24,9 +24,17 @@ variants <- list(
   long          = list(maxit_out = 200,       ratchet = FALSE, threshold = 100),
   long_thr30    = list(maxit_out = 200,       ratchet = FALSE, threshold = 30),
   ratchet       = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100),
-  ratchet_thr30 = list(maxit_out = 200,       ratchet = TRUE,  threshold = 30)
+  ratchet_thr30 = list(maxit_out = 200,       ratchet = TRUE,  threshold = 30),
+  ## targeted ratchet: only for the species whose latent variance exceeded rthr
+  ratchet_t5    = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100, rthr = 5),
+  ratchet_t10   = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100, rthr = 10),
+  ratchet_thr30_t5  = list(maxit_out = 200,   ratchet = TRUE,  threshold = 30, rthr = 5),
+  ratchet_thr30_t10 = list(maxit_out = 200,   ratchet = TRUE,  threshold = 30, rthr = 10)
 )
-if (model == "ZIPLNnetwork") variants <- variants[c("ref", "long", "ratchet")]
+## optional 4th argument: the variants to run, comma-separated, results then in
+## sim_oakslike_<model>_<variants>.rds
+chosen <- if (length(args) > 3) strsplit(args[4], ",")[[1]] else if (model == "ZIPLNnetwork") c("ref", "long", "ratchet") else names(variants)[1:5]
+variants <- variants[chosen]
 
 graph <- function(type, p) {
   A <- matrix(0, p, p)
@@ -61,7 +69,7 @@ simulate <- function(cfg, seed) {
 fit <- function(sim, variant) {
   v <- variants[[variant]]
   old <- options(PLNmodels.latent_variance_threshold = v$threshold); on.exit(options(old))
-  co <- list(maxit_out = v$maxit_out, scale_ratchet = v$ratchet, floor_threshold = v$threshold)
+  co <- list(maxit_out = v$maxit_out, scale_ratchet = v$ratchet, floor_threshold = v$threshold, ratchet_threshold = v$rthr)
   n <- nrow(sim$Y)
   d <- suppressMessages(prepare_data(sim$Y, data.frame(u = rep(1, n), row.names = rownames(sim$Y)), offset = "none"))
   d$Offset <- matrix(sim$O, n, ncol(sim$Y))
@@ -119,5 +127,5 @@ out <- parallel::mclapply(seq_len(nrow(tasks)), run, mc.cores = cores, mc.presch
 failed <- vapply(out, function(x) inherits(x, "try-error") || is.null(x), logical(1))
 if (any(failed)) cat(sum(failed), "tasks failed:", as.character(out[[which(failed)[1]]]), "\n")
 res <- dplyr::bind_rows(out[!failed])
-saveRDS(res, paste0("sim_oakslike_", model, ".rds"))
+saveRDS(res, paste0("sim_oakslike_", model, if (length(args) > 3) paste0("_", gsub(",", "-", args[4])), ".rds"))
 cat(model, ":", nrow(designs), "configurations x", n_rep, "replicates;", nrow(res), "rows;", sum(!is.na(res$error)), "errors\n")

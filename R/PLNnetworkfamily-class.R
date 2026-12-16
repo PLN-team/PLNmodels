@@ -113,7 +113,12 @@ Networkfamily <- R6Class(
         ## recomputed at the start of each fit, it lags behind a latent variance that grows
         ## during the fit, which makes semi-degenerate species alternate between a hub and an
         ## isolated node from one penalty to the next (oaks, December 2026)
-        if (isTRUE(config$scale_ratchet)) config$scale_min <- self$models[[m]]$optim_par$scale
+        if (isTRUE(config$scale_ratchet) && !is.null(self$models[[m]]$optim_par$scale)) {
+          s <- self$models[[m]]$optim_par$scale
+          ## EXPERIMENTAL: only for the species whose latent variance has exceeded ratchet_threshold
+          threshold <- if (is.null(config$ratchet_threshold)) 0 else config$ratchet_threshold
+          config$scale_min <- ifelse(s^2 > threshold, s, 0)
+        }
         ## Save time by starting the optimization of model m + 1  with optimal parameters of model m
         if (m < length(self$penalties))
           self$models[[m + 1]]$update(

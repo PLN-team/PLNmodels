@@ -143,6 +143,55 @@ F1 à taille vraie −0.019). Piste non vérifiée : l'inception de ZIPLNnetwork
 échelle, sans doute plus grande, tient tout le chemin via le cliquet, comme l'échelle figée
 à l'inception rejetée en #203.
 
+## Cliquet ciblé (hypothèse ZIPLN)
+
+**L'hypothèse de l'inception est infirmée.** L'échelle de l'inception pleine de
+ZIPLNnetwork n'est que 0,5 % au-dessus de celle des ajustements suivants (rapport médian
+1,00 à 1,01 sur le bloc `zi`). La perte vient d'ailleurs : sans cliquet, l'échelle de la
+moitié des espèces décroît le long du chemin avec ZIPLN, contre 8 % avec PLN. Les espèces
+concernées sont celles qui ont beaucoup de zéros, que l'inflation et la partie Poisson se
+partagent différemment selon la pénalité. Le cliquet retient le maximum de ces fluctuations,
+ce qui gonfle l'échelle de 5 à 8 % au 9e décile, et jusqu'à 16 % (3 à 5 % avec PLN).
+
+**Variante testée : le cliquet ciblé.** Le cliquet ne s'applique qu'aux espèces dont la
+variance latente a dépassé `ratchet_threshold`, une entrée expérimentale de `config_optim`
+(5 ou 10). Les autres gardent l'échelle de leur point de départ. Variantes `ratchet_t5` et
+`ratchet_t10` ; avec un seuil du plancher de 30, `ratchet_thr30_t5` et `ratchet_thr30_t10`.
+
+Résultats :
+
+| cas | `ratchet` (complet) | `ratchet_t5` (ciblé) |
+|---|---|---|
+| bloc `zi`, ZIPLNnetwork (80) | F1 −0,012, perd dans 65 % des jeux | identique à `ref` : aucune espèce ne dépasse 5 |
+| type oaks, ZIPLNnetwork (320) : excès du BIC (`ref` 301, `long` 189) | 50 | 60 |
+| type oaks, ZIPLNnetwork : F1 à taille vraie / BIC / AUPR | −0,004 / −0,011 / −0,016 | +0,010 / −0,005 / −0,001 |
+| type oaks, ZIPLNnetwork : jeux perdus / gagnés (F1 à taille vraie) | 62 % / 35 % | 18 % / 38 % |
+| type oaks, PLNnetwork, avec seuil 30 : excès / F1 | 44,5 / +0,006 | 45,7 / +0,006 |
+| `contaminated`, PLNnetwork, avec seuil 30 | identique | identique |
+
+Sur oaks (`~ 0 + tree`) :
+
+| modèle | variante | excès du BIC | reculs d'arêtes | non convergés | arêtes au BIC | degré max au BIC | espèces au cliquet |
+|---|---|---|---|---|---|---|---|
+| PLN | `ref` | 144 | 1 | 5 | 332 | 44 | — |
+| PLN | cliquet complet, seuil 30 | 0 | 1 | 0 | 310 | 53 | 95 |
+| PLN | cliquet ciblé, 2 / 3 / 5 / 7 | 0 | 0 à 1 | 0 | 289 à 322 | 49 à 67 | 7 à 45 |
+| PLN | cliquet ciblé, 10 | 95 | 1 | 0 | 322 | 49 | 4 |
+| ZI | `ref` | 754 | 3 | 13 | 345 | 71 | — |
+| ZI | `long` | 798 | 4 | 1 | 259 | 77 | — |
+| ZI | cliquet complet | 200 | 2 | 1 | 366 | 48 | 103 |
+| ZI | cliquet ciblé, 2 / 3 / 5 / 10 | 1 058 / 272 / 425 / 1 253 | 2 à 4 | 1 à 3 | 216 à 316 | 52 à 68 | 15 à 58 |
+
+- **PLNnetwork** : le cliquet ciblé fait aussi bien que le complet, en simulation comme sur
+  oaks, pour un seuil de 2 à 7. Il ne touche que les espèces semi-dégénérées (16 sur 114
+  avec un seuil de 5, contre 95).
+- **ZIPLNnetwork, en simulation** : le cliquet ciblé à 5 garde le gain de régularité sans la
+  perte de reconstruction. Il fait mieux que la boucle longue seule (le défaut actuel) sur
+  tous les critères.
+- **ZIPLNnetwork, sur oaks** : le chemin reste irrégulier quelle que soit la variante, et de
+  façon erratique selon le seuil. Le cliquet n'en est pas la seule cause : il reste une
+  autre source d'irrégularité propre à ZIPLN, encore non identifiée.
+
 ## Décision
 
 - `maxit_out = 200` par défaut pour `PLNnetwork()` et `ZIPLNnetwork()`.
@@ -161,3 +210,6 @@ F1 à taille vraie −0.019). Piste non vérifiée : l'inception de ZIPLNnetwork
 - `sim_oakslike.R` : `Rscript sim_oakslike.R <PLNnetwork|ZIPLNnetwork> [répétitions] [cœurs]`,
   résultats dans `sim_oakslike_<modèle>.rds` (environ 10 minutes par modèle sur 14 cœurs).
   `summarize_oakslike.R` les résume.
+- Cliquet ciblé : 4e argument des deux scripts, la liste des variantes à lancer (par exemple
+  `ref,long,ratchet,ratchet_t5,ratchet_t10`). Résultats dans `sim_<bloc>_<variantes>.rds` ;
+  `summarize_targeted.R` les résume.
