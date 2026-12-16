@@ -15,6 +15,10 @@ isNetworkfamily <- function(Robject) {inherits(Robject, "Networkfamily")}
 #'
 #' @param x an R6 object with class [`PLNnetworkfamily`] or [`ZIPLNnetworkfamily`]
 #' @param type a character, either "criteria", "stability" or "diagnostic" for the type of plot.
+#' "criteria" circles the fits stopped by `maxit_out` before convergence. "diagnostic" shows
+#' the criterion maximized by each fit (minus the penalized bound) along the iterations of
+#' the alternating optimization, the iterations where a new species is bounded by the latent
+#' floor in red.
 #' @param criteria Vector of criteria to plot, to be selected among "loglik" (log-likelihood),
 #' "BIC", "ICL", "R_squared", "EBIC" and "pen_loglik" (penalized log-likelihood).
 #' Default is  c("loglik", "pen_loglik", "BIC", "EBIC"). Only used when `type = "criteria"`.

@@ -45,7 +45,8 @@ Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii}
 \item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
 \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-start of the fit.
+start of the fit (in \code{PLNnetwork()}, bounded below along the path: see the section on the scale of the penalty of
+\code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
 This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. \code{"covariance"}, the only
@@ -55,13 +56,15 @@ abundant when present ends up connected to most of the others (see the field \co
 \code{\link{PLNfit}}). See the section on the scale of the penalty.}
 
 \item{latent_floor}{a positive number \eqn{\epsilon} (default \code{1e-3}), or \code{NULL} for no floor: a floor on the
-variational means of the degenerate species. As soon as the latent variance of a species exceeds the threshold of
-the field \code{degenerate_species} of a \code{\link{PLNfit}} (100, see \code{options(PLNmodels.latent_variance_threshold = )}) during
-the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
+variational means of the degenerate species. As soon as the latent variance of a species exceeds a threshold
+during the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
 \eqn{\exp(O + M) \geq \epsilon}, in this fit and in the following ones along the penalty path. The species
 concerned are in the field \code{floored_species} of the fits. This needs no preparation of the data: the species are
 found by the optimization itself. The floor restricts the variational family, not the model, and stops the latent
-variances from diverging. It leaves a fit without degenerate species exactly as it is.}
+variances from diverging. It leaves a fit without degenerate species exactly as it is. The threshold is
+\code{floor_threshold} in \code{PLNnetwork()} (an entry of \code{config_optim}, 30 by default), and that of the field
+\code{degenerate_species} of a \code{\link{PLNfit}} in \code{ZIPLNnetwork()} and \code{ZIPLN()} (100, see
+\code{options(PLNmodels.latent_variance_threshold = )}).}
 
 \item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
 
@@ -83,7 +86,11 @@ Helper to define list of parameters to control the ZIPLNnetwork fit. All argumen
 See \code{\link[=PLNnetwork_param]{PLNnetwork_param()}} for a full description of the optimization parameters. Note that some defaults values are different than those used in \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}:
 \itemize{
 \item "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
-\item "maxit_out" (max number of iterations for the outer loop) is set by default to 50
+\item "maxit_out" (max number of iterations for the outer loop) is set by default to 200
+\item "scale_ratchet" is \code{FALSE} by default: in simulations, it slightly degrades the recovery of the network by
+\code{ZIPLNnetwork()}
+\item the latent floor applies above the threshold of the field \code{degenerate_species} (100), not above
+\code{floor_threshold} (see \code{latent_floor})
 }
 }
 \references{

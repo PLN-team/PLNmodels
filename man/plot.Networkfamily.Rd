@@ -39,7 +39,11 @@
 \arguments{
 \item{x}{an R6 object with class \code{\link{PLNnetworkfamily}} or \code{\link{ZIPLNnetworkfamily}}}
 
-\item{type}{a character, either "criteria", "stability" or "diagnostic" for the type of plot.}
+\item{type}{a character, either "criteria", "stability" or "diagnostic" for the type of plot.
+"criteria" circles the fits stopped by \code{maxit_out} before convergence. "diagnostic" shows
+the criterion maximized by each fit (minus the penalized bound) along the iterations of
+the alternating optimization, the iterations where a new species is bounded by the latent
+floor in red.}
 
 \item{criteria}{Vector of criteria to plot, to be selected among "loglik" (log-likelihood),
 "BIC", "ICL", "R_squared", "EBIC" and "pen_loglik" (penalized log-likelihood).

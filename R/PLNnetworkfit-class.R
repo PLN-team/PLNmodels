@@ -73,11 +73,14 @@ PLNnetworkfit <- R6Class(
         R <- M - nrm$X_sc %*% solve(XtWX, crossprod(nrm$X_sc, w * M))
         (crossprod(R, w * R) + diag(colSums(w * S2), self$p, self$p)) / sum(w)
       }
-      ## penalty matrix, on the scale of the starting point (correlation scale): fixed
-      ## along the fit, so that the loop is an ascent of pen_loglik (#203), whose relative
-      ## change is the convergence test
+      ## penalty matrix, on the scale of the starting point (correlation scale), bounded
+      ## below by that of the previous fit with scale_ratchet (see Networkfamily$optimize):
+      ## fixed along the fit, so that the loop is an ascent of pen_loglik (#203), whose
+      ## relative change is the convergence test
       private$Sigma <- residual_cov(private$M, private$S2)
-      rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale)
+      rho <- glasso_penalty(self$penalty, self$penalty_weights, private$Sigma, private$scale, config$scale_min)
+      floor_threshold <- if (is.null(config$floor_threshold)) latent_variance_threshold() else config$floor_threshold
+      pen_scale <- if (identical(private$scale, "correlation")) penalty_scale_of(private$Sigma, config$scale_min)
       glasso_nonconv <- 0L; glasso_stalled <- 0L; glasso_indefinite <- 0L
 
       ## One turn of the alternating optimization from the variational parameters (M, S2):
@@ -97,10 +100,10 @@ PLNnetworkfit <- R6Class(
         optim_out <- private$optimizer$main(data = ve_data, config = inner_config,
                                             params = list(B = B, M = par$M, S2 = par$S2, Omega = Omega))
         ## the floor applies to a species once its latent variance has exceeded
-        ## the threshold of the degenerate species
+        ## floor_threshold
         floored <- par$floored; n_floor <- 0L
         if (!is.null(private$floor)) {
-          floored <- floored | diag(as.matrix(optim_out$Sigma)) > latent_variance_threshold()
+          floored <- floored | diag(as.matrix(optim_out$Sigma)) > floor_threshold
           optim_out <- project_latent_floor(optim_out, ve_data, Omega, private$floor, floored, log_factorial)
           n_floor <- optim_out$n_floor; optim_out$n_floor <- NULL
         }
@@ -110,7 +113,7 @@ PLNnetworkfit <- R6Class(
         list(parameters = list(M = optim_out$M, S2 = optim_out$S2, floored = floored),
              objective  = loglik_obj + .5 * sum(w) * sum(abs(rho * as.matrix(Omega))),
              loglik_obj = loglik_obj, Omega = Omega, optim_out = optim_out, glasso_out = glasso_out,
-             n_floor = n_floor)
+             n_floor = n_floor, new_floor = any(floored & !par$floored))
       }
 
       par <- list(M = private$M, S2 = private$S2, floored = floored)
@@ -118,6 +121,7 @@ PLNnetworkfit <- R6Class(
       objective     <- numeric(config$maxit_out)   # minus the bound
       pen_objective <- numeric(config$maxit_out)   # minus the penalized bound
       convergence   <- numeric(config$maxit_out)
+      new_floor     <- logical(config$maxit_out)   # a new species bounded by the floor
       objective.old <- Inf
       ## (SQUAREM does not speed this loop up: the map of the turns is only piecewise smooth,
       ## the support of the graphical Lasso changing along the turns)
@@ -140,6 +144,7 @@ PLNnetworkfit <- R6Class(
         objective[iter]     <- new$loglik_obj
         pen_objective[iter] <- new$objective
         convergence[iter]   <- abs(new$objective - objective.old)/abs(new$objective)
+        new_floor[iter]     <- new$new_floor
         par <- new$parameters
         objective.old <- new$objective
         if (convergence[iter] < config$ftol_out || iter >= config$maxit_out) break
@@ -157,11 +162,15 @@ PLNnetworkfit <- R6Class(
       private$monitoring$pen_objective <- pen_objective[seq_len(iter)] # minus the penalized bound
       private$monitoring$convergence <- convergence[seq_len(iter)]
       private$monitoring$iterations  <- iter
+      private$monitoring$new_floor   <- new_floor[seq_len(iter)]
+      ## stopped by the tolerance, not by maxit_out nor by a failure
+      private$monitoring$converged   <- is.null(failure) && iter > 0 && convergence[iter] < config$ftol_out
       private$monitoring$glasso_nonconverged <- glasso_nonconv
       private$monitoring$glasso_stalled      <- glasso_stalled
       private$monitoring$glasso_indefinite   <- glasso_indefinite
       private$monitoring$n_floor             <- n_floor # cells at the floor in the last iteration
       private$monitoring$floored             <- floored # species bounded by the floor
+      private$monitoring$scale               <- pen_scale # scale of the correlation-scale penalty
       private$monitoring$failure             <- failure
       if (is.null(last_glasso)) {
         ## Not a single iterate kept: the fit is marked as failed (its criteria
@@ -265,13 +274,13 @@ PLNnetworkfit <- R6Class(
     penalty_scale   = function() {private$scale},
     #' @field latent_floor the lower bound on `exp(O + M)` for the species in `floored_species`, `NULL` if none (see [PLNnetwork_param()])
     latent_floor    = function() {private$floor},
-    #' @field floored_species names of the species whose variational means are bounded by `latent_floor`: those whose latent variance has exceeded the threshold of `degenerate_species` during the optimization, of this fit or of the previous ones along the penalty path
+    #' @field floored_species names of the species whose variational means are bounded by `latent_floor`: those whose latent variance has exceeded `floor_threshold` (see [PLNnetwork_param()]) during the optimization, of this fit or of the previous ones along the penalty path
     floored_species = function() {flagged_species(private$monitoring$floored, colnames(private$Sigma))},
     #' @field n_edges number of edges if the network (non null coefficient of the sparse precision matrix)
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param number of parameters in the current PLN model
     nb_param        = function() {self$p * self$d + self$p + self$n_edges},
-    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{\sqrt{S_{ii} S_{jj}}}, with `S` the residual covariance of the starting point of the fit
+    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{s_i s_j}, with \eqn{s_i = \sqrt{S_{ii}}} and `S` the residual covariance of the starting point of the fit (with `scale_ratchet`, \eqn{s_i} is at least its value in the previous fit along the path)
     pen_loglik      = function() {
       if (is.null(private$rho_glasso)) return(NA_real_)
       self$loglik - .5 * sum(self$weights) * sum(abs(private$rho_glasso * as.matrix(private$Omega)))

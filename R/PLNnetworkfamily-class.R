@@ -109,6 +109,11 @@ Networkfamily <- R6Class(
         self$models[[m]]$optimize(data, config)
         ## a species bounded by the latent floor stays so down the path
         config$floored <- self$models[[m]]$optim_par$floored
+        ## with scale_ratchet, the scale of the penalty of a species never decreases along the path:
+        ## recomputed at the start of each fit, it lags behind a latent variance that grows
+        ## during the fit, which makes semi-degenerate species alternate between a hub and an
+        ## isolated node from one penalty to the next (oaks, December 2026)
+        if (isTRUE(config$scale_ratchet)) config$scale_min <- self$models[[m]]$optim_par$scale
         ## Save time by starting the optimization of model m + 1  with optimal parameters of model m
         if (m < length(self$penalties))
           self$models[[m + 1]]$update(
@@ -204,6 +209,13 @@ Networkfamily <- R6Class(
     plot = function(criteria = c("loglik", "pen_loglik", "BIC", "EBIC"), reverse = FALSE, log.x = TRUE) {
       vlines <- sapply(intersect(criteria, c("BIC", "EBIC")) , function(crit) self$getBestModel(crit)$penalty)
       p <- super$plot(criteria, reverse) + xlab("penalty") + geom_vline(xintercept = vlines, linetype = "dashed", alpha = 0.25)
+      ## fits stopped by maxit_out before convergence are circled
+      stopped <- vapply(self$models, function(model) isFALSE(model$optim_par$converged), logical(1))
+      if (any(stopped)) {
+        p <- p + geom_point(data = dplyr::filter(p$data, param %in% private$params[stopped]),
+                            shape = 1, size = 4, show.legend = FALSE) +
+          labs(caption = "circled: fits stopped by maxit_out before convergence")
+      }
       if (log.x) p <- p + ggplot2::coord_transform(x = "log10")
       p
     },
@@ -235,17 +247,32 @@ Networkfamily <- R6Class(
       p
     },
 
-    #' @description Plot objective value of the optimization problem along the penalty path
+    #' @description Plot the criterion maximized by each fit (minus the penalized bound) along the
+    #' iterations of the alternating optimization, down the penalty path; in red, the iterations
+    #' where a new species is bounded by the latent floor
     #' @return a [`ggplot2::ggplot`] graph
     plot_objective = function() {
-      objective <- unlist(lapply(self$models, function(model) model$optim_par$objective))
-      changes <- cumsum(unlist(lapply(self$models, function(model) model$optim_par$iterations)))
-      dplot <- data.frame(iteration = 1:length(objective), objective = objective)
+      ## the criterion maximized by each fit: minus the penalized bound
+      objective <- lapply(self$models, function(model) {
+        op <- model$optim_par
+        if (!is.null(op$pen_objective)) op$pen_objective else op$objective
+      })
+      new_floor <- unlist(lapply(seq_along(self$models), function(m) {
+        nf <- self$models[[m]]$optim_par$new_floor
+        if (is.null(nf)) rep(FALSE, length(objective[[m]])) else nf
+      }))
+      changes <- cumsum(lengths(objective))
+      dplot <- data.frame(iteration = seq_along(unlist(objective)), objective = unlist(objective))
       p <- ggplot(dplot, aes(x = iteration, y = objective)) + geom_line() +
         geom_vline(xintercept = changes, linetype = "dashed", alpha = 0.25) +
-        ggtitle("Objective along the alternate algorithm") + xlab("iteration (+ changes of model)") +
+        ggtitle("Objective along the alternate algorithm",
+                subtitle = "minus the penalized bound, lower is better") +
+        xlab("iteration (+ changes of model)") +
         annotate("text", x = changes, y = min(dplot$objective), angle = 90,
                  label = paste("penalty=",format(self$criteria$param, digits = 1)), hjust = -.1, size = 3, alpha = 0.7) + theme_bw()
+      if (any(new_floor))
+        p <- p + geom_point(data = dplot[new_floor, ], colour = "red") +
+          labs(caption = "red points: a new species bounded by the latent floor")
       p
     },
 

@@ -38,6 +38,7 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 
   if (control$trace > 0) cat("\n DONE!\n")
   warn_degenerate_species(myPLN$models)
+  warn_unconverged_fits(myPLN$models)
   myPLN
 }
 
@@ -57,7 +58,11 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 #' @param backend optimization backend, either `"builtin"` (default, joint Newton on (M,\eqn{\psi},R), combined with the partial E-step `maxit_ve = 1`) or `"nlopt"` (CCSAQ). `"builtin"` consistently finds a better ELBO across the penalty path at the cost of being slower.
 #' @details See [PLNnetwork_param()] for a full description of the optimization parameters. Note that some defaults values are different than those used in [PLNnetwork_param()]:
 #' * "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
-#' * "maxit_out" (max number of iterations for the outer loop) is set by default to 50
+#' * "maxit_out" (max number of iterations for the outer loop) is set by default to 200
+#' * "scale_ratchet" is `FALSE` by default: in simulations, it slightly degrades the recovery of the network by
+#'   `ZIPLNnetwork()`
+#' * the latent floor applies above the threshold of the field `degenerate_species` (100), not above
+#'   `floor_threshold` (see `latent_floor`)
 #'
 #' @references Rothman, A. J., Bickel, P. J., Levina, E. and Zhu, J. (2008). Sparse permutation invariant
 #'   covariance estimation. *Electronic Journal of Statistics*, 2, 494--515. \doi{10.1214/08-EJS176}
@@ -96,7 +101,7 @@ ZIPLNnetwork_param <- function(
   penalty_scale <- match.arg(penalty_scale)
   check_latent_floor(latent_floor)
   config_opt <- make_config_optim(backend, config_optim, trace,
-                                  extra = list(ftol_out = 1e-6, maxit_out = 50, maxit_ve = 1L))
+                                  extra = list(ftol_out = 1e-6, maxit_out = 200, maxit_ve = 1L))
 
   structure(list(
     backend           = backend          ,

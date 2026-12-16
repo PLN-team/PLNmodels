@@ -165,3 +165,26 @@ test_that("PLNnetwork: the top of the default path is the empty network (#180)",
   expect_true(all(diag(nets_pen$models[[1]]$penalty_weights) > 0))
   expect_true(all(diag(nets$models[[1]]$penalty_weights) == 0))
 })
+
+test_that("PLNnetwork: the fits stopped by maxit_out are flagged, and the diagnostic plot shows the penalized objective", {
+  data("trichoptera", package = "PLNmodels", envir = environment())
+  tri <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
+  nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = tri, control = PLNnetwork_param(trace = 0))
+  expect_true(all(vapply(nets$models, function(m) m$optim_par$converged, logical(1))))
+  expect_true(all(vapply(nets$models, function(m)
+    length(m$optim_par$new_floor) == m$optim_par$iterations, logical(1))))
+
+  expect_warning(
+    capped <- PLNnetwork(Abundance ~ 1, data = tri, penalties = c(0.3, 0.1),
+                         control = PLNnetwork_param(trace = 0, config_optim = list(maxit_out = 1))),
+    "stopped at the maximal number of iterations"
+  )
+  expect_false(any(vapply(capped$models, function(m) m$optim_par$converged, logical(1))))
+  expect_true("converged" %in% names(capped$convergence))
+  expect_match(plot(capped)$labels$caption, "maxit_out")
+
+  diag_plot <- plot(nets, type = "diagnostic")
+  expect_s3_class(diag_plot, "ggplot")
+  expect_equal(diag_plot$data$objective,
+               unlist(lapply(nets$models, function(m) m$optim_par$pen_objective)))
+})

@@ -222,7 +222,9 @@ natural direction, on the same scale as the log-likelihood.}
 \if{html}{\out{<a id="method-Networkfamily-plot_objective"></a>}}
 \if{latex}{\out{\hypertarget{method-Networkfamily-plot_objective}{}}}
 \subsection{\code{Networkfamily$plot_objective()}}{
-  Plot objective value of the optimization problem along the penalty path
+  Plot the criterion maximized by each fit (minus the penalized bound) along the
+iterations of the alternating optimization, down the penalty path; in red, the iterations
+where a new species is bounded by the latent floor
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Networkfamily$plot_objective()}

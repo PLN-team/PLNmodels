@@ -200,18 +200,32 @@ instead: the criterion then rises and falls along the turns, and in simulations 
 known network it takes twice as many turns for the same networks
 (`inst/simus_PLNnetwork/frozen_scale/`).
 
+**A ratchet on the scale.** Set at the start of each fit, the scale lags behind a latent
+variance that grows during the fit. On the `oaks` data, species often absent but
+abundant when present (latent variances from 10 to 100) then alternate, from one penalty
+to the next, between a hub connected to most of the other species and an isolated node,
+and the criteria oscillate along the path. For a given penalty, the map from the scale
+at the start of a fit to the scale at its end has a cycle of period 2, not a fixed
+point. By default (`scale_ratchet = TRUE`), $\sqrt{S_{kk}}$ is therefore replaced by its
+maximum over the fits so far along the path: the scale of a species never decreases.
+This makes the path smooth on `oaks`, at no cost, and leaves the networks recovered in
+simulations unchanged (`inst/simus_PLNnetwork/scale_ratchet/`). It is not the default of
+`ZIPLNnetwork()`, whose recovery it slightly degrades in simulations.
+
 **Partial steps.** Each turn makes a *partial* VE-step at fixed $\boldsymbol\Omega$, one
 Newton step (`maxit_ve = 1`), and the loop stops at a relative change of the penalized
-bound of `ftol_out = 1e-5`, or after `maxit_out = 20` turns. Converging further is slow,
+bound of `ftol_out = 1e-5`, or after `maxit_out = 200` turns. Converging further is slow,
 since the glasso and VE steps are strongly coupled (thousands of turns on the `oaks`
 data to a tolerance of $10^{-7}$), but in simulations it recovers the networks equally
-well (`inst/simus_PLNnetwork/optim_settings/`). Neither the two-level preconditioner of
+well (`inst/simus_PLNnetwork/optim_settings/`). The former cap of 20 turns stopped some
+fits before the tolerance, and their criteria were then irregular along the path;
+these fits are now reported, and circled by `plot()`. Neither the two-level preconditioner of
 §3.1, nor deeper VE-steps, nor SQUAREM on the turns (whose map is only piecewise
 smooth, the support of the graphical lasso changing along them) pay off here.
 
 **Degenerate species.** A species often absent but abundant when present may have its
 latent means sent to $-\infty$ and its latent variance blow up. Once its variance
-exceeds 100, the variational means of such a species are kept above
+exceeds 30 (`floor_threshold`; 100 for `ZIPLNnetwork()`), the variational means of such a species are kept above
 $\log\epsilon-O_{ij}$ (`latent_floor` $=\epsilon=10^{-3}$), which is the only step of the
 loop that is not an ascent.
 
