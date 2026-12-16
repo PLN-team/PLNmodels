@@ -629,11 +629,12 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   R <- zero_ind * matrix(colMeans(zero_ind), n, p, byrow = TRUE)
 
   ## B0: p binomial GLMs on zero indicator vs X0 (only for "covar" ziparam where d0 > 0)
+  ## (matrix(): with d0 = 1, vapply returns a vector, which the C++ M-step rejects)
   B0 <- if (!is.null(d0) && d0 > 0) {
     binom_fam <- binomial()
-    vapply(seq_len(p), function(j)
+    matrix(vapply(seq_len(p), function(j)
       suppressWarnings(glm.fit(X0, zero_ind[, j], family = binom_fam))$coefficients,
-      numeric(d0))
+      numeric(d0)), d0, p)
   } else {
     matrix(0.0, 0L, p)
   }
