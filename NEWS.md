@@ -112,7 +112,8 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 
 * `ZIPLN()` could settle far from the optimum on data with many zeros (#186), and took
   any increase of the objective for convergence (#185); it accepts a formula stored in a
-  variable (#187).
+  variable (#187). It failed ("Not a matrix") with a single covariate in the
+  zero-inflation component, e.g. `Abundance ~ 1 | 1`.
 * Offsets are robust to sparse and empty counts (#188).
 * The variance-covariance matrix of the jackknife was about `n` times too small; the
   jackknife and the bootstrap failed with a fixed or `"genpop"` covariance.

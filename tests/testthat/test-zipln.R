@@ -25,6 +25,18 @@ test_that("ZIPLN: Check that ZIPLN is running and robust",  {
 
 })
 
+test_that("ZIPLN: a single covariate in the zero-inflation component (d0 = 1)",  {
+  ctrl <- ZIPLN_param(trace = 0)
+  p <- ncol(trichoptera$Abundance)
+  for (fml in list(Abundance ~ 1 | 1, Abundance ~ 1 | 0 + Wind)) {
+    expect_is(fit <- ZIPLN(fml, data = trichoptera, control = ctrl), "ZIPLNfit")
+    expect_equal(dim(fit$model_par$B0), c(1L, p))
+    expect_true(all(is.finite(fit$model_par$B0)))
+  }
+  expect_is(ZIPLNnetwork(Abundance ~ 1 | 1, data = trichoptera, penalties = 0.5,
+                         control = ZIPLNnetwork_param(trace = 0)), "ZIPLNnetworkfamily")
+})
+
 test_that("ZIPLN: the zi argument is validated, and ignored with a message under a zero-inflation formula (#204)",  {
   ctrl <- ZIPLN_param(trace = 0)
   expect_error(ZIPLN(Abundance ~ 1, data = trichoptera, zi = "foo", control = ctrl), "must be one of")
