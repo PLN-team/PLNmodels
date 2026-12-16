@@ -194,11 +194,16 @@ Sur oaks (`~ 0 + tree`) :
 
 ## Décision
 
-- `maxit_out = 200` par défaut pour `PLNnetwork()` et `ZIPLNnetwork()`.
-- Pour `PLNnetwork()` : `scale_ratchet = TRUE` et `floor_threshold = 30` par défaut, deux
-  entrées de `config_optim`.
-- `ZIPLNnetwork()` garde l'échelle sans cliquet et le seuil de 100. Le cliquet y reste
-  disponible (`config_optim = list(scale_ratchet = TRUE)`).
+Les nouveaux défauts sont des entrées de `config_optim` :
+
+- `maxit_out = 200`, pour `PLNnetwork()` et `ZIPLNnetwork()`.
+- Cliquet ciblé, pour les deux modèles : `scale_ratchet = TRUE`, `ratchet_threshold = 5`.
+  Avec `ratchet_threshold = 0`, le cliquet s'applique à toutes les espèces, comme la variante
+  `ratchet` des simulations.
+- Pour `PLNnetwork()` seulement : `floor_threshold = 30`. `ZIPLNnetwork()` garde le seuil de
+  100 (`options(PLNmodels.latent_variance_threshold)`).
+
+Sur oaks, l'irrégularité de `ZIPLNnetwork()` a une autre source, encore non identifiée.
 
 ## Fichiers
 

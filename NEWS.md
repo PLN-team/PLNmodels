@@ -23,11 +23,12 @@ networks are recovered much better.
 * Each fit maximizes a fixed penalized criterion, `$pen_loglik`, whose values change
   (#203): `PLNnetwork()` is about twice as fast.
 * **Smoother criteria along the penalty path.** The alternating loop runs up to
-  `maxit_out = 200` turns (20 in `PLNnetwork()`, 50 in `ZIPLNnetwork()`). In
-  `PLNnetwork()`, the scale of the penalty of a species never decreases along the path
-  (`scale_ratchet = TRUE`), and the latent floor applies from a latent variance of 30
-  (`floor_threshold`, in `config_optim`). Species often absent but abundant when present
-  no longer alternate between a hub and an isolated node from one penalty to the next.
+  `maxit_out = 200` turns (20 in `PLNnetwork()`, 50 in `ZIPLNnetwork()`). Once the latent
+  variance of a species has exceeded 5, the scale of its penalty never decreases along the
+  path (`scale_ratchet`, `ratchet_threshold` in `config_optim`); in `PLNnetwork()`, the
+  latent floor applies from a latent variance of 30 (`floor_threshold`). Species often
+  absent but abundant when present no longer alternate between a hub and an isolated node
+  from one penalty to the next.
 
 To get the former behavior back:
 

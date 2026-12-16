@@ -59,8 +59,6 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 #' @details See [PLNnetwork_param()] for a full description of the optimization parameters. Note that some defaults values are different than those used in [PLNnetwork_param()]:
 #' * "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
 #' * "maxit_out" (max number of iterations for the outer loop) is set by default to 200
-#' * "scale_ratchet" is `FALSE` by default: in simulations, it slightly degrades the recovery of the network by
-#'   `ZIPLNnetwork()`
 #' * the latent floor applies above the threshold of the field `degenerate_species` (100), not above
 #'   `floor_threshold` (see `latent_floor`)
 #'
@@ -101,7 +99,8 @@ ZIPLNnetwork_param <- function(
   penalty_scale <- match.arg(penalty_scale)
   check_latent_floor(latent_floor)
   config_opt <- make_config_optim(backend, config_optim, trace,
-                                  extra = list(ftol_out = 1e-6, maxit_out = 200, maxit_ve = 1L))
+                                  extra = list(ftol_out = 1e-6, maxit_out = 200, maxit_ve = 1L,
+                                               scale_ratchet = TRUE, ratchet_threshold = 5))
 
   structure(list(
     backend           = backend          ,

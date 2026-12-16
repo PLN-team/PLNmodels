@@ -45,8 +45,8 @@ Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii}
 \item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
 the entries of the precision matrix on the scale of the variables, with a penalty
 \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-start of the fit (in \code{PLNnetwork()}, bounded below along the path: see the section on the scale of the penalty of
-\code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
+start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
+penalty of \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
 This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
 correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 between 0 and 1. \code{"covariance"}, the only
@@ -87,8 +87,6 @@ See \code{\link[=PLNnetwork_param]{PLNnetwork_param()}} for a full description o
 \itemize{
 \item "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
 \item "maxit_out" (max number of iterations for the outer loop) is set by default to 200
-\item "scale_ratchet" is \code{FALSE} by default: in simulations, it slightly degrades the recovery of the network by
-\code{ZIPLNnetwork()}
 \item the latent floor applies above the threshold of the field \code{degenerate_species} (100), not above
 \code{floor_threshold} (see \code{latent_floor})
 }

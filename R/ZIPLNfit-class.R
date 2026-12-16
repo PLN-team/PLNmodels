@@ -868,7 +868,8 @@ ZIPLNfit_sparse <- R6Class(
       private$optimizer$Omega <-
         function(M, X, B, S2) {
           S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
-          ## penalty on the scale of the starting point, fixed along the fit (#203)
+          ## penalty on the scale of the starting point (bounded below with scale_ratchet,
+          ## see Networkfamily$optimize), fixed along the fit (#203)
           if (is.null(private$rho_glasso)) {
             private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
             if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)

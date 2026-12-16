@@ -43,7 +43,7 @@ The function \code{\link[=PLNnetwork]{PLNnetwork()}}, the class \code{\link{PLNn
 
     \item{\code{nb_param}}{number of parameters in the current PLN model}
 
-    \item{\code{pen_loglik}}{variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: \code{loglik - n/2 * sum(abs(rho * Omega))}, where \code{rho} is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{s_i s_j}, with \eqn{s_i = \sqrt{S_{ii}}} and \code{S} the residual covariance of the starting point of the fit (with \code{scale_ratchet}, \eqn{s_i} is at least its value in the previous fit along the path)}
+    \item{\code{pen_loglik}}{variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: \code{loglik - n/2 * sum(abs(rho * Omega))}, where \code{rho} is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{s_i s_j}, with \eqn{s_i = \sqrt{S_{ii}}} and \code{S} the residual covariance of the starting point of the fit (with \code{scale_ratchet}, \eqn{s_i} of a semi-degenerate species is at least its value in the previous fit along the path)}
 
     \item{\code{ebic_gamma}}{the tuning parameter gamma of the EBIC, between 0 and 1. Zero
 gives back the BIC; the default 0.5 is the value recommended by Foygel and

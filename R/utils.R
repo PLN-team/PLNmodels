@@ -29,12 +29,27 @@ glasso_penalty <- function(penalty, weights, S, scale = "covariance", scale_min 
 }
 
 ## Scale of the correlation-scale penalty: sqrt(S_ii), bounded below by
-## `scale_min`, the scale of the previous fit along the path with
-## config_optim$scale_ratchet (see Networkfamily$optimize)
+## `scale_min` (see ratchet_scale_min())
 penalty_scale_of <- function(S, scale_min = NULL) {
   s <- sqrt(diag(as.matrix(S)))
   if (!is.null(scale_min)) s <- pmax(s, scale_min)
   s
+}
+
+## Lower bound on the scale of the penalty of the next fit along the path, from
+## the scale `s` of the current fit (config_optim$scale_ratchet): `s` for the
+## species whose latent variance (s^2) exceeds `threshold`, none for the others.
+## Recomputed at the start of each fit, the scale lags behind a latent variance
+## that grows during the fit: a semi-degenerate species (often absent but abundant
+## when present) then alternates between a hub and an isolated node from one
+## penalty to the next, and the criteria oscillate along the path (oaks,
+## inst/simus_PLNnetwork/scale_ratchet/). Once over the threshold, the scale of a
+## species never decreases. Not for all species: those with many zeros fluctuate
+## along the path of ZIPLNnetwork, and keeping their maximum degrades its networks.
+ratchet_scale_min <- function(s, threshold = NULL) {
+  if (is.null(s)) return(NULL) # covariance scale
+  if (is.null(threshold)) threshold <- 0
+  ifelse(s^2 > threshold, s, 0)
 }
 
 ## Penalty weights of a network fit: all ones by default, symmetric and

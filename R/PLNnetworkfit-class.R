@@ -74,7 +74,7 @@ PLNnetworkfit <- R6Class(
         (crossprod(R, w * R) + diag(colSums(w * S2), self$p, self$p)) / sum(w)
       }
       ## penalty matrix, on the scale of the starting point (correlation scale), bounded
-      ## below by that of the previous fit with scale_ratchet (see Networkfamily$optimize):
+      ## below with scale_ratchet (see ratchet_scale_min()):
       ## fixed along the fit, so that the loop is an ascent of pen_loglik (#203), whose
       ## relative change is the convergence test
       private$Sigma <- residual_cov(private$M, private$S2)
@@ -280,7 +280,7 @@ PLNnetworkfit <- R6Class(
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param number of parameters in the current PLN model
     nb_param        = function() {self$p * self$d + self$p + self$n_edges},
-    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{s_i s_j}, with \eqn{s_i = \sqrt{S_{ii}}} and `S` the residual covariance of the starting point of the fit (with `scale_ratchet`, \eqn{s_i} is at least its value in the previous fit along the path)
+    #' @field pen_loglik variational lower bound of the l1-penalized loglikelihood, the criterion that the alternating optimization maximizes: `loglik - n/2 * sum(abs(rho * Omega))`, where `rho` is the penalty matrix of the graphical Lasso, that is the penalty times the penalty weights and, on the correlation scale, times \eqn{s_i s_j}, with \eqn{s_i = \sqrt{S_{ii}}} and `S` the residual covariance of the starting point of the fit (with `scale_ratchet`, \eqn{s_i} of a semi-degenerate species is at least its value in the previous fit along the path)
     pen_loglik      = function() {
       if (is.null(private$rho_glasso)) return(NA_real_)
       self$loglik - .5 * sum(self$weights) * sum(abs(private$rho_glasso * as.matrix(private$Omega)))

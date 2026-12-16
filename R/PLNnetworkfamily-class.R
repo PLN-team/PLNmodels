@@ -109,16 +109,10 @@ Networkfamily <- R6Class(
         self$models[[m]]$optimize(data, config)
         ## a species bounded by the latent floor stays so down the path
         config$floored <- self$models[[m]]$optim_par$floored
-        ## with scale_ratchet, the scale of the penalty of a species never decreases along the path:
-        ## recomputed at the start of each fit, it lags behind a latent variance that grows
-        ## during the fit, which makes semi-degenerate species alternate between a hub and an
-        ## isolated node from one penalty to the next (oaks, December 2026)
-        if (isTRUE(config$scale_ratchet) && !is.null(self$models[[m]]$optim_par$scale)) {
-          s <- self$models[[m]]$optim_par$scale
-          ## EXPERIMENTAL: only for the species whose latent variance has exceeded ratchet_threshold
-          threshold <- if (is.null(config$ratchet_threshold)) 0 else config$ratchet_threshold
-          config$scale_min <- ifelse(s^2 > threshold, s, 0)
-        }
+        ## with scale_ratchet, the scale of the penalty of a semi-degenerate species never
+        ## decreases down the path (see ratchet_scale_min())
+        if (isTRUE(config$scale_ratchet))
+          config$scale_min <- ratchet_scale_min(self$models[[m]]$optim_par$scale, config$ratchet_threshold)
         ## Save time by starting the optimization of model m + 1  with optimal parameters of model m
         if (m < length(self$penalties))
           self$models[[m + 1]]$update(

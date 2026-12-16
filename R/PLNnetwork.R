@@ -91,8 +91,8 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @param penalty_scale character, the scale on which the l1 penalty applies. `"correlation"` (default) penalizes
 #'   the entries of the precision matrix on the scale of the variables, with a penalty
 #'   \eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-#'   start of the fit (in `PLNnetwork()`, bounded below along the path: see the section on the scale of the penalty of
-#'   [PLNnetwork_param()]).
+#'   start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
+#'   penalty of [PLNnetwork_param()]).
 #'   This amounts to applying the graphical-Lasso to the residual *correlation* matrix and rescaling the result, the
 #'   correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
 #'   between 0 and 1. `"covariance"`, the only
@@ -122,8 +122,10 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' * "maxit_out" outer alternating solver stops when the number of iterations exceeds maxit_out. Default is 200.
 #'   Fits stopped by `maxit_out` are reported (see [PLNnetwork()]); stopping them early (20 turns until version
 #'   1.4.0) made the criteria irregular along the penalty path
-#' * "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a species never decrease
-#'   along the penalty path? Default is `TRUE`, see the section on the scale of the penalty
+#' * "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a semi-degenerate species
+#'   never decrease along the penalty path? Default is `TRUE`, see the section on the scale of the penalty
+#' * "ratchet_threshold" latent variance above which a species is semi-degenerate, for `scale_ratchet`. Default is 5;
+#'   0 applies the ratchet to all the species
 #' * "floor_threshold" latent variance above which a species is bounded by the latent floor (see `latent_floor`).
 #'   Default is 30
 #'
@@ -133,11 +135,12 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' @section Scale of the penalty:
 #' With `penalty_scale = "correlation"`, the penalty on the pair \eqn{(i, j)} is \eqn{\lambda w_{ij} \sqrt{S_{ii} S_{jj}}},
 #' where \eqn{S} is the residual covariance at the start of the fit, that is of the previous fit along the path (warm
-#' start). With `scale_ratchet = TRUE` (the default), \eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits
-#' so far along the path: the scale of a species never decreases. Without it, a species whose latent variance grows
-#' during a fit (one often absent but abundant when present) gets a penalty that lags behind its variance: it then
-#' alternates, from one penalty to the next, between a hub connected to most of the others and an isolated node, and
-#' the criteria oscillate along the path. Without weights, the precision matrix is
+#' start). A semi-degenerate species, often absent but abundant when present, has a latent variance that grows during
+#' the fit: its penalty then lags behind its variance, and it alternates, from one penalty to the next, between a hub
+#' connected to most of the others and an isolated node, so that the criteria oscillate along the path. With
+#' `scale_ratchet = TRUE` (the default), once the latent variance of a species has exceeded `ratchet_threshold` (5),
+#' \eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits so far along the path: the scale of such a species
+#' never decreases. Without weights, the precision matrix is
 #' \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 #' estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 #' et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the
@@ -212,7 +215,7 @@ PLNnetwork_param <- function(
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
                                   extra = list(ftol_out = 1e-5, maxit_out = 200, scale_ratchet = TRUE,
-                                               floor_threshold = 30))
+                                               ratchet_threshold = 5, floor_threshold = 30))
 
   structure(list(
     backend           = backend          ,

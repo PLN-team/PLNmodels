@@ -30,6 +30,7 @@ variants <- list(
   ratchet       = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100),
   ratchet_thr30 = list(maxit_out = 200,  ratchet = TRUE,  threshold = 30),
   ## targeted ratchet: only for the species whose latent variance exceeded rthr
+  ## (rthr = NULL, as in `ratchet`: the ratchet for all the species)
   ratchet_t5    = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100, rthr = 5),
   ratchet_t10   = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100, rthr = 10),
   ratchet_thr30_t5  = list(maxit_out = 200, ratchet = TRUE, threshold = 30, rthr = 5),
