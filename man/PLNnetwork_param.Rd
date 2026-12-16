@@ -196,8 +196,11 @@ Fits stopped by \code{maxit_out} are reported (see \code{\link[=PLNnetwork]{PLNn
 1.4.0) made the criteria irregular along the penalty path
 \item "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a semi-degenerate species
 never decrease along the penalty path? Default is \code{TRUE}, see the section on the scale of the penalty
-\item "ratchet_threshold" latent variance above which a species is semi-degenerate, for \code{scale_ratchet}. Default is 5;
-0 applies the ratchet to all the species
+\item "ratchet_threshold" latent variance above which a species is semi-degenerate, for \code{scale_ratchet} and
+\code{scale_refit}. Default is 5; 0 applies the ratchet to all the species
+\item "scale_refit" logical: should a fit be made again at the same penalty when the latent variance of a
+semi-degenerate species jumped during the fit? Default is \code{TRUE}, see the section on the scale of the penalty.
+The number of refits is in the field \code{optim_par$refits} of the fits
 \item "floor_threshold" latent variance above which a species is bounded by the latent floor (see \code{latent_floor}).
 Default is 30
 }
@@ -215,7 +218,11 @@ the fit: its penalty then lags behind its variance, and it alternates, from one 
 connected to most of the others and an isolated node, so that the criteria oscillate along the path. With
 \code{scale_ratchet = TRUE} (the default), once the latent variance of a species has exceeded \code{ratchet_threshold} (5),
 \eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits so far along the path: the scale of such a species
-never decreases. Without weights, the precision matrix is
+never decreases. The ratchet acts from the next fit on, but the latent variance of a species may also jump during a
+fit, its edges being nearly free on the scale of the start. With \code{scale_refit = TRUE} (the default), when the scale
+of a semi-degenerate species at the end of a fit exceeds 1.5 times the scale used, the fit is made again at the
+same penalty, from where it ended, the scale of this species raised to its value at the end (at most 5 times). The
+two are needed: refitting alone lets the scale of a species fall back after its jump. Without weights, the precision matrix is
 \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the

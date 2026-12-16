@@ -25,10 +25,12 @@ networks are recovered much better.
 * **Smoother criteria along the penalty path.** The alternating loop runs up to
   `maxit_out = 200` turns (20 in `PLNnetwork()`, 50 in `ZIPLNnetwork()`). Once the latent
   variance of a species has exceeded 5, the scale of its penalty never decreases along the
-  path (`scale_ratchet`, `ratchet_threshold` in `config_optim`); in `PLNnetwork()`, the
-  latent floor applies from a latent variance of 30 (`floor_threshold`). Species often
-  absent but abundant when present no longer alternate between a hub and an isolated node
-  from one penalty to the next.
+  path (`scale_ratchet`, `ratchet_threshold` in `config_optim`), and a fit during which
+  this variance jumps is made again with the scale raised (`scale_refit`); in
+  `PLNnetwork()`, the latent floor applies from a latent variance of 30
+  (`floor_threshold`). Species often absent but abundant when present no longer turn into
+  artificial hubs at some penalties, nor alternate between a hub and an isolated node from
+  one penalty to the next.
 
 To get the former behavior back:
 

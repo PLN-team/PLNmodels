@@ -124,8 +124,11 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #'   1.4.0) made the criteria irregular along the penalty path
 #' * "scale_ratchet" logical: on the correlation scale, should the scale of the penalty of a semi-degenerate species
 #'   never decrease along the penalty path? Default is `TRUE`, see the section on the scale of the penalty
-#' * "ratchet_threshold" latent variance above which a species is semi-degenerate, for `scale_ratchet`. Default is 5;
-#'   0 applies the ratchet to all the species
+#' * "ratchet_threshold" latent variance above which a species is semi-degenerate, for `scale_ratchet` and
+#'   `scale_refit`. Default is 5; 0 applies the ratchet to all the species
+#' * "scale_refit" logical: should a fit be made again at the same penalty when the latent variance of a
+#'   semi-degenerate species jumped during the fit? Default is `TRUE`, see the section on the scale of the penalty.
+#'   The number of refits is in the field `optim_par$refits` of the fits
 #' * "floor_threshold" latent variance above which a species is bounded by the latent floor (see `latent_floor`).
 #'   Default is 30
 #'
@@ -140,7 +143,11 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' connected to most of the others and an isolated node, so that the criteria oscillate along the path. With
 #' `scale_ratchet = TRUE` (the default), once the latent variance of a species has exceeded `ratchet_threshold` (5),
 #' \eqn{\sqrt{S_{ii}}} is replaced by its maximum over the fits so far along the path: the scale of such a species
-#' never decreases. Without weights, the precision matrix is
+#' never decreases. The ratchet acts from the next fit on, but the latent variance of a species may also jump during a
+#' fit, its edges being nearly free on the scale of the start. With `scale_refit = TRUE` (the default), when the scale
+#' of a semi-degenerate species at the end of a fit exceeds 1.5 times the scale used, the fit is made again at the
+#' same penalty, from where it ended, the scale of this species raised to its value at the end (at most 5 times). The
+#' two are needed: refitting alone lets the scale of a species fall back after its jump. Without weights, the precision matrix is
 #' \eqn{\Omega = D^{-1/2} K D^{-1/2}}, where \eqn{D} is the diagonal of \eqn{S} and \eqn{K} the graphical-Lasso
 #' estimate on the correlation matrix \eqn{D^{-1/2} S D^{-1/2}}: this is the correlation-based estimator of Rothman
 #' et al. (2008), who show that it has a better rate of convergence in operator norm than the estimator on the
@@ -215,7 +222,7 @@ PLNnetwork_param <- function(
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
                                   extra = list(ftol_out = 1e-5, maxit_out = 200, scale_ratchet = TRUE,
-                                               ratchet_threshold = 5, floor_threshold = 30))
+                                               ratchet_threshold = 5, scale_refit = TRUE, floor_threshold = 30))
 
   structure(list(
     backend           = backend          ,

@@ -171,6 +171,10 @@ PLNnetworkfit <- R6Class(
       private$monitoring$n_floor             <- n_floor # cells at the floor in the last iteration
       private$monitoring$floored             <- floored # species bounded by the floor
       private$monitoring$scale               <- pen_scale # scale of the correlation-scale penalty
+      ## the same scale at the end of the fit, and the number of refits at this penalty
+      ## (see Networkfamily$optimize)
+      private$monitoring$end_scale           <- if (!is.null(pen_scale)) penalty_scale_of(residual_cov(private$M, private$S2))
+      private$monitoring$refits              <- if (is.null(config$refit)) 0L else as.integer(config$refit)
       private$monitoring$failure             <- failure
       if (is.null(last_glasso)) {
         ## Not a single iterate kept: the fit is marked as failed (its criteria

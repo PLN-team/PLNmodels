@@ -23,14 +23,18 @@ variants <- list(
   ref           = list(maxit_out = old_maxit, ratchet = FALSE, threshold = 100),
   long          = list(maxit_out = 200,       ratchet = FALSE, threshold = 100),
   long_thr30    = list(maxit_out = 200,       ratchet = FALSE, threshold = 30),
-  ratchet       = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100),
-  ratchet_thr30 = list(maxit_out = 200,       ratchet = TRUE,  threshold = 30),
+  ratchet       = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100, rthr = 0),
+  ratchet_thr30 = list(maxit_out = 200,       ratchet = TRUE,  threshold = 30, rthr = 0),
   ## targeted ratchet: only for the species whose latent variance exceeded rthr
-  ## (rthr = NULL, as in `ratchet`: the ratchet for all the species)
+  ## (rthr = 0, as in `ratchet`: the ratchet for all the species)
   ratchet_t5    = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100, rthr = 5),
   ratchet_t10   = list(maxit_out = 200,       ratchet = TRUE,  threshold = 100, rthr = 10),
   ratchet_thr30_t5  = list(maxit_out = 200,   ratchet = TRUE,  threshold = 30, rthr = 5),
-  ratchet_thr30_t10 = list(maxit_out = 200,   ratchet = TRUE,  threshold = 30, rthr = 10)
+  ratchet_thr30_t10 = list(maxit_out = 200,   ratchet = TRUE,  threshold = 30, rthr = 10),
+  ## the defaults of PR #213 (NULL: the default of the package), and with scale_refit
+  default       = list(maxit_out = 200,       ratchet = TRUE),
+  refit         = list(maxit_out = 200,       ratchet = TRUE,  refit = TRUE),
+  refit_only    = list(maxit_out = 200,       ratchet = FALSE, refit = TRUE)
 )
 ## optional 4th argument: the variants to run, comma-separated, results then in
 ## sim_oakslike_<model>_<variants>.rds
@@ -69,8 +73,10 @@ simulate <- function(cfg, seed) {
 
 fit <- function(sim, variant) {
   v <- variants[[variant]]
-  old <- options(PLNmodels.latent_variance_threshold = v$threshold); on.exit(options(old))
-  co <- list(maxit_out = v$maxit_out, scale_ratchet = v$ratchet, floor_threshold = v$threshold, ratchet_threshold = v$rthr)
+  if (!is.null(v$threshold)) { old <- options(PLNmodels.latent_variance_threshold = v$threshold); on.exit(options(old)) }
+  ## the NULL entries are left to the defaults of the package
+  co <- Filter(Negate(is.null), list(maxit_out = v$maxit_out, scale_ratchet = v$ratchet, floor_threshold = v$threshold,
+                                     ratchet_threshold = v$rthr, scale_refit = v$refit))
   n <- nrow(sim$Y)
   d <- suppressMessages(prepare_data(sim$Y, data.frame(u = rep(1, n), row.names = rownames(sim$Y)), offset = "none"))
   d$Offset <- matrix(sim$O, n, ncol(sim$Y))

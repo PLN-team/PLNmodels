@@ -316,6 +316,32 @@ test_that("the ratchet bounds the scale of the semi-degenerate species only", {
   expect_equal(penalty_scale_of(diag(c(4, 1, 1)), c(0, 0, 3)), c(2, 1, 3))
 })
 
+test_that("a fit is made again when the scale of a semi-degenerate species jumped during it", {
+  expect_true(scale_jumps(list(scale = c(1, 2, 3), end_scale = c(1, 4, 3)), 5)[2])
+  expect_false(any(scale_jumps(list(scale = c(1, 2, 3), end_scale = c(1, 2.5, 3)), 5)))   # below 1.5 times
+  expect_false(any(scale_jumps(list(scale = c(1, 1, 3), end_scale = c(1, 2, 3)), 5)))     # variance below 5
+  expect_false(any(scale_jumps(list(scale = NULL, end_scale = NULL), 5)))                 # covariance scale
+  for (cfg in list(PLNnetwork_param()$config_optim, ZIPLNnetwork_param()$config_optim)) expect_true(cfg$scale_refit)
+
+  ## without offsets, a species of trichoptera jumps at the fifth penalty
+  f <- Abundance ~ 1
+  fits <- list(
+    suppressWarnings(PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 8))),
+    suppressWarnings(ZIPLNnetwork(f, trichoptera[1:30, ], control = ZIPLNnetwork_param(trace = 0, n_penalties = 5)))
+  )
+  for (nets in fits) {
+    refits <- vapply(nets$models, function(m) m$optim_par$refits, integer(1))
+    expect_true(all(refits >= 0 & refits <= 5))
+    ## after the refits, no species has jumped any more, unless the refits ran out
+    for (m in nets$models[refits < 5]) expect_false(any(scale_jumps(m$optim_par, 5)))
+  }
+  expect_gt(sum(vapply(fits[[1]]$models, function(m) m$optim_par$refits, integer(1))), 0)
+  ## without refit, the count is zero
+  none <- suppressWarnings(PLNnetwork(f, trichoptera, control = PLNnetwork_param(trace = 0, n_penalties = 8,
+                                                                                 config_optim = list(scale_refit = FALSE))))
+  expect_true(all(vapply(none$models, function(m) m$optim_par$refits, integer(1)) == 0))
+})
+
 test_that("with scale_ratchet, the scale of the penalty of a semi-degenerate species never decreases along the path", {
   f <- Abundance ~ 1 + offset(log(Offset))
   for (cfg in list(PLNnetwork_param()$config_optim, ZIPLNnetwork_param()$config_optim)) {
