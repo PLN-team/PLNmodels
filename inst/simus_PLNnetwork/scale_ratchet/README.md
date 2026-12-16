@@ -81,6 +81,68 @@ long du chemin, moins celle d'un chemin unimodal.
 - Pour `ZIPLNnetwork()`, le cliquet réduit l'irrégularité sans la supprimer : il reste une
   autre source d'irrégularité.
 
+## Simulations de type oaks
+
+`sim_oakslike.R` reproduit la pathologie, ce que ne font pas les plans précédents.
+- n = p = 100 (ou n = 200), offsets d'écart-type 1 (échelle log).
+- 8 espèces sporadiques : présentes seulement dans un de 3 groupes cachés d'échantillons,
+  avec une probabilité q dans ce groupe, et une moyenne log relevée de 2.
+- Les groupes cachés déplacent aussi les moyennes de 30 % des autres espèces (écart-type
+  `shift`), ou pas.
+- Graphes erdos et hub. Les ajustements ignorent les groupes.
+- 16 configurations × 20 répétitions. F1 calculé sur les espèces non sporadiques.
+
+Des absences tirées au hasard ne suffisent pas : les variances latentes montent à 15–80,
+mais rien ne pousse l'espèce à devenir un hub, et le chemin reste lisse. Il faut que les
+absences suivent une structure qui agit aussi sur d'autres espèces (`shift = 1`) ou que
+l'espèce soit souvent présente dans son groupe (`q = 0.7`).
+
+**PLNnetwork** (moyennes sur les 320 jeux ; `ref` = anciens défauts) :
+
+| variante | excès du BIC (moyenne) | reculs du nombre d'arêtes | non convergés | degré max d'une sporadique au BIC | part de leurs arêtes au BIC | F1 taille vraie | F1 BIC | F1 EBIC | tours | temps |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `ref` | 238 | 0.82 | 2.75 | 10.9 | 0.183 | 0.537 | 0.534 | — | 136 | 1.76 s |
+| `long` | 121 | 0.65 | 0 | 9.0 | 0.158 | +0.004 | −0.005 | −0.008 | 155 | 1.79 s |
+| `long_thr30` | 80 | 0.40 | 0 | 9.0 | 0.159 | +0.003 | −0.005 | −0.009 | 103 | 1.35 s |
+| `ratchet` | 74 | 0.38 | 0 | 8.4 | 0.148 | +0.007 | −0.009 | −0.014 | 134 | 1.56 s |
+| `ratchet_thr30` | 45 | 0.20 | 0 | 8.5 | 0.148 | +0.006 | −0.007 | −0.016 | 89 | 1.20 s |
+
+Excès du BIC en moyenne (médiane) par cas :
+
+| q, shift | `ref` | `long` | `long_thr30` | `ratchet` | `ratchet_thr30` |
+|---|---|---|---|---|---|
+| 0.3, 0 | 8 (5) | 8 (5) | 9 (5) | 8 (5) | 9 (5) |
+| 0.3, 1 | 162 (94) | 79 (18) | 56 (19) | 29 (18) | 26 (16) |
+| 0.7, 0 | 122 (82) | 94 (59) | 15 (7) | 85 (66) | 15 (8) |
+| 0.7, 1 | 662 (479) | 305 (172) | 239 (92) | 172 (128) | 129 (96) |
+
+- Les nouveaux défauts (`ratchet_thr30`) divisent l'irrégularité par 5 en moyenne,
+  suppriment les fits non convergés, et sont 30 % plus rapides. Les sporadiques perdent un
+  peu de leurs arêtes au modèle choisi.
+- Les deux leviers sont complémentaires. Le seuil de 30 règle le cas où l'espèce est souvent
+  présente dans son groupe (q = 0.7, shift = 0). Le cliquet règle le cas où les groupes
+  cachés déplacent d'autres espèces (shift = 1).
+- La reconstruction ne change presque pas : +0.006 au F1 à taille vraie, −0.007 au F1 du BIC.
+  À q = 0.3 et shift = 1, toutes les variantes à 200 tours perdent environ 0.03 au F1 du BIC
+  face à `ref`. La perte vient de la convergence, pas du cliquet : les ajustements arrêtés
+  tôt de `ref` choisissent par hasard un modèle plus creux. Le F1 de l'EBIC perd 0.016.
+- Le cas extrême (q = 0.7, shift = 1) reste irrégulier, mais beaucoup moins.
+
+**ZIPLNnetwork** (`ref` : `maxit_out` = 50, sans cliquet) :
+
+| variante | excès du BIC (moyenne) | reculs | non convergés | degré max sporadique au BIC | F1 taille vraie | F1 BIC | AUPR | temps |
+|---|---|---|---|---|---|---|---|---|
+| `ref` | 301 | 2.10 | 3.21 | 9.9 | 0.540 | 0.547 | — | 7.3 s |
+| `long` | 189 | 1.41 | 0 | 8.5 | +0.003 | −0.003 | −0.001 | 6.6 s |
+| `ratchet` | 50 | 0.35 | 0 | 7.1 | −0.004 | −0.011 | −0.016 | 6.0 s |
+
+Pour ZIPLNnetwork, le cliquet est bien plus efficace que la seule boucle longue (excès de
+543 à 117 pour q = 0.7 et shift = 1, de 454 à 42 pour q = 0.7 et shift = 0). Mais il perd
+toujours un peu en reconstruction, surtout dans le cas sans pathologie (q = 0.3, shift = 0 :
+F1 à taille vraie −0.019). Piste non vérifiée : l'inception de ZIPLNnetwork est pleine. Son
+échelle, sans doute plus grande, tient tout le chemin via le cliquet, comme l'échelle figée
+à l'inception rejetée en #203.
+
 ## Décision
 
 - `maxit_out = 200` par défaut pour `PLNnetwork()` et `ZIPLNnetwork()`.
@@ -96,3 +158,6 @@ long du chemin, moins celle d'un chemin unimodal.
   script reproduit les résultats avec les nouveaux défauts. L'ensemble prend environ 10
   minutes sur 14 cœurs.
 - `summarize.R` : comparaisons appariées détaillées. `compact.R` : un tableau par bloc.
+- `sim_oakslike.R` : `Rscript sim_oakslike.R <PLNnetwork|ZIPLNnetwork> [répétitions] [cœurs]`,
+  résultats dans `sim_oakslike_<modèle>.rds` (environ 10 minutes par modèle sur 14 cœurs).
+  `summarize_oakslike.R` les résume.
