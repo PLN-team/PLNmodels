@@ -27,14 +27,17 @@ variants <- list(
   ref           = list(maxit_out = NULL, ratchet = FALSE, threshold = 100),
   long          = list(maxit_out = 200,  ratchet = FALSE, threshold = 100),
   long_thr30    = list(maxit_out = 200,  ratchet = FALSE, threshold = 30),
-  ratchet       = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100),
-  ratchet_thr30 = list(maxit_out = 200,  ratchet = TRUE,  threshold = 30),
+  ratchet       = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100, rthr = 0),
+  ratchet_thr30 = list(maxit_out = 200,  ratchet = TRUE,  threshold = 30, rthr = 0),
   ## targeted ratchet: only for the species whose latent variance exceeded rthr
-  ## (rthr = NULL, as in `ratchet`: the ratchet for all the species)
+  ## (rthr = 0, as in `ratchet`: the ratchet for all the species)
   ratchet_t5    = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100, rthr = 5),
   ratchet_t10   = list(maxit_out = 200,  ratchet = TRUE,  threshold = 100, rthr = 10),
   ratchet_thr30_t5  = list(maxit_out = 200, ratchet = TRUE, threshold = 30, rthr = 5),
-  ratchet_thr30_t10 = list(maxit_out = 200, ratchet = TRUE, threshold = 30, rthr = 10)
+  ratchet_thr30_t10 = list(maxit_out = 200, ratchet = TRUE, threshold = 30, rthr = 10),
+  ## the defaults of PR #213 (NULL: the default of the package), and with scale_refit
+  default       = list(maxit_out = 200,  ratchet = TRUE),
+  refit         = list(maxit_out = 200,  ratchet = TRUE, refit = TRUE)
 )
 ## optional 4th argument: the variants to run, comma-separated (default: the first five),
 ## results then in sim_<block>_<variants>.rds
@@ -123,9 +126,11 @@ evaluate <- function(nets, sim) {
 
 fit <- function(cfg, sim, variant) {
   v <- variants[[variant]]
-  old <- options(PLNmodels.latent_variance_threshold = v$threshold); on.exit(options(old))
-  co <- list(maxit_out = if (!is.null(v$maxit_out)) v$maxit_out else if (cfg$model == "ZIPLNnetwork") 50 else 20,
-             scale_ratchet = v$ratchet, floor_threshold = v$threshold, ratchet_threshold = v$rthr)
+  if (!is.null(v$threshold)) { old <- options(PLNmodels.latent_variance_threshold = v$threshold); on.exit(options(old)) }
+  ## the NULL entries are left to the defaults of the package
+  co <- Filter(Negate(is.null), list(
+    maxit_out = if (!is.null(v$maxit_out)) v$maxit_out else if (cfg$model == "ZIPLNnetwork") 50 else 20,
+    scale_ratchet = v$ratchet, floor_threshold = v$threshold, ratchet_threshold = v$rthr, scale_refit = v$refit))
   d <- suppressMessages(prepare_data(sim$Y, data.frame(x = sim$x, row.names = rownames(sim$Y)), offset = "none"))
   f <- if (isTRUE(cfg$covariate)) Abundance ~ 1 + x else Abundance ~ 1
   if (cfg$model == "ZIPLNnetwork")
@@ -164,7 +169,7 @@ run <- function(i) {
     res <- evaluate(nets, sim)
     if (block == "stars") {
       ## stability selection, on 20 subsamples as by default
-      old <- options(PLNmodels.latent_variance_threshold = variants[[scale]]$threshold)
+      old <- options(PLNmodels.latent_variance_threshold = if (is.null(variants[[scale]]$threshold)) 100 else variants[[scale]]$threshold)
       invisible(capture.output(suppressWarnings(nets$stability_selection())))
       options(old)
       best <- tryCatch(suppressWarnings(nets$getBestModel("StARS")), error = function(e) NULL)

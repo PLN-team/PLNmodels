@@ -897,6 +897,11 @@ ZIPLNfit_sparse <- R6Class(
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
       private$monitoring$scale   <- private$pen_scale
+      ## the same scale at the end of the fit (see Networkfamily$optimize)
+      private$monitoring$end_scale <- if (!is.null(private$pen_scale)) {
+        residuals <- private$M - data$X %*% private$B
+        sqrt(colMeans(residuals^2) + colMeans(private$S2))
+      }
       private$monitoring$floored <- private$floored
       private$monitoring$glasso_nonconverged <- private$glasso_nonconv
       private$monitoring$glasso_indefinite   <- private$glasso_indef

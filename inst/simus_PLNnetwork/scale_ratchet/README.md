@@ -192,6 +192,51 @@ Sur oaks (`~ 0 + tree`) :
   façon erratique selon le seuil. Le cliquet n'en est pas la seule cause : il reste une
   autre source d'irrégularité propre à ZIPLN, encore non identifiée.
 
+## Le problème de fond : le retard à l'intérieur d'un ajustement
+
+Sur oaks, avec les défauts de la PR #213, l'inflation de ZIPLNnetwork est négligeable (`zi =
+"single"`, π = 0,25 %, 33 zéros attribués à l'inflation) : il se comporte comme PLNnetwork.
+Son irrégularité vient d'épisodes de hub, chaque fois avec une nouvelle espèce :
+
+| ajustement | espèce | degré | variance |
+|---|---|---|---|
+| 12 | b_OTU_37 | 72 | 27 |
+| 14 | b_OTU_329 | 80 | 29 |
+| 19 | b_OTU_72 | 87 | 52 |
+| 20 | f_OTU_662 | 84 | 23 |
+
+Viennent ensuite b_OTU_109 et b_OTU_123. Le cliquet empêche une espèce de recommencer, mais
+pas son premier épisode. Pendant l'ajustement où sa variance passe de 1 à 30, l'échelle reste
+celle du départ, et ses arêtes sont presque gratuites. Le retard existe donc à l'intérieur
+même d'un ajustement, pas seulement d'un ajustement au suivant.
+
+**Correction : refaire l'ajustement quand la variance d'une espèce a bondi**
+(`config_optim$scale_refit`, expérimental). Une espèce a bondi si son échelle à la fin dépasse
+1,5 fois l'échelle utilisée, avec une variance au-dessus de `ratchet_threshold`. L'ajustement
+est alors refait à la même pénalité, depuis son point d'arrivée, avec l'échelle de ces espèces
+relevée à leur échelle de fin. Les échelles ne font que croître, donc la boucle s'arrête (au
+plus 5 reprises). Contrairement au point fixe par pénalité (V2), écarté plus haut, elle ne
+cycle pas.
+
+Sur oaks :
+
+| modèle | variante | excès du BIC | reculs d'arêtes | non convergés | arêtes au BIC | degré max au BIC | degré max sur le chemin | temps |
+|---|---|---|---|---|---|---|---|---|
+| PLN | défauts #213 | 0 | 0 | 0 | 322 | 49 | 59 | 2,8 s |
+| PLN | + refit (4 reprises) | 0 | 0 | 0 | 291 | 22 | 39 | 2,7 s |
+| ZI | défauts #213 | 425 | 3 | 2 | 220 | 53 | 87 | 12,4 s |
+| ZI | + refit (10 reprises) | 49 | 1 | 0 | 249 | 20 | 33 | 10,8 s |
+
+En simulation (`ref`, `default` = défauts de la PR #213, `refit`), écarts de `refit` par
+rapport à `default` :
+
+- Plans de `../frozen_scale/` : résultats identiques (aucune espèce ne bondit), même temps.
+  F1 de StARS 0,694 contre 0,700.
+- Type oaks, PLNnetwork : excès 45,7 → 32,3 (88 au lieu de 134 dans le cas extrême). F1
+  inchangé (+0,0003 ; EBIC −0,005). Même temps.
+- Type oaks, ZIPLNnetwork : excès 60 → 33 (71 au lieu de 154 dans le cas extrême). F1 +0,001,
+  AUPR +0,001. Même temps.
+
 ## Décision
 
 Les nouveaux défauts sont des entrées de `config_optim` :
@@ -218,3 +263,4 @@ Sur oaks, l'irrégularité de `ZIPLNnetwork()` a une autre source, encore non id
 - Cliquet ciblé : 4e argument des deux scripts, la liste des variantes à lancer (par exemple
   `ref,long,ratchet,ratchet_t5,ratchet_t10`). Résultats dans `sim_<bloc>_<variantes>.rds` ;
   `summarize_targeted.R` les résume.
+- Refit : variantes `ref,default,refit` des deux scripts, résumées par `summarize_refit.R`.
