@@ -1,7 +1,9 @@
 library(PLNmodels)
 library(factoextra)
 
-ncores <- 20
+ncores <- 15
+RhpcBLASctl::blas_set_num_threads(1)
+options(mc.cores = ncores)
 
 ## get oaks data set
 data(oaks)
@@ -68,7 +70,7 @@ myLDA_orientation <- PLNLDA(Abundance ~ 1 + offset(log(Offset)), grouping = orie
 plot(myLDA_orientation)
 
 ## Dimension reduction with PCA
-system.time(myPLNPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = oaks, ranks = c(1, 5, 10, 20, 30, 35)))
+system.time(myPLNPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = oaks, ranks = 1:35))
 plot(myPLNPCAs)
 myPLNPCA <- getBestModel(myPLNPCAs)
 plot(myPLNPCA, ind_cols = oaks$tree)
@@ -80,7 +82,7 @@ factoextra::fviz_pca_biplot(
   ) + labs(col = "distance (cm)") + scale_color_viridis_d()
 
 ## Dimension reduction with PCA
-system.time(myPLNPCAs_tree <- PLNPCA(Abundance ~ 0 + tree + offset(log(Offset)), data = oaks, ranks = c(1, 5, 10, 20, 30, 35)))
+system.time(myPLNPCAs_tree <- PLNPCA(Abundance ~ 0 + tree + offset(log(Offset)), data = oaks, ranks = 1:35))
 plot(myPLNPCAs_tree)
 myPLNPCA_tree <- getBestModel(myPLNPCAs_tree)
 
@@ -96,23 +98,16 @@ plot(myPLNnets)
 plot(getBestModel(myPLNnets, "BIC"), output = "corrplot")
 plot(getBestModel(myPLNnets, "EBIC"), output = "igraph")
 
-RhpcBLASctl::blas_set_num_threads(1)
-options(mc.cores = ncores)
 stability_selection(myPLNnets)
-RhpcBLASctl::blas_set_num_threads(ncores)
 plot(myPLNnets, "stability", stability = 0.985)
 plot(getBestModel(myPLNnets, "StARS", stability = .985))
 
-RhpcBLASctl::blas_set_num_threads(ncores)
 system.time(myPLNnets <- PLNnetwork(Abundance ~ 0 + tree + offset(log(Offset)), data = oaks, control = PLNnetwork_param(min_ratio = 0.1)))
 plot(myPLNnets)
 plot(getBestModel(myPLNnets, "BIC"), output = "corrplot")
 plot(getBestModel(myPLNnets, "BIC"), output = "igraph")
 
-RhpcBLASctl::blas_set_num_threads(1)
-options(mc.cores = ncores)
 stability_selection(myPLNnets)
-RhpcBLASctl::blas_set_num_threads(ncores)
 
 plot(getBestModel(myPLNnets, "StARS", stability = .99))
 
