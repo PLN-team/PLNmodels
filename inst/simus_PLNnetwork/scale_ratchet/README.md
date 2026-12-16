@@ -245,10 +245,24 @@ Les nouveaux défauts sont des entrées de `config_optim` :
 - Cliquet ciblé, pour les deux modèles : `scale_ratchet = TRUE`, `ratchet_threshold = 5`.
   Avec `ratchet_threshold = 0`, le cliquet s'applique à toutes les espèces, comme la variante
   `ratchet` des simulations.
+- Refit, pour les deux modèles : `scale_refit = TRUE`, au plus 5 reprises, comptées dans
+  `$optim_par$refits`.
 - Pour `PLNnetwork()` seulement : `floor_threshold = 30`. `ZIPLNnetwork()` garde le seuil de
   100 (`options(PLNmodels.latent_variance_threshold)`).
 
-Sur oaks, l'irrégularité de `ZIPLNnetwork()` a une autre source, encore non identifiée.
+**Le cliquet reste nécessaire avec le refit** (variante `refit_only`, sans cliquet, résumée par
+`summarize_refit_only.R`). Sur oaks, le refit seul suffit (PLN identique, ZI 12 au lieu de 49).
+Mais sur le type oaks, il fait nettement moins bien :
+
+| | refit + cliquet | refit seul |
+|---|---|---|
+| ZIPLNnetwork : excès du BIC | 33 | 91 (60 avec le cliquet seul) |
+| ZIPLNnetwork : excès, cas extrême | 71 | 239 |
+| ZIPLNnetwork : F1 à taille vraie / EBIC | — | −0,008 / −0,013 |
+| PLNnetwork : F1, cas extrême | — | −0,009 |
+
+Sans cliquet, l'échelle retombe après le bond, et l'espèce redevient un hub plus loin sur le
+chemin. Sur `contaminated`, le refit seul perd aussi un peu (F1 −0,0015).
 
 ## Fichiers
 

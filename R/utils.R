@@ -46,8 +46,12 @@ penalty_scale_of <- function(S, scale_min = NULL) {
 ## inst/simus_PLNnetwork/scale_ratchet/). Once over the threshold, the scale of a
 ## species never decreases. Not for all species: those with many zeros fluctuate
 ## along the path of ZIPLNnetwork, and keeping their maximum degrades its networks.
-## EXPERIMENTAL: species whose scale jumped during a fit (scale at the end above
-## 1.5 times the scale used, and latent variance above `threshold`)
+## Species whose scale jumped during a fit (config_optim$scale_refit): scale at the
+## end above 1.5 times the scale used, and latent variance above `threshold`. The
+## ratchet (ratchet_scale_min()) is still needed: in simulations, refitting alone
+## leaves the scale of a species fall back after its jump, and the species turns
+## into a hub again later along the path
+## (inst/simus_PLNnetwork/scale_ratchet/, December 2026)
 scale_jumps <- function(optim_par, threshold = NULL, factor = 1.5) {
   s <- optim_par$scale; s_end <- optim_par$end_scale
   if (is.null(s) || is.null(s_end)) return(FALSE)

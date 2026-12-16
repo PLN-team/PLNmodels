@@ -37,7 +37,8 @@ variants <- list(
   ratchet_thr30_t10 = list(maxit_out = 200, ratchet = TRUE, threshold = 30, rthr = 10),
   ## the defaults of PR #213 (NULL: the default of the package), and with scale_refit
   default       = list(maxit_out = 200,  ratchet = TRUE),
-  refit         = list(maxit_out = 200,  ratchet = TRUE, refit = TRUE)
+  refit         = list(maxit_out = 200,  ratchet = TRUE, refit = TRUE),
+  refit_only    = list(maxit_out = 200,  ratchet = FALSE, refit = TRUE)
 )
 ## optional 4th argument: the variants to run, comma-separated (default: the first five),
 ## results then in sim_<block>_<variants>.rds

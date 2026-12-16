@@ -214,6 +214,17 @@ simulations unchanged (`inst/simus_PLNnetwork/scale_ratchet/`). The threshold ma
 `ZIPLNnetwork()`: the scale of its species with many zeros fluctuates along the path, and
 keeping its maximum for all species degrades the recovered networks.
 
+The ratchet acts from the next fit on, but the variance of a species may also jump during
+a fit (from 1 to 30 on `oaks`), its edges being nearly free on the scale of the start: it
+then turns into a hub at this penalty. When the scale of such a species at the end of a
+fit exceeds 1.5 times the scale used, the fit is made again at the same penalty, from
+where it ended, with the scale of this species raised (`scale_refit = TRUE`, at most 5
+refits). The scales only increase, so that this stops, unlike a fixed point of the scale,
+which cycles. On `oaks`, this removes the hubs of the selected networks (maximal degree 49
+to 22 for `PLNnetwork()`, 53 to 20 for `ZIPLNnetwork()`) at no cost. The two are needed:
+in simulations, refitting alone lets the scale fall back after a jump, and the paths are
+less regular.
+
 **Partial steps.** Each turn makes a *partial* VE-step at fixed $\boldsymbol\Omega$, one
 Newton step (`maxit_ve = 1`), and the loop stops at a relative change of the penalized
 bound of `ftol_out = 1e-5`, or after `maxit_out = 200` turns. Converging further is slow,

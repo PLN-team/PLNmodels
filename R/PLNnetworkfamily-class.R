@@ -107,11 +107,11 @@ Networkfamily <- R6Class(
           cat("\tsparsifying penalty =", self$models[[m]]$penalty, "- iteration:")
         }
         self$models[[m]]$optimize(data, config)
-        ## EXPERIMENTAL (scale_refit): when the latent variance of a species jumped during
-        ## the fit, its scale at the start is stale: its edges were nearly free, and it
-        ## turned into a hub. The fit is then made again at the same penalty, from where
-        ## it ended, the scale of these species raised to their scale at the end. The
-        ## scales only increase, so that this stops (at most 5 refits).
+        ## with scale_refit, when the latent variance of a species jumped during the fit,
+        ## its scale at the start is stale: its edges were nearly free, and it turned into
+        ## a hub. The fit is then made again at the same penalty, from where it ended, the
+        ## scale of these species raised to their scale at the end. The scales only
+        ## increase, so that this stops (at most 5 refits, see scale_jumps())
         if (isTRUE(config$scale_refit)) {
           for (refit in 1:5) {
             jumped <- scale_jumps(self$models[[m]]$optim_par, config$ratchet_threshold)
@@ -119,8 +119,10 @@ Networkfamily <- R6Class(
             scale_min <- if (is.null(config$scale_min)) 0 else config$scale_min
             config$scale_min <- pmax(scale_min, ifelse(jumped, self$models[[m]]$optim_par$end_scale, 0))
             config$floored <- self$models[[m]]$optim_par$floored
+            config$refit <- refit
             self$models[[m]]$optimize(data, config)
           }
+          config$refit <- NULL
         }
         ## a species bounded by the latent floor stays so down the path
         config$floored <- self$models[[m]]$optim_par$floored

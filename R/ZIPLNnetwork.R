@@ -100,7 +100,7 @@ ZIPLNnetwork_param <- function(
   check_latent_floor(latent_floor)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   extra = list(ftol_out = 1e-6, maxit_out = 200, maxit_ve = 1L,
-                                               scale_ratchet = TRUE, ratchet_threshold = 5))
+                                               scale_ratchet = TRUE, ratchet_threshold = 5, scale_refit = TRUE))
 
   structure(list(
     backend           = backend          ,
