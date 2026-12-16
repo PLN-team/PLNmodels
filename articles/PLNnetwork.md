@@ -386,10 +386,10 @@ my_graph <- plot(model_StARS, plot = FALSE)
 my_graph
 ```
 
-    ## IGRAPH e8298d5 UNW- 17 4 -- 
+    ## IGRAPH c959b02 UNW- 17 4 -- 
     ## + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
     ## | label.color (v/c), weight (e/n), width (e/n), color (e/c)
-    ## + edges from e8298d5 (vertex names):
+    ## + edges from c959b02 (vertex names):
     ## [1] Hym--Psy Psy--Han Psy--Sta Hfo--Hsp
 
 ``` r

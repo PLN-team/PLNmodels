@@ -291,7 +291,10 @@ the residual correlation of the inception, and lies between 0 and 1. The scale i
 alternating optimization maximizes a fixed penalized criterion, the field <code>pen_loglik</code> of the fit; it would look for
 a fixed point if the scale followed the residual covariance along the iterations. In the simulations of
 <code>inst/simus_PLNnetwork/frozen_scale/</code>, the two give the same networks, and the fixed scale halves the number of
-iterations.</p>
+iterations. The criterion is fixed within a fit, not along the path: the scale depends on the fits before (warm
+start, ratchet, refits), so that a penalty fitted alone does not give the same network as within a path, and the
+values of <code>pen_loglik</code> of a fit and of its refits, on different scales, are not comparable. Within a fit, the
+criterion also changes when a new species reaches the latent floor (field <code>optim_par$new_floor</code>).</p>
 <p>It is the default since version 1.4.0. In simulations with a known network (a hundred configurations of graph,
 sample size, dimension, latent variances and abundances, with or without species absent from groups of samples),
 the edges were recovered better on the correlation scale in every configuration, the more so as the latent

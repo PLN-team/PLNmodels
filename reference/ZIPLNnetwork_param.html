@@ -163,7 +163,10 @@ which sometimes speeds up the inference.</p></dd>
 <li><p>"maxit_out" (max number of iterations for the outer loop) is set by default to 200</p></li>
 <li><p>the latent floor applies above the threshold of the field <code>degenerate_species</code> (100), not above
 <code>floor_threshold</code> (see <code>latent_floor</code>)</p></li>
-</ul></div>
+</ul><p>The scale of the penalty, its ratchet and the refits are those of <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code> (section "Scale of the
+penalty"): each fit maximizes <code>pen_loglik</code> at a fixed scale, but this scale depends on the fits before along the
+path.</p>
+    </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Rothman, A. J., Bickel, P. J., Levina, E. and Zhu, J. (2008). Sparse permutation invariant

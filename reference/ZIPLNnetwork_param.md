@@ -165,6 +165,11 @@ defaults values are different than those used in
   `degenerate_species` (100), not above `floor_threshold` (see
   `latent_floor`)
 
+The scale of the penalty, its ratchet and the refits are those of
+[`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md)
+(section "Scale of the penalty"): each fit maximizes `pen_loglik` at a
+fixed scale, but this scale depends on the fits before along the path.
+
 ## References
 
 Rothman, A. J., Bickel, P. J., Levina, E. and Zhu, J. (2008). Sparse

@@ -260,6 +260,24 @@ that this stops, unlike a fixed point of the scale, which cycles. On
 at no cost. The two are needed: in simulations, refitting alone lets the
 scale fall back after a jump, and the paths are less regular.
 
+**What is fixed, and what is not.** The ratchet and the refits only act
+between fits, on the choice of the scale: each fit, each refit included,
+remains an ascent of the penalized bound at a fixed scale. The criterion
+is fixed within a fit, not along the path. The scale is a plug-in
+estimate of the latent variances, set by a rule that depends on the fits
+before (warm start, ratchet, refits): a penalty fitted alone does not
+give the same network as within a path, and the result depends on the
+grid. The values of `pen_loglik` of a fit and of its refits, on
+different scales, are not comparable, and the diagnostic plot shows the
+last one only. On the ratcheted species, the scale may exceed
+$`\sqrt{S_{kk}}`$ at the end of the fit: their penalty is stronger than
+on the correlation scale proper, which is what removes the hubs. The
+correlation-based estimator of Rothman et al. escapes these questions
+because its scale, the empirical correlation, is observed and set once.
+Here the scale is latent and must be estimated along the way. Within a
+fit, the criterion also changes when a new species reaches the latent
+floor (see below; marked by `optim_par$new_floor`).
+
 **Partial steps.** Each turn makes a *partial* VE-step at fixed
 $`\boldsymbol\Omega`$, one Newton step (`maxit_ve = 1`), and the loop
 stops at a relative change of the penalized bound of `ftol_out = 1e-5`,
