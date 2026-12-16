@@ -21,7 +21,7 @@ ZIPLN_param(
 )
 }
 \arguments{
-\item{backend}{optimization backend, either \code{"builtin"} (default, built-in Newton optimizer for the joint VE step) or \code{"nlopt"} (NLOPT-based CCSAQ).}
+\item{backend}{optimization backend, either \code{"builtin"} (default, Newton-CG VE step on (M,\eqn{\psi}) with R updated in closed form, see "cg_max" below) or \code{"nlopt"} (NLOPT-based CCSAQ).}
 
 \item{trace}{a integer for verbosity.}
 

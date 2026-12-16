@@ -68,7 +68,7 @@ ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control
 #' @inheritParams PLN_param
 #' @inheritParams PLNnetwork_param
 #' @param covariance character setting the model for the covariance matrix. Either "full", "diagonal", "spherical", "fixed" or "sparse". Default is "full".
-#' @param backend optimization backend, either `"builtin"` (default, built-in Newton optimizer for the joint VE step) or `"nlopt"` (NLOPT-based CCSAQ).
+#' @param backend optimization backend, either `"builtin"` (default, Newton-CG VE step on (M,\eqn{\psi}) with R updated in closed form, see "cg_max" below) or `"nlopt"` (NLOPT-based CCSAQ).
 #' @param penalty a user-defined penalty to sparsify the residual covariance. Defaults to 0 (no sparsity). With the default `penalty_scale = "correlation"`, it applies on the scale of the correlations and lies between 0 and 1 (a penalty above 1 gives the empty network); `penalty_scale = "covariance"` gives back the behavior of version 1.3.2.
 #' @param latent_floor a positive number (default `1e-3`), or `NULL` for no floor: a floor on the variational means of the degenerate species, as in [PLNnetwork_param()]. Only used with a sparse covariance (`penalty > 0`).
 #' @param init starting point of the optimization: `"best"` (default) fits the model from

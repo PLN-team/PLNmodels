@@ -21,7 +21,7 @@ ZIPLNnetwork_param(
 )
 }
 \arguments{
-\item{backend}{optimization backend, either \code{"builtin"} (default, joint Newton on (M,\eqn{\psi},R), combined with the partial E-step \code{maxit_ve = 1}) or \code{"nlopt"} (CCSAQ). \code{"builtin"} consistently finds a better ELBO across the penalty path at the cost of being slower.}
+\item{backend}{optimization backend, either \code{"builtin"} (default, cell-wise Newton step on (M,\eqn{\psi}) with R updated in closed form, combined with the partial E-step \code{maxit_ve = 1}) or \code{"nlopt"} (CCSAQ). \code{"builtin"} consistently finds a better ELBO across the penalty path at the cost of being slower.}
 
 \item{inception_cov}{Covariance structure used for the inception ZIPLN, which starts the
 penalty path and sets its top: \code{"full"} (default), \code{"diagonal"} or \code{"spherical"}. The top of
