@@ -40,12 +40,13 @@ In simulations, networks are recovered much better.
   [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)).
   Once the latent variance of a species has exceeded 5, the scale of its
   penalty never decreases along the path (`scale_ratchet`,
-  `ratchet_threshold` in `config_optim`); in
+  `ratchet_threshold` in `config_optim`), and a fit during which this
+  variance jumps is made again with the scale raised (`scale_refit`); in
   [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
   the latent floor applies from a latent variance of 30
   (`floor_threshold`). Species often absent but abundant when present no
-  longer alternate between a hub and an isolated node from one penalty
-  to the next.
+  longer turn into artificial hubs at some penalties, nor alternate
+  between a hub and an isolated node from one penalty to the next.
 
 To get the former behavior back:
 

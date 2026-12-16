@@ -372,8 +372,14 @@ inception PLN and the VE steps, with the defaults of
   penalty
 
 - "ratchet_threshold" latent variance above which a species is
-  semi-degenerate, for `scale_ratchet`. Default is 5; 0 applies the
-  ratchet to all the species
+  semi-degenerate, for `scale_ratchet` and `scale_refit`. Default is 5;
+  0 applies the ratchet to all the species
+
+- "scale_refit" logical: should a fit be made again at the same penalty
+  when the latent variance of a semi-degenerate species jumped during
+  the fit? Default is `TRUE`, see the section on the scale of the
+  penalty. The number of refits is in the field `optim_par$refits` of
+  the fits
 
 - "floor_threshold" latent variance above which a species is bounded by
   the latent floor (see `latent_floor`). Default is 30
@@ -394,17 +400,25 @@ an isolated node, so that the criteria oscillate along the path. With
 `scale_ratchet = TRUE` (the default), once the latent variance of a
 species has exceeded `ratchet_threshold` (5), \\\sqrt{S\_{ii}}\\ is
 replaced by its maximum over the fits so far along the path: the scale
-of such a species never decreases. Without weights, the precision matrix
-is \\\Omega = D^{-1/2} K D^{-1/2}\\, where \\D\\ is the diagonal of
-\\S\\ and \\K\\ the graphical-Lasso estimate on the correlation matrix
-\\D^{-1/2} S D^{-1/2}\\: this is the correlation-based estimator of
-Rothman et al. (2008), who show that it has a better rate of convergence
-in operator norm than the estimator on the covariance scale. The grid of
-penalties is built on the residual correlation of the inception, and
-lies between 0 and 1. The scale is set once per fit, so that the
-alternating optimization maximizes a fixed penalized criterion, the
-field `pen_loglik` of the fit; it would look for a fixed point if the
-scale followed the residual covariance along the iterations. In the
+of such a species never decreases. The ratchet acts from the next fit
+on, but the latent variance of a species may also jump during a fit, its
+edges being nearly free on the scale of the start. With
+`scale_refit = TRUE` (the default), when the scale of a semi-degenerate
+species at the end of a fit exceeds 1.5 times the scale used, the fit is
+made again at the same penalty, from where it ended, the scale of this
+species raised to its value at the end (at most 5 times). The two are
+needed: refitting alone lets the scale of a species fall back after its
+jump. Without weights, the precision matrix is \\\Omega = D^{-1/2} K
+D^{-1/2}\\, where \\D\\ is the diagonal of \\S\\ and \\K\\ the
+graphical-Lasso estimate on the correlation matrix \\D^{-1/2} S
+D^{-1/2}\\: this is the correlation-based estimator of Rothman et al.
+(2008), who show that it has a better rate of convergence in operator
+norm than the estimator on the covariance scale. The grid of penalties
+is built on the residual correlation of the inception, and lies between
+0 and 1. The scale is set once per fit, so that the alternating
+optimization maximizes a fixed penalized criterion, the field
+`pen_loglik` of the fit; it would look for a fixed point if the scale
+followed the residual covariance along the iterations. In the
 simulations of `inst/simus_PLNnetwork/frozen_scale/`, the two give the
 same networks, and the fixed scale halves the number of iterations.
 
