@@ -293,6 +293,12 @@ test_that("Variances are computed on demand, after the fit, and stored",  {
   expect_equal(unname(fit$nb_nonzero), colSums(sandwich_data$Y > 0))
 })
 
+test_that("A fit without its stored data cannot compute a variance",  {
+  fit <- sandwich_fit("diagonal")
+  fit$.__enclos_env__$private$post_data <- NULL   # as a fit saved by an older version
+  expect_error(fit$compute_variance("sandwich"), "refit the model")
+})
+
 test_that("The warm-started jackknife matches the cold-started one",  {
   fit <- sandwich_fit("full")
   priv <- fit$.__enclos_env__$private
