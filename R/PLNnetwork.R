@@ -156,7 +156,10 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 #' alternating optimization maximizes a fixed penalized criterion, the field `pen_loglik` of the fit; it would look for
 #' a fixed point if the scale followed the residual covariance along the iterations. In the simulations of
 #' `inst/simus_PLNnetwork/frozen_scale/`, the two give the same networks, and the fixed scale halves the number of
-#' iterations.
+#' iterations. The criterion is fixed within a fit, not along the path: the scale depends on the fits before (warm
+#' start, ratchet, refits), so that a penalty fitted alone does not give the same network as within a path, and the
+#' values of `pen_loglik` of a fit and of its refits, on different scales, are not comparable. Within a fit, the
+#' criterion also changes when a new species reaches the latent floor (field `optim_par$new_floor`).
 #'
 #' It is the default since version 1.4.0. In simulations with a known network (a hundred configurations of graph,
 #' sample size, dimension, latent variances and abundances, with or without species absent from groups of samples),

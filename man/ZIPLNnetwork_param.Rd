@@ -90,6 +90,10 @@ See \code{\link[=PLNnetwork_param]{PLNnetwork_param()}} for a full description o
 \item the latent floor applies above the threshold of the field \code{degenerate_species} (100), not above
 \code{floor_threshold} (see \code{latent_floor})
 }
+
+The scale of the penalty, its ratchet and the refits are those of \code{\link[=PLNnetwork_param]{PLNnetwork_param()}} (section "Scale of the
+penalty"): each fit maximizes \code{pen_loglik} at a fixed scale, but this scale depends on the fits before along the
+path.
 }
 \references{
 Rothman, A. J., Bickel, P. J., Levina, E. and Zhu, J. (2008). Sparse permutation invariant

@@ -19,6 +19,9 @@ library(patchwork)
 library(gt)
 library(viridis)
 library(lemon)
+ncores <- 15
+RhpcBLASctl::blas_set_num_threads(1)
+options(mc.cores = ncores)
 ```
 
 ```{r data, cache=FALSE}

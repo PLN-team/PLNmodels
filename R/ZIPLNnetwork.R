@@ -62,6 +62,10 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 #' * the latent floor applies above the threshold of the field `degenerate_species` (100), not above
 #'   `floor_threshold` (see `latent_floor`)
 #'
+#' The scale of the penalty, its ratchet and the refits are those of [PLNnetwork_param()] (section "Scale of the
+#' penalty"): each fit maximizes `pen_loglik` at a fixed scale, but this scale depends on the fits before along the
+#' path.
+#'
 #' @references Rothman, A. J., Bickel, P. J., Levina, E. and Zhu, J. (2008). Sparse permutation invariant
 #'   covariance estimation. *Electronic Journal of Statistics*, 2, 494--515. \doi{10.1214/08-EJS176}
 #'
