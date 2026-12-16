@@ -73,7 +73,7 @@
 
 
 <dl><dt id="arg-backend">backend<a class="anchor" aria-label="anchor" href="#arg-backend"></a></dt>
-<dd><p>optimization backend, either <code>"builtin"</code> (default, built-in Newton optimizer for the joint VE step) or <code>"nlopt"</code> (NLOPT-based CCSAQ).</p></dd>
+<dd><p>optimization backend, either <code>"builtin"</code> (default, Newton-CG VE step on (M,\(\psi\)) with R updated in closed form, see "cg_max" below) or <code>"nlopt"</code> (NLOPT-based CCSAQ).</p></dd>
 
 
 <dt id="arg-trace">trace<a class="anchor" aria-label="anchor" href="#arg-trace"></a></dt>

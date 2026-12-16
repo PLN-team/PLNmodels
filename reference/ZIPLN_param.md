@@ -27,8 +27,9 @@ ZIPLN_param(
 
 - backend:
 
-  optimization backend, either `"builtin"` (default, built-in Newton
-  optimizer for the joint VE step) or `"nlopt"` (NLOPT-based CCSAQ).
+  optimization backend, either `"builtin"` (default, Newton-CG VE step
+  on (M,\\\psi\\) with R updated in closed form, see "cg_max" below) or
+  `"nlopt"` (NLOPT-based CCSAQ).
 
 - trace:
 

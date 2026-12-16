@@ -144,7 +144,7 @@ network_models <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichop
     ##  Initialization...
     ##  Adjusting 30 PLN with sparse inverse covariance estimation
     ##  Joint optimization alternating gradient descent and graphical-lasso
-    ##  sparsifying penalty = 0.3942411     sparsifying penalty = 0.364149  sparsifying penalty = 0.3363538     sparsifying penalty = 0.3106802     sparsifying penalty = 0.2869663     sparsifying penalty = 0.2650624     sparsifying penalty = 0.2448304     sparsifying penalty = 0.2261427     sparsifying penalty = 0.2088814     sparsifying penalty = 0.1929377     sparsifying penalty = 0.1782109     sparsifying penalty = 0.1646082     sparsifying penalty = 0.1520438     sparsifying penalty = 0.1404384     sparsifying penalty = 0.1297189     sparsifying penalty = 0.1198176     sparsifying penalty = 0.110672  sparsifying penalty = 0.1022245     sparsifying penalty = 0.09442179    sparsifying penalty = 0.08721465    sparsifying penalty = 0.08055763    sparsifying penalty = 0.07440874    sparsifying penalty = 0.06872918    sparsifying penalty = 0.06348314    sparsifying penalty = 0.05863753    sparsifying penalty = 0.05416178    sparsifying penalty = 0.05002765    sparsifying penalty = 0.04620909    sparsifying penalty = 0.04268199    sparsifying penalty = 0.03942411 
+    ##  sparsifying penalty = 0.3942411     sparsifying penalty = 0.364149  sparsifying penalty = 0.3363538     sparsifying penalty = 0.3106802     sparsifying penalty = 0.2869663     sparsifying penalty = 0.2650624     sparsifying penalty = 0.2448304     sparsifying penalty = 0.2261427     sparsifying penalty = 0.2088814     sparsifying penalty = 0.1929377     sparsifying penalty = 0.1782109     sparsifying penalty = 0.1646082     sparsifying penalty = 0.1520438     sparsifying penalty = 0.1404384     sparsifying penalty = 0.1297189     sparsifying penalty = 0.1198176     sparsifying penalty = 0.110672  sparsifying penalty = 0.1022245     sparsifying penalty = 0.09442179    sparsifying penalty = 0.08721465    sparsifying penalty = 0.08055763    sparsifying penalty = 0.07440874    sparsifying penalty = 0.06872918    sparsifying penalty = 0.06348314    sparsifying penalty = 0.05863753    sparsifying penalty = 0.05416178    sparsifying penalty = 0.05002766    sparsifying penalty = 0.04620909    sparsifying penalty = 0.04268199    sparsifying penalty = 0.03942411 
     ##  Post-treatments
     ##  DONE!
 
@@ -182,12 +182,12 @@ network_models$criteria %>% head() %>% knitr::kable()
 
 | param | nb_param | loglik | BIC | AIC | ICL | n_edges | EBIC | pen_loglik | density | stability |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|:---|
-| 0.3942411 | 34 | -1109.398 | -1175.559 | -1143.398 | -1958.144 | 0 | -1175.559 | -1109.398 | 0.0000000 | NA |
-| 0.3641490 | 35 | -1108.661 | -1176.767 | -1143.661 | -1959.401 | 1 | -1179.601 | -1109.364 | 0.0073529 | NA |
-| 0.3363538 | 35 | -1108.020 | -1176.127 | -1143.020 | -1958.923 | 1 | -1178.960 | -1109.284 | 0.0073529 | NA |
-| 0.3106802 | 37 | -1106.940 | -1178.939 | -1143.940 | -1962.010 | 3 | -1187.438 | -1109.161 | 0.0220588 | NA |
-| 0.2869663 | 38 | -1105.226 | -1179.171 | -1143.226 | -1963.044 | 4 | -1190.503 | -1108.929 | 0.0294118 | NA |
-| 0.2650624 | 40 | -1103.334 | -1181.171 | -1143.334 | -1965.876 | 6 | -1198.170 | -1108.628 | 0.0441176 | NA |
+| 0.3942411 | 34 | -1109.398 | -1175.559 | -1143.398 | -1958.145 | 0 | -1175.559 | -1109.398 | 0.0000000 | NA |
+| 0.3641490 | 35 | -1108.661 | -1176.767 | -1143.661 | -1959.402 | 1 | -1179.601 | -1109.364 | 0.0073529 | NA |
+| 0.3363538 | 35 | -1108.020 | -1176.127 | -1143.020 | -1958.924 | 1 | -1178.960 | -1109.284 | 0.0073529 | NA |
+| 0.3106802 | 37 | -1106.940 | -1178.939 | -1143.940 | -1962.011 | 3 | -1187.438 | -1109.161 | 0.0220588 | NA |
+| 0.2869663 | 38 | -1105.226 | -1179.171 | -1143.226 | -1963.045 | 4 | -1190.503 | -1108.929 | 0.0294118 | NA |
+| 0.2650624 | 40 | -1103.334 | -1181.171 | -1143.334 | -1965.877 | 6 | -1198.170 | -1108.628 | 0.0441176 | NA |
 
 A diagnostic of the optimization process is available via the
 `convergence` field:
@@ -199,12 +199,12 @@ network_models$convergence %>% head() %>% knitr::kable()
 
 |  | param | nb_param | status | backend | objective | iterations | pen_objective | convergence | new_floor | converged | glasso_nonconverged | glasso_stalled | glasso_indefinite | n_floor | floored | scale | end_scale | refits |
 |:---|---:|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|:---|
-| out | 0.3942411 | 34 | 3 | newton | 1109.398 | 2 | 1109.398 | 2.997885e-08 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
-| elt | 0.3641490 | 35 | 3 | newton | 1108.661 | 2 | 1109.364 | 4.308137e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
-| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.02 | 2 | 1109.284 | 5.341751e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
-| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.94 | 2 | 1109.161 | 8.029002e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.072155 | 0 |
-| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.226 | 3 | 1108.929 | 8.408633e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.072155 | 1.077148 | 0 |
-| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.334 | 3 | 1108.628 | 9.089864e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.077148 | 1.081426 | 0 |
+| out | 0.3942411 | 34 | 3 | newton | 1109.398 | 2 | 1109.398 | 2.997994e-08 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
+| elt | 0.3641490 | 35 | 3 | newton | 1108.661 | 2 | 1109.364 | 4.30819e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
+| elt.1 | 0.3363538 | 35 | 3 | newton | 1108.02 | 2 | 1109.284 | 5.341772e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.070643 | 0 |
+| elt.2 | 0.3106802 | 37 | 3 | newton | 1106.94 | 2 | 1109.161 | 8.02901e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.070643 | 1.072155 | 0 |
+| elt.3 | 0.2869663 | 38 | 3 | newton | 1105.226 | 3 | 1108.929 | 8.408636e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.072155 | 1.077148 | 0 |
+| elt.4 | 0.2650624 | 40 | 3 | newton | 1103.334 | 3 | 1108.628 | 9.089866e-06 | FALSE | TRUE | 0 | 0 | 0 | 0 | FALSE | 1.077148 | 1.081426 | 0 |
 
 An nicer view of this output comes with the option “diagnostic” in the
 `plot` method:
@@ -360,7 +360,7 @@ model_StARS
     ## Poisson Lognormal with sparse inverse covariance (penalty = 0.287)
     ## ==================================================================
     ##  nb_param    loglik       BIC       AIC       ICL n_edges      EBIC pen_loglik
-    ##        38 -1105.226 -1179.171 -1143.226 -1963.044       4 -1190.503  -1108.929
+    ##        38 -1105.226 -1179.171 -1143.226 -1963.045       4 -1190.503  -1108.929
     ##  density
     ##    0.029
     ## ==================================================================
@@ -386,10 +386,10 @@ my_graph <- plot(model_StARS, plot = FALSE)
 my_graph
 ```
 
-    ## IGRAPH ef5e00a UNW- 17 4 -- 
+    ## IGRAPH 151bdae UNW- 17 4 -- 
     ## + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
     ## | label.color (v/c), weight (e/n), width (e/n), color (e/c)
-    ## + edges from ef5e00a (vertex names):
+    ## + edges from 151bdae (vertex names):
     ## [1] Hym--Psy Psy--Han Psy--Sta Hfo--Hsp
 
 ``` r

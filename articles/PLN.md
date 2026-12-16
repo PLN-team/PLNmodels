@@ -380,8 +380,8 @@ confint(myPLN_wind, parm = c("Hym_Wind", "Ced_Wind"), estimator = "jackknife")
 ```
 
     ##               2.5 %      97.5 %
-    ## Hym_Wind -0.3717213 -0.08344023
-    ## Ced_Wind -0.3154347 -0.01415468
+    ## Hym_Wind -0.3717222 -0.08343935
+    ## Ced_Wind -0.3154313 -0.01415813
 
 [`test_coefficients()`](https://pln-team.github.io/PLNmodels/reference/test_coefficients.md)
 gives, for each coefficient, its Wald test, with p-values adjusted for
@@ -399,19 +399,19 @@ head(tests[tests$covariate == "Wind", ])
 ```
 
     ##          species covariate    estimate  std.error  statistic n_nonzero
-    ## Che_Wind     Che      Wind -0.49022321 0.16124845 -3.0401731         3
-    ## Hyc_Wind     Hyc      Wind -0.03779914 0.18539936 -0.2038796         3
-    ## Hym_Wind     Hym      Wind -0.22758077 0.07354244 -3.0945501        43
-    ## Hys_Wind     Hys      Wind -0.57445164 0.16269428 -3.5308656         6
-    ## Psy_Wind     Psy      Wind  0.03534450 0.01136119  3.1109852        49
-    ## Aga_Wind     Aga      Wind -0.02414552 0.08251408 -0.2926230        25
+    ## Che_Wind     Che      Wind -0.49022321 0.16124817 -3.0401784         3
+    ## Hyc_Wind     Hyc      Wind -0.03779914 0.18540358 -0.2038749         3
+    ## Hym_Wind     Hym      Wind -0.22758077 0.07354289 -3.0945311        43
+    ## Hys_Wind     Hys      Wind -0.57445164 0.16265784 -3.5316567         6
+    ## Psy_Wind     Psy      Wind  0.03534450 0.01136197  3.1107724        49
+    ## Aga_Wind     Aga      Wind -0.02414552 0.08251487 -0.2926202        25
     ##               p.value   p.adjusted
-    ## Che_Wind 0.0023644224 0.0038281124
-    ## Hyc_Wind 0.8384475967 0.8908505714
-    ## Hym_Wind 0.0019711163 0.0033508978
-    ## Hys_Wind 0.0004142021 0.0007823817
-    ## Psy_Wind 0.0018646427 0.0033367290
-    ## Aga_Wind 0.7698103075 0.8724516818
+    ## Che_Wind 0.0023643806 0.0038280449
+    ## Hyc_Wind 0.8384512217 0.8908544231
+    ## Hym_Wind 0.0019712424 0.0033511121
+    ## Hys_Wind 0.0004129651 0.0007800451
+    ## Psy_Wind 0.0018659868 0.0033391344
+    ## Aga_Wind 0.7698124689 0.8724541314
 
 ``` r
 
@@ -419,8 +419,8 @@ test_covariates(myPLN_wind, estimator = "jackknife")
 ```
 
     ##     covariate      p.value method n_species
-    ## 1 (Intercept) 3.413599e-62  simes        11
-    ## 2        Wind 1.084114e-02  simes        11
+    ## 1 (Intercept) 3.419352e-62  simes        11
+    ## 2        Wind 1.084183e-02  simes        11
 
 ### Covariance models (full, diagonal, spherical)
 
@@ -524,7 +524,7 @@ rbind(
 |---------:|----------:|----------:|----------:|----------:|
 |      187 | -1027.787 | -1391.673 | -1214.787 | -2046.769 |
 |       34 | -1109.408 | -1175.569 | -1143.408 | -1968.451 |
-|       51 | -1072.791 | -1172.033 | -1123.791 | -1582.574 |
+|       51 | -1072.799 | -1172.040 | -1123.799 | -1599.952 |
 
 ## References
 

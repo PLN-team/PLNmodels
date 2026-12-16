@@ -27,10 +27,11 @@ ZIPLNnetwork_param(
 
 - backend:
 
-  optimization backend, either `"builtin"` (default, joint Newton on
-  (M,\\\psi\\,R), combined with the partial E-step `maxit_ve = 1`) or
-  `"nlopt"` (CCSAQ). `"builtin"` consistently finds a better ELBO across
-  the penalty path at the cost of being slower.
+  optimization backend, either `"builtin"` (default, cell-wise Newton
+  step on (M,\\\psi\\) with R updated in closed form, combined with the
+  partial E-step `maxit_ve = 1`) or `"nlopt"` (CCSAQ). `"builtin"`
+  consistently finds a better ELBO across the penalty path at the cost
+  of being slower.
 
 - inception_cov:
 

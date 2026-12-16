@@ -65,8 +65,8 @@ each `*_param()` helper:
 | `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | nlopt, builtin, torch | **nlopt** | profiled trust-region Newton (§3.4) |
 | `PLNnetwork` | sparse $`\boldsymbol\Omega`$ ($`\ell_1`$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
 | `PLNmixture` | mixture of $`K`$ PLN | builtin, nlopt, torch | **builtin** | outer mixture-EM + per-component builtin (§3.5) |
-| `ZIPLN` | zero-inflation + $`\boldsymbol\Sigma`$ structure | builtin, nlopt | **builtin** | joint Newton on $`(\mathbf M,\boldsymbol\psi,\mathbf R)`$ (§3.3) |
-| `ZIPLNnetwork` | zero-inflation + sparse $`\boldsymbol\Omega`$ | builtin, nlopt | **builtin** | as `ZIPLN` + graphical-lasso |
+| `ZIPLN` | zero-inflation + $`\boldsymbol\Sigma`$ structure | builtin, nlopt | **builtin** | Newton-CG VE-step on $`(\mathbf M,\boldsymbol\psi)`$ with a two-level preconditioner, $`\mathbf R`$ in closed form, outer loop accelerated by SQUAREM (§3.3) |
+| `ZIPLNnetwork` | zero-inflation + sparse $`\boldsymbol\Omega`$ | builtin, nlopt | **builtin** | cell-wise Newton VE-step ($`\mathbf R`$ in closed form) + graphical-lasso M-step (§3.2, §3.3) |
 
 The default is `builtin` everywhere but `PLNPCA`, which keeps `nlopt`
 (conservative, well tested). `PLN` and `PLNLDA` switched to `builtin` in
@@ -283,35 +283,58 @@ the variational means of such a species are kept above
 $`\log\epsilon-O_{ij}`$ (`latent_floor` $`=\epsilon=10^{-3}`$), which is
 the only step of the loop that is not an ascent.
 
-### 3.3 ZIPLN — joint Newton on $`(\mathbf M,\boldsymbol\psi,\mathbf R)`$
+### 3.3 ZIPLN — Newton-CG on $`(\mathbf M,\boldsymbol\psi)`$, $`\mathbf R`$ in closed form
 
 Zero-inflated PLN augments the model with Bernoulli “excess-zero”
 indicators; the variational approximation adds posterior probabilities
-$`\mathbf R`$ of being an excess zero. The `builtin` VE-step is again a
-**Newton step, now joint in
-$`(\mathbf m_i,\boldsymbol\psi_i,\mathbf r_i)`$**, with $`\mathbf R`$
-updated *inside* the C++ solver (a closed-form logistic update given
-$`\mathbf M,\mathbf S^2`$). The effective Poisson rate becomes
-$`(1-\mathbf R)\odot\mathbf A`$, which reuses exactly the `PLN`
-covariance machinery with the substitution
-$`\mathbf A\!\leftarrow\!(1-\mathbf R)\odot\mathbf A`$. The M-step
-updates the zero-inflation coefficients and the covariance
+$`\mathbf R`$ of being an excess zero. The M-step updates the
+zero-inflation coefficients and the covariance
 (full/diagonal/spherical/fixed, or sparse via graphical lasso for
 `ZIPLNnetwork`).
 
-The zero counts make the cell-wise step slow
-($`(1-R_{ij})A_{ij}\approx0`$ leaves the diagonal of the Hessian far
-from dominant), so the VE-step of `ZIPLN` is a truncated Newton step by
-conjugate gradients (`cg_max = 5`) with the two-level preconditioner of
-§3.1 (`coarse = TRUE`), stopped at `ftol_in = 1e-6` of the bound with
-its constant term. The outer loop is accelerated by SQUAREM, as the EM
-loop of `PLN` (`accelerate = TRUE`). The landscape has several local
-optima when the zero inflation is strong: `ZIPLN` starts from two
-points, a linear model on the log counts and a fit on the positive
-counts only, and keeps the best bound (`init = "best"`). With a sparse
-covariance (`ZIPLNnetwork`), the VE-step is a single cell-wise Newton
-step (`maxit_ve = 1`) and the outer loop is not accelerated: as for
-`PLNnetwork`, these refinements do not pay off there.
+**The VE-step.** Inside the C++ solver, each iteration of the `builtin`
+VE-step first sets $`\mathbf R`$ to its exact conditional optimum,
+$`R_{ij}=\sigma\big(A_{ij}+\operatorname{logit}\pi_{ij}\big)`$ where
+$`Y_{ij}=0`$ and $`R_{ij}=0`$ elsewhere, then takes a Newton step in
+$`(\mathbf M,\boldsymbol\psi)`$ with $`\mathbf R`$ frozen, during the
+step and its line search. Since $`\partial f/\partial\mathbf R=0`$ at
+this optimum, the gradient in $`(\mathbf M,\boldsymbol\psi)`$ is that of
+the bound with $`\mathbf R`$ profiled out. Given $`\mathbf R`$, the
+bound in $`(\mathbf M,\boldsymbol\psi)`$ is that of `PLN` with the
+Poisson rate $`(1-\mathbf R)\odot\mathbf A`$ and unit weights, so the
+VE-step reuses the `PLN` covariance machinery of §3.1 with the
+substitution $`\mathbf A\!\leftarrow\!(1-\mathbf R)\odot\mathbf A`$:
+joint $`2\times2`$ blocks in $`(m_{ij},\psi_{ij})`$, $`\mathbf B`$
+profiled and re-profiled at every step.
+
+**Newton-CG.** On the zero counts the cell-wise step is slow. There
+$`(1-R_{ij})A_{ij}\approx0`$, so the curvature of the cell reduces to
+$`\omega_{jj}`$, and the diagonal of the Hessian no longer dominates the
+coupling through $`\boldsymbol\Omega`$ and through the profiled
+$`\mathbf B`$. The VE-step of `ZIPLN` is therefore a **truncated Newton
+step**. The Newton system in $`(\mathbf M,\boldsymbol\psi)`$, coupling
+included, is solved by at most `cg_max = 5` conjugate gradient
+iterations, preconditioned by the two-level preconditioner of §3.1
+(`coarse = TRUE`): the cell-wise $`2\times2`$ blocks, plus an exact
+solve along the directions of $`\mathbf B`$. The iterations stop at a
+relative residual of `cg_tol = 0.1`. The first iterate is the
+(corrected) cell-wise step, up to its length. Each further iteration
+costs one product by $`\boldsymbol\Omega`$. The step and its product by
+$`\boldsymbol\Omega`$ are combinations of the conjugate directions and
+of their products, so the line search needs no product. The VE-step
+stops at `ftol_in = 1e-6` of the bound with its constant term.
+
+**Outer loop.** It is accelerated by SQUAREM, as the EM loop of `PLN`
+(`accelerate = TRUE`). The landscape has several local optima when the
+zero inflation is strong: `ZIPLN` starts from two points, a linear model
+on the log counts and a fit on the positive counts only, and keeps the
+best bound (`init = "best"`).
+
+**Sparse covariance.** With `ZIPLNnetwork`, none of these refinements is
+used. The VE-step is a single cell-wise Newton step: `maxit_ve = 1`,
+`cg_max = 1`, `coarse = FALSE`, `ftol_in = 1e-8`. The outer loop is not
+accelerated. As for `PLNnetwork`, the bottleneck is the alternation with
+the graphical lasso (§3.2), and these refinements do not pay off there.
 
 > **Two starting points and the zero-inflation probabilities**
 >
@@ -426,9 +449,11 @@ $`\boldsymbol\tau`$.
 - The `builtin` backend is a **second-order** method throughout: a joint
   $`(\text{mean},\text{variance})`$ Newton VE-step everywhere, corrected
   exactly in the directions of the regression coefficients by a
-  two-level preconditioner, closed-form or graphical-lasso covariance
-  M-steps, and — for `PLNPCA` — a profiled, saddle-aware **trust-region
-  Newton** on the loadings.
+  two-level preconditioner, and solved by preconditioned conjugate
+  gradients (truncated Newton) where the coupling through
+  $`\boldsymbol\Omega`$ matters (`ZIPLN`, fixed covariance), closed-form
+  or graphical-lasso covariance M-steps, and — for `PLNPCA` — a
+  profiled, saddle-aware **trust-region Newton** on the loadings.
 - The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated
   by SQUAREM. The network fits maximize a fixed penalized criterion,
   with partial VE-steps.
