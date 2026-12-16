@@ -55,7 +55,7 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 #'   network, but was found to lead to a lower BIC along the path, at a higher cost.
 #'
 #' @inherit PLN_param details return
-#' @param backend optimization backend, either `"builtin"` (default, joint Newton on (M,\eqn{\psi},R), combined with the partial E-step `maxit_ve = 1`) or `"nlopt"` (CCSAQ). `"builtin"` consistently finds a better ELBO across the penalty path at the cost of being slower.
+#' @param backend optimization backend, either `"builtin"` (default, cell-wise Newton step on (M,\eqn{\psi}) with R updated in closed form, combined with the partial E-step `maxit_ve = 1`) or `"nlopt"` (CCSAQ). `"builtin"` consistently finds a better ELBO across the penalty path at the cost of being slower.
 #' @details See [PLNnetwork_param()] for a full description of the optimization parameters. Note that some defaults values are different than those used in [PLNnetwork_param()]:
 #' * "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
 #' * "maxit_out" (max number of iterations for the outer loop) is set by default to 200
