@@ -180,7 +180,9 @@ as long.
   any increase of the objective for convergence
   ([\#185](https://github.com/pln-team/PLNmodels/issues/185)); it
   accepts a formula stored in a variable
-  ([\#187](https://github.com/pln-team/PLNmodels/issues/187)).
+  ([\#187](https://github.com/pln-team/PLNmodels/issues/187)). It failed
+  (“Not a matrix”) with a single covariate in the zero-inflation
+  component, e.g. `Abundance ~ 1 | 1`.
 - Offsets are robust to sparse and empty counts
   ([\#188](https://github.com/pln-team/PLNmodels/issues/188)).
 - The variance-covariance matrix of the jackknife was about `n` times

@@ -228,8 +228,8 @@ mixture_models$convergence  %>% knitr::kable()
 |:------|------:|:---------|:----------|:-------------|:-----------------|
 | out   |     1 | 18       | 1158.438  | 1.194693e-11 | 2                |
 | elt   |     2 | 37       | 1104.167  | 7.01411e-06  | 2                |
-| elt.1 |     3 | 56       | 1070.265  | 2.149015e-05 | 2                |
-| elt.2 |     4 | 75       | 1038.378  | 4.117327e-05 | 2                |
+| elt.1 |     3 | 56       | 1070.265  | 2.342222e-05 | 2                |
+| elt.2 |     4 | 75       | 1038.378  | 4.316465e-05 | 2                |
 
 A visual representation of the optimization can be obtained be
 representing the objective function
