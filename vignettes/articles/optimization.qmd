@@ -391,6 +391,60 @@ and an **M-step** re-fits each component as a *weighted* PLN — using the
 $\tau_{ik}$ — and updates the shared covariate effects. The mixing proportions
 are the column means of $\boldsymbol\tau$.
 
+# Parallel computing {#sec-parallel}
+
+There are two sources of parallelism, and they compete for the same cores.
+
+**Independent fits, through `parallel::mclapply`.** Several functions fit many models
+that do not depend on each other, and dispatch them on `getOption("mc.cores", 1L)`
+workers:
+
+- `PLNPCA()`: one model per rank;
+- `PLNmixture()`: one model per number of clusters, and the candidate clusterings
+  compared at the start of each model;
+- `stability_selection()`: one network path per subsample;
+- `standard_error(type = "jackknife")` and `type = "bootstrap"`: one fit per resample.
+
+The other fits are sequential: a single `PLN()` or `ZIPLN()` fit, and the penalty path of
+`PLNnetwork()` and `ZIPLNnetwork()`, where each model is warm-started from the previous
+one. `mclapply` relies on forking: it is only effective on Unix-like systems (Linux,
+macOS), and runs sequentially on Windows.
+
+**The linear algebra, through BLAS.** The products and factorizations of $p \times p$
+matrices go through the BLAS and LAPACK libraries linked to R, which may be multithreaded
+(OpenBLAS, MKL, Accelerate). At the sizes typical of count tables (tens to a few hundreds
+of species), a single $p\times p$ operation is too small for its threads to pay off,
+and the cost of synchronizing them dominates.
+
+@fig-parallel times both sources on `oaks` ($n = 116$, $p = 114$), on a machine with 14
+physical cores and OpenBLAS (20 threads by default). With a single worker, one BLAS thread
+is already the fastest: 20 BLAS threads make every function two to three times slower,
+sequential fits included (`PLNnetwork()`: 4.4 s with one thread, 12 to 17 s with 20). With
+several workers, each one starts its own BLAS threads, and the machine is
+oversubscribed as soon as their product exceeds the number of cores: with 4 BLAS threads,
+going from 4 to 14 workers makes the jackknife 3.5 times *slower* (12 s to 43 s), and
+with 20 BLAS threads and 4 workers it did not finish within an hour. With a single BLAS
+thread, the time decreases steadily with the number of workers, down to 2.3 s for
+`PLNPCA()` on 14 ranks (9.3 s sequentially) and 9.7 s for a stability selection on 14
+subsamples (48.5 s).
+
+![Elapsed time against the number of workers (`mc.cores`), for several numbers of BLAS threads, on `oaks`. Scripts and results in `inst/benchmark/parallel/`.](figures/parallel_blas.png){#fig-parallel}
+
+We therefore recommend a single BLAS thread, and as many workers as physical cores
+(or as independent fits, if fewer), set once at the top of the script, for instance with
+the package **RhpcBLASctl**:
+
+```{r parallel-setup, eval = FALSE, echo = TRUE}
+ncores <- parallel::detectCores(logical = FALSE)
+RhpcBLASctl::blas_set_num_threads(1) # one thread for the linear algebra
+options(mc.cores = ncores)           # the cores go to the independent fits
+```
+
+The BLAS setting can also be fixed before starting R, through the environment variables
+`OPENBLAS_NUM_THREADS=1` or `OMP_NUM_THREADS=1`. Much larger problems were not
+timed: with several thousands of species, a sequential fit may again benefit from a few
+BLAS threads.
+
 # Summary
 
 - All models maximize the same kind of Poisson log-normal variational bound; the
@@ -404,5 +458,8 @@ are the column means of $\boldsymbol\tau$.
   saddle-aware **trust-region Newton** on the loadings.
 - The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated by SQUAREM. The
   network fits maximize a fixed penalized criterion, with partial VE-steps.
+- Independent fits (ranks, numbers of clusters, subsamples, resamples) are dispatched by
+  `mclapply` on `mc.cores` workers; keep the linear algebra on a single BLAS thread
+  (@sec-parallel).
 - `builtin` is the default everywhere but `PLNPCA`, where `nlopt` remains the
   default for its robustness. `torch` is experimental.
