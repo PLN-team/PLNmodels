@@ -10,10 +10,10 @@ data(oaks)
 run <- switch(task,
   PLN       = function() PLN(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLN_param(trace = 0)),
   PLNnetwork = function() suppressWarnings(PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLNnetwork_param(trace = 0))),
-  PLNPCA    = function() PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = oaks, ranks = 1:14, control = PLNPCA_param(trace = 0)),
+  PLNPCA    = function() PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = oaks, ranks = 1:20, control = PLNPCA_param(trace = 0)),
   stability = {
     nets <- suppressWarnings(PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLNnetwork_param(trace = 0)))
-    function() suppressWarnings(stability_selection(nets, subsamples = lapply(1:14, function(b) { set.seed(b); sample.int(116, 58) })))
+    function() suppressWarnings(stability_selection(nets, subsamples = lapply(1:20, function(b) { set.seed(b); sample.int(116, 58) })))
   },
   jackknife = {
     fit <- PLN(Abundance ~ 0 + tree + offset(log(Offset)), data = oaks, control = PLN_param(trace = 0))

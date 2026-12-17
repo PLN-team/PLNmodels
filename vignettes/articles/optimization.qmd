@@ -417,16 +417,23 @@ of species), a single $p\times p$ operation is too small for its threads to pay 
 and the cost of synchronizing them dominates.
 
 @fig-parallel times both sources on `oaks` ($n = 116$, $p = 114$), on a machine with 14
-physical cores and OpenBLAS (20 threads by default). With a single worker, one BLAS thread
-is already the fastest: 20 BLAS threads make every function two to three times slower,
-sequential fits included (`PLNnetwork()`: 4.4 s with one thread, 12 to 17 s with 20). With
-several workers, each one starts its own BLAS threads, and the machine is
-oversubscribed as soon as their product exceeds the number of cores: with 4 BLAS threads,
-going from 4 to 14 workers makes the jackknife 3.5 times *slower* (12 s to 43 s), and
-with 20 BLAS threads and 4 workers it did not finish within an hour. With a single BLAS
-thread, the time decreases steadily with the number of workers, down to 2.3 s for
-`PLNPCA()` on 14 ranks (9.3 s sequentially) and 9.7 s for a stability selection on 14
-subsamples (48.5 s).
+physical cores (20 logical) and OpenBLAS (20 threads by default). Only configurations with
+at most 20 threads in total (BLAS threads $\times$ workers) were run: beyond, the machine
+is oversubscribed, and the time explodes (4 BLAS threads $\times$ 14 workers made the
+jackknife 3.5 times slower than 4 workers in a first run, and 20 $\times$ 4 did not
+finish within an hour).
+
+- **With a single worker**, one or two BLAS threads give the same times; five are 15 to
+  45% slower, and twenty about three times slower, sequential fits included (`PLNnetwork()`:
+  4.4 s with one thread, 13 s with twenty).
+- **For a given number of threads**, workers are much more efficient than BLAS threads: on
+  20 threads, 20 workers $\times$ 1 BLAS thread run the jackknife in 5.0 s and the
+  stability selection in 12 s, against 15 s and 50 s for 4 workers $\times$ 5 BLAS
+  threads.
+- **With a single BLAS thread**, the time decreases with the number of workers: from 72 s
+  to 12 s for a stability selection on 20 subsamples, from 24 s to 5 s for the jackknife.
+  `PLNPCA()` levels off at about 7 s from 10 workers (21.5 s sequentially): its fits are
+  of unequal cost, and the largest ranks set the pace.
 
 ![Elapsed time against the number of workers (`mc.cores`), for several numbers of BLAS threads, on `oaks`. Scripts and results in `inst/benchmark/parallel/`.](figures/parallel_blas.png){#fig-parallel}
 
