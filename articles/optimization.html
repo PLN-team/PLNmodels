@@ -268,13 +268,56 @@ H_{\text{red}}=J_{\theta\theta}-J_{\theta\varphi}\,J_{\varphi\varphi}^{-1}\,J_{\
 <span class="header-section-number">3.5</span> PLNmixture — mixture-EM with builtin components<a class="anchor" aria-label="anchor" href="#sec-mixture"></a>
 </h3>
 <p>A PLN mixture with <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math> components is fitted by a genuine EM loop at the R level: an <strong>E-step</strong> updates the posterior class probabilities <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝝉</mi><annotation encoding="application/x-tex">\boldsymbol\tau</annotation></semantics></math> (a soft-max of the component variational bounds plus the log mixing proportions), and an <strong>M-step</strong> re-fits each component as a <em>weighted</em> PLN — using the <code>builtin</code> (or <code>nlopt</code>) optimizer of §3.1 with observation weights <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{ik}</annotation></semantics></math> — and updates the shared covariate effects. The mixing proportions are the column means of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold-italic">𝝉</mi><annotation encoding="application/x-tex">\boldsymbol\tau</annotation></semantics></math>.</p>
-</section></section><section class="section level2" data-number="4"><h2 data-number="4" id="summary">
-<span class="header-section-number">4</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
+</section></section><section class="section level2" data-number="4"><h2 data-number="4" id="sec-parallel">
+<span class="header-section-number">4</span> Parallel computing<a class="anchor" aria-label="anchor" href="#sec-parallel"></a>
+</h2>
+<p>There are two sources of parallelism, and they compete for the same cores.</p>
+<p><strong>Independent fits, through <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply</a></code>.</strong> Several functions fit many models that do not depend on each other, and dispatch them on <code>getOption("mc.cores", 1L)</code> workers:</p>
+<ul>
+<li>
+<code><a href="../reference/PLNPCA.html">PLNPCA()</a></code>: one model per rank;</li>
+<li>
+<code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>: one model per number of clusters, and the candidate clusterings compared at the start of each model;</li>
+<li>
+<code><a href="../reference/stability_selection.html">stability_selection()</a></code>: one network path per subsample;</li>
+<li>
+<code>standard_error(type = "jackknife")</code> and <code>type = "bootstrap"</code>: one fit per resample.</li>
+</ul>
+<p>The other fits are sequential: a single <code><a href="../reference/PLN.html">PLN()</a></code> or <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> fit, and the penalty path of <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code> and <code><a href="../reference/ZIPLNnetwork.html">ZIPLNnetwork()</a></code>, where each model is warm-started from the previous one. <code>mclapply</code> relies on forking: it is only effective on Unix-like systems (Linux, macOS), and runs sequentially on Windows.</p>
+<p><strong>The linear algebra, through BLAS.</strong> The products and factorizations of <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>×</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">p \times p</annotation></semantics></math> matrices go through the BLAS and LAPACK libraries linked to R, which may be multithreaded (OpenBLAS, MKL, Accelerate). At the sizes typical of count tables (tens to a few hundreds of species), a single <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>×</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">p\times p</annotation></semantics></math> operation is too small for its threads to pay off, and the cost of synchronizing them dominates.</p>
+<p><a href="#fig-parallel" class="quarto-xref">Figure 2</a> times both sources on <code>oaks</code> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>116</mn></mrow><annotation encoding="application/x-tex">n = 116</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>114</mn></mrow><annotation encoding="application/x-tex">p = 114</annotation></semantics></math>), on a machine with 14 physical cores (20 logical) and OpenBLAS (20 threads by default). Only configurations with at most 20 threads in total (BLAS threads <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> workers) were run: beyond, the machine is oversubscribed, and the time explodes (4 BLAS threads <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 14 workers made the jackknife 3.5 times slower than 4 workers in a first run, and 20 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 4 did not finish within an hour).</p>
+<ul>
+<li>
+<strong>With a single worker</strong>, one or two BLAS threads give the same times; five are 15 to 45% slower, and twenty about three times slower, sequential fits included (<code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>: 4.4 s with one thread, 13 s with twenty).</li>
+<li>
+<strong>For a given number of threads</strong>, workers are much more efficient than BLAS threads: on 20 threads, 20 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 1 BLAS thread run the jackknife in 5.0 s and the stability selection in 12 s, against 15 s and 50 s for 4 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 5 BLAS threads.</li>
+<li>
+<strong>With a single BLAS thread</strong>, the time decreases with the number of workers: from 72 s to 12 s for a stability selection on 20 subsamples, from 24 s to 5 s for the jackknife. <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> levels off at about 7 s from 10 workers (21.5 s sequentially): its fits are of unequal cost, and the largest ranks set the pace.</li>
+</ul>
+<div id="fig-parallel" class="quarto-float quarto-figure quarto-figure-center">
+<figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/parallel_blas.png">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure 2: Elapsed time against the number of workers (<code>mc.cores</code>), for several numbers of BLAS threads, on <code>oaks</code>. Scripts and results in <code>inst/benchmark/parallel/</code>.
+</figcaption></figure>
+</div>
+<p>We therefore recommend a single BLAS thread, and as many workers as physical cores (or as independent fits, if fewer), set once at the top of the script, for instance with the package <strong>RhpcBLASctl</strong>:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ncores</span> <span class="op">&lt;-</span> <span class="fu">parallel</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/parallel/detectCores.html" class="external-link">detectCores</a></span><span class="op">(</span>logical <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="fu">RhpcBLASctl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/RhpcBLASctl/man/RhpcBLASctl-package.html" class="external-link">blas_set_num_threads</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span> <span class="co"># one thread for the linear algebra</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="va">ncores</span><span class="op">)</span>           <span class="co"># the cores go to the independent fits</span></span></code></pre></div>
+</div>
+<p>The BLAS setting can also be fixed before starting R, through the environment variables <code>OPENBLAS_NUM_THREADS=1</code> or <code>OMP_NUM_THREADS=1</code>. Much larger problems were not timed: with several thousands of species, a sequential fit may again benefit from a few BLAS threads.</p>
+</section><section class="section level2" data-number="5"><h2 data-number="5" id="summary">
+<span class="header-section-number">5</span> Summary<a class="anchor" aria-label="anchor" href="#summary"></a>
 </h2>
 <ul>
 <li>All models maximize the same kind of Poisson log-normal variational bound; the optimizers differ in how they exploit its structure.</li>
 <li>The <code>builtin</code> backend is a <strong>second-order</strong> method throughout: a joint <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mtext mathvariant="normal">mean</mtext><mo>,</mo><mtext mathvariant="normal">variance</mtext><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\text{mean},\text{variance})</annotation></semantics></math> Newton VE-step everywhere, corrected exactly in the directions of the regression coefficients by a two-level preconditioner, and solved by preconditioned conjugate gradients (truncated Newton) where the coupling through <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold">𝛀</mi><annotation encoding="application/x-tex">\boldsymbol\Omega</annotation></semantics></math> matters (<code>ZIPLN</code>, fixed covariance), closed-form or graphical-lasso covariance M-steps, and — for <code>PLNPCA</code> — a profiled, saddle-aware <strong>trust-region Newton</strong> on the loadings.</li>
 <li>The outer loops (EM of <code>PLN</code>, outer loop of <code>ZIPLN</code>) are accelerated by SQUAREM. The network fits maximize a fixed penalized criterion, with partial VE-steps.</li>
+<li>Independent fits (ranks, numbers of clusters, subsamples, resamples) are dispatched by <code>mclapply</code> on <code>mc.cores</code> workers; keep the linear algebra on a single BLAS thread (<a href="#sec-parallel" class="quarto-xref">Section 4</a>).</li>
 <li>
 <code>builtin</code> is the default everywhere but <code>PLNPCA</code>, where <code>nlopt</code> remains the default for its robustness. <code>torch</code> is experimental.</li>
 </ul></section><script id="quarto-html-after-body" type="application/javascript">

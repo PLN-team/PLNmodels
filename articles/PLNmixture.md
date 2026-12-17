@@ -21,10 +21,15 @@ The main function `PLNmixture` relies on
 [`parallel::mclapply`](https://rdrr.io/r/parallel/mclapply.html) to
 perform parallel computing: set the number of workers with the
 `mc.cores` option (forking-based, so only effective on Unix-like
-systems; ignored on Windows):
+systems; ignored on Windows), and keep the linear algebra (BLAS) on a
+single thread, so that its threads do not compete with the workers (see
+[the article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-parallel)
+for a benchmark):
 
 ``` r
 
+RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)
 ```
 

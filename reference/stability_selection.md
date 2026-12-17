@@ -60,6 +60,13 @@ edges are stored in the fields `stability_path` of the initial Robject
 with class
 [`Networkfamily`](https://pln-team.github.io/PLNmodels/reference/Networkfamily.md)
 
+## Details
+
+The subsamples are fitted in parallel with
+[`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html): set
+the number of workers with `options(mc.cores = )` (Unix-like systems
+only), preferably with a single BLAS thread (see the vignette "PLN").
+
 ## Examples
 
 ``` r
@@ -113,8 +120,12 @@ fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 #> ℹ See the fields degenerate_species and floored_species of a fit, and
 #>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.
 if (FALSE) { # \dontrun{
+## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread
+RhpcBLASctl::blas_set_num_threads(1)
+options(mc.cores = 2)
 n <- nrow(trichoptera)
 subs <- replicate(10, sample.int(n, size = n/2), simplify = FALSE)
-stability_selection(nets, subsamples = subs)
+stability_selection(fits, subsamples = subs)
+options(mc.cores = 1)
 } # }
 ```

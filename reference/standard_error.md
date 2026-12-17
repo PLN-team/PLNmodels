@@ -89,7 +89,11 @@ exceed that of the fit: the sandwich with a full covariance costs O(n d
 p^3) per conjugate gradient iteration, the jackknife n fits started from
 the full fit. The sandwich relies on asymptotics in n with p fixed: when
 p is not small compared to n, it underestimates the variance, and the
-jackknife is preferable.
+jackknife is preferable. The fits of the jackknife and of the bootstrap
+are dispatched with
+[`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html): set
+the number of workers with `options(mc.cores = )` (Unix-like systems
+only), preferably with a single BLAS thread (see the vignette "PLN").
 
 ## Methods (by class)
 

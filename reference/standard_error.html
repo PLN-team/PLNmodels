@@ -128,7 +128,9 @@ first call (see <code>PLNfit$compute_variance()</code>), then stored in the fit.
 the fit: the sandwich with a full covariance costs O(n d p^3) per conjugate gradient iteration,
 the jackknife n fits started from the full fit. The sandwich relies on asymptotics in n with p
 fixed: when p is not small compared to n, it underestimates the variance, and the jackknife is
-preferable.</p>
+preferable. The fits of the jackknife and of the bootstrap are dispatched with
+<code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code>: set the number of workers with <code>options(mc.cores = )</code> (Unix-like systems
+only), preferably with a single BLAS thread (see the vignette "PLN").</p>
     </div>
     <div class="section level2">
     <h2 id="methods-by-class-">Methods (by class)<a class="anchor" aria-label="anchor" href="#methods-by-class-"></a></h2>

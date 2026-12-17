@@ -67,7 +67,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Dimension reduction of multivariate count data with PLN-PCA</h1>
                         <h4 data-toc-skip class="author">PLN team</h4>
             
-            <h4 data-toc-skip class="date">2026-12-16</h4>
+            <h4 data-toc-skip class="date">2026-12-17</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/pln-team/PLNmodels/blob/master/vignettes/PLNPCA.Rmd" class="external-link"><code>vignettes/PLNPCA.Rmd</code></a></small>
       <div class="d-none name"><code>PLNPCA.Rmd</code></div>
@@ -94,9 +94,13 @@ plus some others for data manipulation and representation:</p>
 <p>The main function <code>PLNPCA</code> relies on
 <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply</a></code> to perform parallel computing: set the
 number of workers with the <code>mc.cores</code> option (forking-based,
-so only effective on Unix-like systems; ignored on Windows):</p>
+so only effective on Unix-like systems; ignored on Windows), and keep
+the linear algebra (BLAS) on a single thread, so that its threads do not
+compete with the workers (see <a href="https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-parallel">the
+article on optimization</a> for a benchmark):</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">RhpcBLASctl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/RhpcBLASctl/man/RhpcBLASctl-package.html" class="external-link">blas_set_num_threads</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="data-set">Data set<a class="anchor" aria-label="anchor" href="#data-set"></a>

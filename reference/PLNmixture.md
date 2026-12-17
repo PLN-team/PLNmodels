@@ -60,8 +60,10 @@ and
 ## Examples
 
 ``` r
-## Use parallel to dispatch the computations on 2 workers
+## Use parallel to dispatch the computations on 2 workers, with a single BLAS
+## thread so that the threads of the linear algebra do not compete with them
 if (FALSE) { # \dontrun{
+RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)
 } # }
 

@@ -171,6 +171,15 @@ as long.
   a bug that could stop it far from the optimum is fixed. `"nlopt"`
   remains the default of
   [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md).
+- Parallel computing is documented: the functions that dispatch
+  independent fits with
+  [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html)
+  ([`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md),
+  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md),
+  [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md),
+  jackknife and bootstrap), and the recommended setting, a single BLAS
+  thread with `options(mc.cores = )`, benchmarked in the article on
+  optimization. **RhpcBLASctl** is suggested.
 
 ### Bug fixes
 

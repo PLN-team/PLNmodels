@@ -460,7 +460,91 @@ with observation weights $`\tau_{ik}`$ — and updates the shared
 covariate effects. The mixing proportions are the column means of
 $`\boldsymbol\tau`$.
 
-## 4 Summary
+## 4 Parallel computing
+
+There are two sources of parallelism, and they compete for the same
+cores.
+
+**Independent fits, through
+[`parallel::mclapply`](https://rdrr.io/r/parallel/mclapply.html).**
+Several functions fit many models that do not depend on each other, and
+dispatch them on `getOption("mc.cores", 1L)` workers:
+
+- [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md):
+  one model per rank;
+- [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md):
+  one model per number of clusters, and the candidate clusterings
+  compared at the start of each model;
+- [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md):
+  one network path per subsample;
+- `standard_error(type = "jackknife")` and `type = "bootstrap"`: one fit
+  per resample.
+
+The other fits are sequential: a single
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) or
+[`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+fit, and the penalty path of
+[`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
+and
+[`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md),
+where each model is warm-started from the previous one. `mclapply`
+relies on forking: it is only effective on Unix-like systems (Linux,
+macOS), and runs sequentially on Windows.
+
+**The linear algebra, through BLAS.** The products and factorizations of
+$`p \times p`$ matrices go through the BLAS and LAPACK libraries linked
+to R, which may be multithreaded (OpenBLAS, MKL, Accelerate). At the
+sizes typical of count tables (tens to a few hundreds of species), a
+single $`p\times p`$ operation is too small for its threads to pay off,
+and the cost of synchronizing them dominates.
+
+[Figure 2](#fig-parallel) times both sources on `oaks` ($`n = 116`$,
+$`p = 114`$), on a machine with 14 physical cores (20 logical) and
+OpenBLAS (20 threads by default). Only configurations with at most 20
+threads in total (BLAS threads $`\times`$ workers) were run: beyond, the
+machine is oversubscribed, and the time explodes (4 BLAS threads
+$`\times`$ 14 workers made the jackknife 3.5 times slower than 4 workers
+in a first run, and 20 $`\times`$ 4 did not finish within an hour).
+
+- **With a single worker**, one or two BLAS threads give the same times;
+  five are 15 to 45% slower, and twenty about three times slower,
+  sequential fits included
+  ([`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md):
+  4.4 s with one thread, 13 s with twenty).
+- **For a given number of threads**, workers are much more efficient
+  than BLAS threads: on 20 threads, 20 workers $`\times`$ 1 BLAS thread
+  run the jackknife in 5.0 s and the stability selection in 12 s,
+  against 15 s and 50 s for 4 workers $`\times`$ 5 BLAS threads.
+- **With a single BLAS thread**, the time decreases with the number of
+  workers: from 72 s to 12 s for a stability selection on 20 subsamples,
+  from 24 s to 5 s for the jackknife.
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  levels off at about 7 s from 10 workers (21.5 s sequentially): its
+  fits are of unequal cost, and the largest ranks set the pace.
+
+![](figures/parallel_blas.png)
+
+Figure 2: Elapsed time against the number of workers (`mc.cores`), for
+several numbers of BLAS threads, on `oaks`. Scripts and results in
+`inst/benchmark/parallel/`.
+
+We therefore recommend a single BLAS thread, and as many workers as
+physical cores (or as independent fits, if fewer), set once at the top
+of the script, for instance with the package **RhpcBLASctl**:
+
+``` r
+
+ncores <- parallel::detectCores(logical = FALSE)
+RhpcBLASctl::blas_set_num_threads(1) # one thread for the linear algebra
+options(mc.cores = ncores)           # the cores go to the independent fits
+```
+
+The BLAS setting can also be fixed before starting R, through the
+environment variables `OPENBLAS_NUM_THREADS=1` or `OMP_NUM_THREADS=1`.
+Much larger problems were not timed: with several thousands of species,
+a sequential fit may again benefit from a few BLAS threads.
+
+## 5 Summary
 
 - All models maximize the same kind of Poisson log-normal variational
   bound; the optimizers differ in how they exploit its structure.
@@ -475,5 +559,8 @@ $`\boldsymbol\tau`$.
 - The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated
   by SQUAREM. The network fits maximize a fixed penalized criterion,
   with partial VE-steps.
+- Independent fits (ranks, numbers of clusters, subsamples, resamples)
+  are dispatched by `mclapply` on `mc.cores` workers; keep the linear
+  algebra on a single BLAS thread ([Section 4](#sec-parallel)).
 - `builtin` is the default everywhere but `PLNPCA`, where `nlopt`
   remains the default for its robustness. `torch` is experimental.

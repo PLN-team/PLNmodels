@@ -25,6 +25,40 @@ library(ggplot2)
 library(corrplot)
 ```
 
+### Computing resources
+
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) fits a
+single model, sequentially. Several functions fit many independent
+models and dispatch them with
+[`parallel::mclapply`](https://rdrr.io/r/parallel/mclapply.html):
+[`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+(one model per rank),
+[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+(one per number of clusters),
+[`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
+(one network path per subsample), and the jackknife and bootstrap
+estimators of the variance (see
+[`standard_error()`](https://pln-team.github.io/PLNmodels/reference/standard_error.md)).
+Set the number of workers with the `mc.cores` option. `mclapply` relies
+on forking: it is only effective on Unix-like systems, and ignored on
+Windows.
+
+The linear algebra goes through BLAS, which may be multithreaded
+(OpenBLAS, MKL, Accelerate). At the sizes typical of count tables (tens
+to a few hundreds of species), BLAS threads bring little, and they
+compete with the workers of `mclapply`. We recommend a single BLAS
+thread, set at the top of the script, for instance with the package
+**RhpcBLASctl**:
+
+``` r
+
+RhpcBLASctl::blas_set_num_threads(1) # one thread for the linear algebra
+options(mc.cores = 4)                # four workers for the independent fits
+```
+
+A benchmark is given in [the article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-parallel).
+
 ### Data set
 
 We illustrate our point with the trichoptera data set, a full
