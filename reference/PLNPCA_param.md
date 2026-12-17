@@ -7,7 +7,7 @@ arguments have defaults.
 
 ``` r
 PLNPCA_param(
-  backend = c("nlopt", "builtin", "torch"),
+  backend = c("builtin", "nlopt", "torch"),
   trace = 1,
   config_optim = list(),
   config_post = list(),
@@ -22,28 +22,28 @@ PLNPCA_param(
 
 - backend:
 
-  optimization backend, either `"nlopt"` (default, NLOPT/CCSAQ,
-  recommended for PLNPCA: conservative per-variable steps reliably find
-  the global basin even when the singular-value ratio d1/sqrt(n) is
-  large), `"builtin"` (the home-made optimizer, a profiled trust-region
-  Newton), or `"torch"` (**experimental**: automatic differentiation via
-  the torch package; tends to find lower loglik than `"nlopt"` and
-  `"builtin"` on most datasets — not recommended). The `"builtin"`
-  backend profiles out the variational parameters `(M, S)` with a
-  per-observation Newton VE-step and optimises the loadings `(B, C)`
-  with a saddle-aware trust-region Newton on the resulting objective
-  (analytic Schur Hessian-vector products, Steihaug-CG preconditioned by
-  the species blocks of the Hessian in `(B, C)`). It reaches a higher
-  variational bound than `"nlopt"` on most data sets, faster on small
-  and moderate data; tuning keys in `config_optim`: `cg_maxit`,
-  `maxit_out`, `ftol_out`, `gtol`, `delta0`, `precond` (`"block"`,
-  default, or `"jacobi"`, its diagonal only, the former default). On
-  large data (many samples and variables) the reduced-Hessian landscape
-  is indefinite and the outer trust-region iteration converges slowly
-  but keeps improving the bound, so it is capped by `maxit_out`
-  (default 150) rather than by the gradient tolerance: the higher ranks
-  then trade quality for time. For the best variational bound on large
-  data, raise it, e.g. `config_optim = list(maxit_out = 300)`.
+  optimization backend, either `"builtin"` (default, the home-made
+  optimizer, a profiled trust-region Newton), `"nlopt"` (NLOPT/CCSAQ,
+  the default up to version 1.3.2: conservative per-variable steps,
+  which can find a better basin at some ranks), or `"torch"`
+  (**experimental**: automatic differentiation via the torch package;
+  tends to find lower loglik than `"nlopt"` and `"builtin"` on most
+  datasets — not recommended). The `"builtin"` backend profiles out the
+  variational parameters `(M, S)` with a per-observation Newton VE-step
+  and optimises the loadings `(B, C)` with a saddle-aware trust-region
+  Newton on the resulting objective (analytic Schur Hessian-vector
+  products, Steihaug-CG preconditioned by the species blocks of the
+  Hessian in `(B, C)`). It reaches a higher variational bound than
+  `"nlopt"` on most data sets, faster on small and moderate data; tuning
+  keys in `config_optim`: `cg_maxit`, `maxit_out`, `ftol_out`, `gtol`,
+  `delta0`, `precond` (`"block"`, default, or `"jacobi"`, its diagonal
+  only, the former default). On large data (many samples and variables)
+  the reduced-Hessian landscape is indefinite and the outer trust-region
+  iteration converges slowly but keeps improving the bound, so it is
+  capped by `maxit_out` (default 150) rather than by the gradient
+  tolerance: the higher ranks then trade quality for time. For the best
+  variational bound on large data, raise it, e.g.
+  `config_optim = list(maxit_out = 300)`.
 
 - trace:
 

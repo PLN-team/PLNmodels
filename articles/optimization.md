@@ -62,17 +62,17 @@ each `*_param()` helper:
 |----|----|----|----|----|
 | `PLN` | $`\boldsymbol\Sigma`$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint Newton VE-step with a two-level preconditioner, EM loop accelerated by SQUAREM (§3.1) |
 | `PLNLDA` | PLN with per-group means | (via `PLN`) | **builtin** | as `PLN` |
-| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | nlopt, builtin, torch | **nlopt** | profiled trust-region Newton (§3.4) |
+| `PLNPCA` | rank-$`q`$$`\boldsymbol\Sigma=\mathbf C\mathbf C^\top`$ | builtin, nlopt, torch | **builtin** | profiled trust-region Newton (§3.4) |
 | `PLNnetwork` | sparse $`\boldsymbol\Omega`$ ($`\ell_1`$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
 | `PLNmixture` | mixture of $`K`$ PLN | builtin, nlopt, torch | **builtin** | outer mixture-EM + per-component builtin (§3.5) |
 | `ZIPLN` | zero-inflation + $`\boldsymbol\Sigma`$ structure | builtin, nlopt | **builtin** | Newton-CG VE-step on $`(\mathbf M,\boldsymbol\psi)`$ with a two-level preconditioner, $`\mathbf R`$ in closed form, outer loop accelerated by SQUAREM (§3.3) |
 | `ZIPLNnetwork` | zero-inflation + sparse $`\boldsymbol\Omega`$ | builtin, nlopt | **builtin** | cell-wise Newton VE-step ($`\mathbf R`$ in closed form) + graphical-lasso M-step (§3.2, §3.3) |
 
-The default is `builtin` everywhere but `PLNPCA`, which keeps `nlopt`
-(conservative, well tested). `PLN` and `PLNLDA` switched to `builtin` in
-version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches
-a better bound than `nlopt` on every benchmark data set, in the same
-total time.
+The default is `builtin` everywhere. `PLN` and `PLNLDA` switched to
+`builtin` in version 1.4.0, once its EM loop was accelerated (§3.1): it
+then reaches a better bound than `nlopt` on every benchmark data set, in
+the same total time. `PLNPCA` switched in the same version, once its
+trust region was preconditioned by species blocks (§3.4).
 
 ## 3 The `builtin` backend: mathematical principles
 
@@ -506,21 +506,26 @@ machine is oversubscribed, and the time explodes (4 BLAS threads
 $`\times`$ 14 workers made the jackknife 3.5 times slower than 4 workers
 in a first run, and 20 $`\times`$ 4 did not finish within an hour).
 
-- **With a single worker**, one or two BLAS threads give the same times;
-  five are 15 to 45% slower, and twenty about three times slower,
+- **With a single worker**, two BLAS threads are no faster than one;
+  five are 15 to 35% slower, and twenty about three times slower,
   sequential fits included
   ([`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md):
   4.4 s with one thread, 13 s with twenty).
 - **For a given number of threads**, workers are much more efficient
   than BLAS threads: on 20 threads, 20 workers $`\times`$ 1 BLAS thread
-  run the jackknife in 5.0 s and the stability selection in 12 s,
-  against 15 s and 50 s for 4 workers $`\times`$ 5 BLAS threads.
-- **With a single BLAS thread**, the time decreases with the number of
-  workers: from 72 s to 12 s for a stability selection on 20 subsamples,
-  from 24 s to 5 s for the jackknife.
+  run
   [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
-  levels off at about 7 s from 10 workers (21.5 s sequentially): its
-  fits are of unequal cost, and the largest ranks set the pace.
+  in 4.3 s, the jackknife in 5.0 s and the stability selection in 12 s,
+  against 13 s, 15 s and 50 s for 4 workers $`\times`$ 5 BLAS threads.
+- **With a single BLAS thread**, the time decreases with the number of
+  workers: from 18 s to 4.3 s for
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  on 20 ranks, from 72 s to 12 s for a stability selection on 20
+  subsamples, from 24 s to 5 s for the jackknife. The gain slows down
+  beyond 10 workers: the fits are of unequal cost (the largest ranks of
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  set the pace), and the workers beyond the 14 physical cores share
+  them.
 
 ![](figures/parallel_blas.png)
 
@@ -562,5 +567,6 @@ a sequential fit may again benefit from a few BLAS threads.
 - Independent fits (ranks, numbers of clusters, subsamples, resamples)
   are dispatched by `mclapply` on `mc.cores` workers; keep the linear
   algebra on a single BLAS thread ([Section 4](#sec-parallel)).
-- `builtin` is the default everywhere but `PLNPCA`, where `nlopt`
-  remains the default for its robustness. `torch` is experimental.
+- `builtin` is the default everywhere; `nlopt` remains available, and
+  can find a better basin for `PLNPCA` at some ranks. `torch` is
+  experimental.

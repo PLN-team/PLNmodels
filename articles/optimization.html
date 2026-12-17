@@ -138,8 +138,8 @@ J(\mathbf B,\boldsymbol\Omega,\mathbf M,\mathbf S^2)=
 <td><code>PLNPCA</code></td>
 <td>rank-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">𝚺</mi><mo>=</mo><mi mathvariant="bold-italic">𝑪</mi><msup><mi mathvariant="bold-italic">𝑪</mi><mi>⊤</mi></msup></mrow><annotation encoding="application/x-tex">\boldsymbol\Sigma=\mathbf C\mathbf C^\top</annotation></semantics></math>
 </td>
-<td>nlopt, builtin, torch</td>
-<td><strong>nlopt</strong></td>
+<td>builtin, nlopt, torch</td>
+<td><strong>builtin</strong></td>
 <td>profiled trust-region Newton (§3.4)</td>
 </tr>
 <tr class="even">
@@ -173,7 +173,7 @@ J(\mathbf B,\boldsymbol\Omega,\mathbf M,\mathbf S^2)=
 </tr>
 </tbody>
 </table>
-<p>The default is <code>builtin</code> everywhere but <code>PLNPCA</code>, which keeps <code>nlopt</code> (conservative, well tested). <code>PLN</code> and <code>PLNLDA</code> switched to <code>builtin</code> in version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches a better bound than <code>nlopt</code> on every benchmark data set, in the same total time.</p>
+<p>The default is <code>builtin</code> everywhere. <code>PLN</code> and <code>PLNLDA</code> switched to <code>builtin</code> in version 1.4.0, once its EM loop was accelerated (§3.1): it then reaches a better bound than <code>nlopt</code> on every benchmark data set, in the same total time. <code>PLNPCA</code> switched in the same version, once its trust region was preconditioned by species blocks (§3.4).</p>
 </section><section class="section level2" data-number="3"><h2 data-number="3" id="the-builtin-backend-mathematical-principles">
 <span class="header-section-number">3</span> The <code>builtin</code> backend: mathematical principles<a class="anchor" aria-label="anchor" href="#the-builtin-backend-mathematical-principles"></a>
 </h2>
@@ -288,11 +288,11 @@ H_{\text{red}}=J_{\theta\theta}-J_{\theta\varphi}\,J_{\varphi\varphi}^{-1}\,J_{\
 <p><a href="#fig-parallel" class="quarto-xref">Figure 2</a> times both sources on <code>oaks</code> (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>116</mn></mrow><annotation encoding="application/x-tex">n = 116</annotation></semantics></math>, <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>114</mn></mrow><annotation encoding="application/x-tex">p = 114</annotation></semantics></math>), on a machine with 14 physical cores (20 logical) and OpenBLAS (20 threads by default). Only configurations with at most 20 threads in total (BLAS threads <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> workers) were run: beyond, the machine is oversubscribed, and the time explodes (4 BLAS threads <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 14 workers made the jackknife 3.5 times slower than 4 workers in a first run, and 20 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 4 did not finish within an hour).</p>
 <ul>
 <li>
-<strong>With a single worker</strong>, one or two BLAS threads give the same times; five are 15 to 45% slower, and twenty about three times slower, sequential fits included (<code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>: 4.4 s with one thread, 13 s with twenty).</li>
+<strong>With a single worker</strong>, two BLAS threads are no faster than one; five are 15 to 35% slower, and twenty about three times slower, sequential fits included (<code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>: 4.4 s with one thread, 13 s with twenty).</li>
 <li>
-<strong>For a given number of threads</strong>, workers are much more efficient than BLAS threads: on 20 threads, 20 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 1 BLAS thread run the jackknife in 5.0 s and the stability selection in 12 s, against 15 s and 50 s for 4 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 5 BLAS threads.</li>
+<strong>For a given number of threads</strong>, workers are much more efficient than BLAS threads: on 20 threads, 20 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 1 BLAS thread run <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> in 4.3 s, the jackknife in 5.0 s and the stability selection in 12 s, against 13 s, 15 s and 50 s for 4 workers <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math> 5 BLAS threads.</li>
 <li>
-<strong>With a single BLAS thread</strong>, the time decreases with the number of workers: from 72 s to 12 s for a stability selection on 20 subsamples, from 24 s to 5 s for the jackknife. <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> levels off at about 7 s from 10 workers (21.5 s sequentially): its fits are of unequal cost, and the largest ranks set the pace.</li>
+<strong>With a single BLAS thread</strong>, the time decreases with the number of workers: from 18 s to 4.3 s for <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> on 20 ranks, from 72 s to 12 s for a stability selection on 20 subsamples, from 24 s to 5 s for the jackknife. The gain slows down beyond 10 workers: the fits are of unequal cost (the largest ranks of <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> set the pace), and the workers beyond the 14 physical cores share them.</li>
 </ul>
 <div id="fig-parallel" class="quarto-float quarto-figure quarto-figure-center">
 <figure class="quarto-float quarto-float-fig"><div aria-describedby="fig-parallel-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
@@ -319,7 +319,7 @@ Figure 2: Elapsed time against the number of workers (<code>mc.cores</code>), f
 <li>The outer loops (EM of <code>PLN</code>, outer loop of <code>ZIPLN</code>) are accelerated by SQUAREM. The network fits maximize a fixed penalized criterion, with partial VE-steps.</li>
 <li>Independent fits (ranks, numbers of clusters, subsamples, resamples) are dispatched by <code>mclapply</code> on <code>mc.cores</code> workers; keep the linear algebra on a single BLAS thread (<a href="#sec-parallel" class="quarto-xref">Section 4</a>).</li>
 <li>
-<code>builtin</code> is the default everywhere but <code>PLNPCA</code>, where <code>nlopt</code> remains the default for its robustness. <code>torch</code> is experimental.</li>
+<code>builtin</code> is the default everywhere; <code>nlopt</code> remains available, and can find a better basin for <code>PLNPCA</code> at some ranks. <code>torch</code> is experimental.</li>
 </ul></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

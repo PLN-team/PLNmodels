@@ -110,6 +110,20 @@ as long.
   message if set
   ([\#204](https://github.com/pln-team/PLNmodels/issues/204)).
 
+#### `PLNPCA()`
+
+- **[`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  uses the `"builtin"` backend by default** (a profiled trust-region
+  Newton; it used `"nlopt"`), now preconditioned by species blocks, and
+  safeguarded against a bug that could stop it far from the optimum. On
+  the benchmark data sets, it reaches a higher bound than `"nlopt"` at
+  22 ranks out of 24, in about half the time on small and moderate data
+  and in a similar time on large data. To get the former behavior back:
+  `PLNPCA_param(backend = "nlopt")`. Code that uses
+  `PLNPCA_param()$config_optim` as a configuration of the `"nlopt"`
+  backend must now ask for it explicitly, with
+  `PLNPCA_param(backend = "nlopt")$config_optim`.
+
 ### Uncertainty of the regression coefficients
 
 - **New [`confint()`](https://rdrr.io/r/stats/confint.html),
@@ -165,12 +179,6 @@ as long.
   actually maximized, the penalized bound, instead of the bound, and
   marks in red the iterations where a new species is bounded by the
   latent floor.
-- The `"builtin"` backend of
-  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
-  is faster and reaches a higher bound than `"nlopt"` on most data sets;
-  a bug that could stop it far from the optimum is fixed. `"nlopt"`
-  remains the default of
-  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md).
 - Parallel computing is documented: the functions that dispatch
   independent fits with
   [`parallel::mclapply()`](https://rdrr.io/r/parallel/mclapply.html)

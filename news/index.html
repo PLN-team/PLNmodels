@@ -90,6 +90,11 @@
 <li>
 <strong>An invalid <code>zi</code> is an error</strong>, even when the formula has a zero-inflation part (<code>Y ~ X | X0</code>), where <code>zi</code> is ignored, with a message if set (<a href="https://github.com/pln-team/PLNmodels/issues/204" class="external-link">#204</a>).</li>
 </ul></div>
+<div class="section level4">
+<h4 id="plnpca-1-4-0"><code>PLNPCA()</code><a class="anchor" aria-label="anchor" href="#plnpca-1-4-0"></a></h4>
+<ul><li>
+<strong><code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> uses the <code>"builtin"</code> backend by default</strong> (a profiled trust-region Newton; it used <code>"nlopt"</code>), now preconditioned by species blocks, and safeguarded against a bug that could stop it far from the optimum. On the benchmark data sets, it reaches a higher bound than <code>"nlopt"</code> at 22 ranks out of 24, in about half the time on small and moderate data and in a similar time on large data. To get the former behavior back: <code>PLNPCA_param(backend = "nlopt")</code>. Code that uses <code>PLNPCA_param()$config_optim</code> as a configuration of the <code>"nlopt"</code> backend must now ask for it explicitly, with <code>PLNPCA_param(backend = "nlopt")$config_optim</code>.</li>
+</ul></div>
 </div>
 <div class="section level3">
 <h3 id="uncertainty-of-the-regression-coefficients-1-4-0">Uncertainty of the regression coefficients<a class="anchor" aria-label="anchor" href="#uncertainty-of-the-regression-coefficients-1-4-0"></a></h3>
@@ -114,7 +119,6 @@
 <code><a href="../reference/graphical_lasso.html">graphical_lasso()</a></code> converges on covariances whose variances span orders of magnitude, and always returns a positive definite matrix (<a href="https://github.com/pln-team/PLNmodels/issues/180" class="external-link">#180</a>, <a href="https://github.com/pln-team/PLNmodels/issues/184" class="external-link">#184</a>).</li>
 <li>A failure along the penalty path no longer stops <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>: the fit concerned is marked as failed and skipped by <code><a href="../reference/getBestModel.html">getBestModel()</a></code>.</li>
 <li>Network fits stopped by <code>maxit_out</code> before convergence are flagged (<code>$optim_par$converged</code>), reported by a warning, and circled in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>. The diagnostic plot (<code>plot(type = "diagnostic")</code>) shows the criterion actually maximized, the penalized bound, instead of the bound, and marks in red the iterations where a new species is bounded by the latent floor.</li>
-<li>The <code>"builtin"</code> backend of <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> is faster and reaches a higher bound than <code>"nlopt"</code> on most data sets; a bug that could stop it far from the optimum is fixed. <code>"nlopt"</code> remains the default of <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code>.</li>
 <li>Parallel computing is documented: the functions that dispatch independent fits with <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> (<code><a href="../reference/PLNPCA.html">PLNPCA()</a></code>, <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>, <code><a href="../reference/stability_selection.html">stability_selection()</a></code>, jackknife and bootstrap), and the recommended setting, a single BLAS thread with <code>options(mc.cores = )</code>, benchmarked in the article on optimization. <strong>RhpcBLASctl</strong> is suggested.</li>
 </ul></div>
 <div class="section level3">
