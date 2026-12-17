@@ -226,9 +226,13 @@ and on the covariance matrix
 <p>Technically speaking, we adopt in <strong>PLNmodels</strong> a
 variational strategy to approximate the log-likelihood function and
 optimize the consecutive variational surrogate of the log-likelihood
-with a gradient-ascent-based approach. To this end, we rely on the CCSA
-algorithm of <span class="citation">Svanberg (<a href="#ref-Svan02">2002</a>)</span> implemented in the C++ library <span class="citation">(<a href="#ref-nlopt">Johnson 2011</a>)</span>, which
-we link to the package.</p>
+with the package’s own Newton-type optimizer, written in C++
+(<code>backend = "builtin"</code>, the default). The CCSA algorithm of
+<span class="citation">Svanberg (<a href="#ref-Svan02">2002</a>)</span>
+implemented in the C++ library <span class="citation">(<a href="#ref-nlopt">Johnson 2011</a>)</span>, which we link to the
+package, is also available (<code>PLN_param(backend = "nlopt")</code>).
+Technical details can be found in the <a href="https://pln-team.github.io/PLNmodels/articles/optimization.html">article
+on optimization</a>.</p>
 </div>
 </div>
 </div>

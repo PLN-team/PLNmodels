@@ -331,10 +331,10 @@ as a discrete covariate and estimate
 using the same strategy as for the standard <strong>PLN</strong> model.
 Briefly, we adopt a variational strategy to approximate the
 log-likelihood function and optimize the consecutive variational
-surrogate of the log-likelihood with a gradient-ascent-based approach.
-To this end, we rely on the CCSA algorithm of <span class="citation">Svanberg (<a href="#ref-Svan02">2002</a>)</span>
-implemented in the C++ library <span class="citation">(<a href="#ref-nlopt">Johnson 2011</a>)</span>, which we link to the
-package.</p>
+surrogate of the log-likelihood with the package’s own Newton-type
+optimizer (<code>backend = "builtin"</code>, the default); the CCSA
+algorithm of <span class="citation">Svanberg (<a href="#ref-Svan02">2002</a>)</span> implemented in the C++ library <span class="citation">(<a href="#ref-nlopt">Johnson 2011</a>)</span> is also
+available (<code>backend = "nlopt"</code>).</p>
 </div>
 </div>
 </div>

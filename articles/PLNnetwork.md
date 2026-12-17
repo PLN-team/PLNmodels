@@ -99,9 +99,12 @@ strategy to approximate the $`\ell_1`$-penalized log-likelihood function
 and optimize the consecutive sparse variational surrogate with an
 optimization scheme that alternates between two step
 
-1.  a gradient-ascent-step, performed with the CCSA algorithm of
-    Svanberg ([2002](#ref-Svan02)) implemented in the C++ library
-    ([Johnson 2011](#ref-nlopt)), which we link to the package.
+1.  a variational step at fixed $`\boldsymbol\Omega`$, which updates the
+    variational parameters and the regression coefficients, performed by
+    default with the package’s own Newton-type optimizer
+    (`backend = "builtin"`), or with the CCSA algorithm of Svanberg
+    ([2002](#ref-Svan02)) implemented in the C++ library ([Johnson
+    2011](#ref-nlopt)) (`backend = "nlopt"`);
 2.  a penalized log-likelihood step, performed with the graphical-Lasso
     of Friedman et al. ([2008](#ref-FHT08)), with an internal C++ port
     of the GLASSOFAST implementation ([Sustik and Calderhead
@@ -109,7 +112,8 @@ optimization scheme that alternates between two step
     [`graphical_lasso()`](https://pln-team.github.io/PLNmodels/reference/graphical_lasso.md).
 
 More technical details can be found in Chiquet et al.
-([2019](#ref-PLNnetwork))
+([2019](#ref-PLNnetwork)) and in the [article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html).
 
 ## Analysis of trichoptera data with a PLNnetwork model
 
@@ -391,10 +395,10 @@ my_graph <- plot(model_StARS, plot = FALSE)
 my_graph
 ```
 
-    ## IGRAPH c24e83a UNW- 17 4 -- 
+    ## IGRAPH e8bb2d5 UNW- 17 4 -- 
     ## + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
     ## | label.color (v/c), weight (e/n), width (e/n), color (e/c)
-    ## + edges from c24e83a (vertex names):
+    ## + edges from e8bb2d5 (vertex names):
     ## [1] Hym--Psy Psy--Han Psy--Sta Hfo--Hsp
 
 ``` r

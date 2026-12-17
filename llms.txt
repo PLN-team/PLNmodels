@@ -250,9 +250,9 @@ table(cluster = myMixture$memberships, zone = barents$zone)
 ``` R
        zone
 cluster North South
-      1    14    24
-      2    22     6
-      3     1    15
+      1    22     6
+      2     1    15
+      3    14    24
       4     7     0
 ```
 

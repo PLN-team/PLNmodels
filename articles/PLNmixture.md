@@ -136,10 +136,9 @@ order, or smaller, than the number of species $`p`$.
 
 Just like with all models fitted in PLNmodels, we adopt a variational
 strategy to approximate the log-likelihood function and optimize the
-consecutive variational surrogate of the log-likelihood with a
-gradient-ascent-based approach. In this case, it is not too difficult to
-show that PLN-mixture can be obtained by optimizing a collection of
-weighted standard PLN models.
+consecutive variational surrogate of the log-likelihood. In this case,
+it is not too difficult to show that PLN-mixture can be obtained by
+optimizing a collection of weighted standard PLN models.
 
 ## Analysis of trichoptera data with a PLN-mixture model
 

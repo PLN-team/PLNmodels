@@ -477,8 +477,8 @@ Update R2, fisher, std_err fields and set up visualization
 
 - `config_optim`:
 
-  a list for controlling the optimizer (either "nlopt" or "torch"
-  backend). See details
+  a list for controlling the optimizer, specific to each backend. See
+  details
 
 - `nullModel`:
 

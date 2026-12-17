@@ -162,10 +162,10 @@ treat $`\mathbf{g}_i`$ as a discrete covariate and estimate
 $`[\mathbf{M}, \mathbf{B}]`$ using the same strategy as for the standard
 **PLN** model. Briefly, we adopt a variational strategy to approximate
 the log-likelihood function and optimize the consecutive variational
-surrogate of the log-likelihood with a gradient-ascent-based approach.
-To this end, we rely on the CCSA algorithm of Svanberg
-([2002](#ref-Svan02)) implemented in the C++ library ([Johnson
-2011](#ref-nlopt)), which we link to the package.
+surrogate of the log-likelihood with the package’s own Newton-type
+optimizer (`backend = "builtin"`, the default); the CCSA algorithm of
+Svanberg ([2002](#ref-Svan02)) implemented in the C++ library ([Johnson
+2011](#ref-nlopt)) is also available (`backend = "nlopt"`).
 
 ## Analysis of trichoptera data with a PLN-LDA model
 

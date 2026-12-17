@@ -132,10 +132,13 @@ $`\mathbf{B}`$ and on the covariance matrix $`\boldsymbol\Sigma`$.
 
 Technically speaking, we adopt in **PLNmodels** a variational strategy
 to approximate the log-likelihood function and optimize the consecutive
-variational surrogate of the log-likelihood with a gradient-ascent-based
-approach. To this end, we rely on the CCSA algorithm of Svanberg
-([2002](#ref-Svan02)) implemented in the C++ library ([Johnson
-2011](#ref-nlopt)), which we link to the package.
+variational surrogate of the log-likelihood with the package’s own
+Newton-type optimizer, written in C++ (`backend = "builtin"`, the
+default). The CCSA algorithm of Svanberg ([2002](#ref-Svan02))
+implemented in the C++ library ([Johnson 2011](#ref-nlopt)), which we
+link to the package, is also available (`PLN_param(backend = "nlopt")`).
+Technical details can be found in the [article on
+optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html).
 
 ## Analysis of trichoptera data with a PLN model
 

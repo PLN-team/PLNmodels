@@ -163,8 +163,8 @@ PLNnetwork_param(
 
 - config_optim:
 
-  a list for controlling the optimizer (either "nlopt" or "torch"
-  backend). See details
+  a list for controlling the optimizer, specific to each backend. See
+  details
 
 - inception:
 
