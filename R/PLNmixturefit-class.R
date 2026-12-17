@@ -34,6 +34,18 @@ PLNmixturefit <-
       tau        = NA, # posterior probabilities of cluster belonging
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
+      ## a component started from scratch on weights w (its own intercept as group mean)
+      new_component = function(responses, offsets, w, control) {
+        mu_k <- setNames(matrix(1, nrow(responses), ncol = 1), 'Intercept')
+        switch(control$covariance,
+               "diagonal" = PLNfit_diagonal$new(responses, mu_k, offsets, w, NULL, control),
+               "full"     = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
+                            PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control)) # default: spherical
+      },
+      ## the components are R6 objects stored in a list: a deep clone must clone them too
+      deep_clone = function(name, value) {
+        if (name == "comp") lapply(value, function(component) component$clone(deep = TRUE)) else value
+      },
       mix_up     = function(var_name) {
         private$comp %>%
           map(function(C) C$weights * eval(str2expression(paste0('C$', var_name)))) %>%
@@ -81,12 +93,8 @@ PLNmixturefit <-
         private$covariance <- control$covariance
 
         ## Initializing the mixture components (only intercept of group mean)
-        mu_k  <- setNames(matrix(1, self$n, ncol = 1), 'Intercept')
         for (k_ in seq.int(ncol(posteriorProb)))
-          private$comp[[k_]] <- switch(control$covariance,
-                 "diagonal" = PLNfit_diagonal$new(responses, mu_k, offsets, posteriorProb[, k_], NULL, control),
-                 "full"     = PLNfit$new(responses, mu_k, offsets, posteriorProb[, k_], NULL, control),
-                              PLNfit_spherical$new(responses, mu_k, offsets, posteriorProb[, k_], NULL, control)) # default: spherical
+          private$comp[[k_]] <- private$new_component(responses, offsets, posteriorProb[, k_], control)
 
       },
       #' @description Optimize a [`PLNmixturefit`] model
@@ -145,6 +153,58 @@ PLNmixturefit <-
         private$monitoring = list(objective        = objective[2:iter],
                                   convergence      = convergence[2:iter],
                                   outer_iterations = iter-1)
+      },
+
+      ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+      ## Candidates for the smoothing -----------
+      #' @description Candidate model with one more component, obtained by splitting a component
+      #' in two. The two halves start from scratch on their members; the other components, as
+      #' well as the covariate effects, start from their current values.
+      #' @param k_ index of the component to split
+      #' @param moved logical vector, the samples of component `k_` moved to the new component
+      #' @param control a list-like structure for controlling the fit, see [PLNmixture_param()]
+      #' @return a new [`PLNmixturefit`], not optimized
+      split = function(responses, offsets, k_, moved, control) {
+        candidate <- self$clone(deep = TRUE)
+        tau <- cbind(private$tau, 0)
+        tau[moved, self$k + 1] <- tau[moved, k_]
+        tau[moved, k_] <- 0
+        tau <- .check_boundaries(tau)
+        components <- candidate$components
+        components[[k_]] <- private$new_component(responses, offsets, tau[, k_], control)
+        components[[self$k + 1]] <- private$new_component(responses, offsets, tau[, self$k + 1], control)
+        candidate$posteriorProb <- tau
+        candidate$components <- components
+        candidate
+      },
+      #' @description Candidate model with one less component, obtained by merging two
+      #' components. The merged component starts from scratch on its members; the other
+      #' components, as well as the covariate effects, start from their current values.
+      #' @param i,j indices of the components to merge
+      #' @param control a list-like structure for controlling the fit, see [PLNmixture_param()]
+      #' @return a new [`PLNmixturefit`], not optimized
+      merge = function(responses, offsets, i, j, control) {
+        candidate <- self$clone(deep = TRUE)
+        tau <- private$tau
+        tau[, i] <- tau[, i] + tau[, j]
+        tau <- tau[, -j, drop = FALSE]
+        components <- candidate$components[-j]
+        components[[i]] <- private$new_component(responses, offsets, tau[, i], control)
+        candidate$posteriorProb <- tau
+        candidate$components <- components
+        candidate
+      },
+      #' @description The model without its empty components (to which no sample is assigned),
+      #' or the model itself if it has none.
+      #' @return a [`PLNmixturefit`]
+      prune = function() {
+        live <- sort(unique(self$memberships))
+        if (length(live) == self$k) return(self)
+        candidate <- self$clone(deep = TRUE)
+        tau <- private$tau[, live, drop = FALSE]
+        candidate$posteriorProb <- .check_boundaries(tau / rowSums(tau))
+        candidate$components <- candidate$components[live]
+        candidate
       },
 
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

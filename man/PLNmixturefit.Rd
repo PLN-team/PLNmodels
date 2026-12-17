@@ -73,6 +73,9 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
   \itemize{
     \item \href{#method-PLNmixturefit-initialize}{\code{PLNmixturefit$new()}}
     \item \href{#method-PLNmixturefit-optimize}{\code{PLNmixturefit$optimize()}}
+    \item \href{#method-PLNmixturefit-split}{\code{PLNmixturefit$split()}}
+    \item \href{#method-PLNmixturefit-merge}{\code{PLNmixturefit$merge()}}
+    \item \href{#method-PLNmixturefit-prune}{\code{PLNmixturefit$prune()}}
     \item \href{#method-PLNmixturefit-predict}{\code{PLNmixturefit$predict()}}
     \item \href{#method-PLNmixturefit-plot_clustering_data}{\code{PLNmixturefit$plot_clustering_data()}}
     \item \href{#method-PLNmixturefit-plot_clustering_pca}{\code{PLNmixturefit$plot_clustering_pca()}}
@@ -135,6 +138,77 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
       \item{\code{config}}{a list for controlling the optimization}
     }
     \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PLNmixturefit-split"></a>}}
+\if{latex}{\out{\hypertarget{method-PLNmixturefit-split}{}}}
+\subsection{\code{PLNmixturefit$split()}}{
+  Candidate model with one more component, obtained by splitting a component
+in two. The two halves start from scratch on their members; the other components, as
+well as the covariate effects, start from their current values.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PLNmixturefit$split(responses, offsets, k_, moved, control)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{responses}}{the matrix of responses common to every models}
+      \item{\code{offsets}}{the matrix of offsets common to every models}
+      \item{\code{k_}}{index of the component to split}
+      \item{\code{moved}}{logical vector, the samples of component \code{k_} moved to the new component}
+      \item{\code{control}}{a list-like structure for controlling the fit, see \code{\link[=PLNmixture_param]{PLNmixture_param()}}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a new \code{\link{PLNmixturefit}}, not optimized
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PLNmixturefit-merge"></a>}}
+\if{latex}{\out{\hypertarget{method-PLNmixturefit-merge}{}}}
+\subsection{\code{PLNmixturefit$merge()}}{
+  Candidate model with one less component, obtained by merging two
+components. The merged component starts from scratch on its members; the other
+components, as well as the covariate effects, start from their current values.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PLNmixturefit$merge(responses, offsets, i, j, control)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{responses}}{the matrix of responses common to every models}
+      \item{\code{offsets}}{the matrix of offsets common to every models}
+      \item{\code{i, j}}{indices of the components to merge}
+      \item{\code{control}}{a list-like structure for controlling the fit, see \code{\link[=PLNmixture_param]{PLNmixture_param()}}}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a new \code{\link{PLNmixturefit}}, not optimized
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PLNmixturefit-prune"></a>}}
+\if{latex}{\out{\hypertarget{method-PLNmixturefit-prune}{}}}
+\subsection{\code{PLNmixturefit$prune()}}{
+  The model without its empty components (to which no sample is assigned),
+or the model itself if it has none.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PLNmixturefit$prune()}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Returns}{
+    a \code{\link{PLNmixturefit}}
   }
 }
 

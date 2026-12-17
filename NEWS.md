@@ -121,6 +121,14 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
 
+* **The smoothing of `PLNmixture()` is faster and goes further.** Its candidates keep the
+  parameters of the components a split or a merge leaves unchanged, instead of starting all of
+  them from scratch: a pass is 5 to 9 times faster. Passes are repeated until none improves a
+  model, at most `it_smooth` of them (now a maximum, 5 by default, instead of 1 pass). For a
+  similar total time, fits reach a better bound (up to +40 on the benchmark data sets) and the
+  number of clusters selected varies less with the random start.
+  `config_optim = list(it_smooth = 1)` gives a single pass.
+
 ## Bug fixes
 
 * `ZIPLN()` could settle far from the optimum on data with many zeros (#186), and took

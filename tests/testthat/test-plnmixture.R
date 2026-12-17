@@ -170,3 +170,36 @@ test_that("PLNmixture fit: the ICL is the BIC minus the entropy", {
   expect_equal(model$ICL, model$BIC - model$entropy)
   expect_equal(model$entropy, model$entropy_latent + model$entropy_clustering)
 })
+
+test_that("split(), merge() and prune() build candidates without touching the model", {
+  model <- getModel(models$spherical, 2)
+  ll    <- model$loglik
+  Y <- as.matrix(trichoptera$Abundance); O <- matrix(log(trichoptera$Offset), n, p)
+  ctrl <- PLNmixture_param(trace = 0)
+
+  moved <- model$memberships == 1 & seq_len(n) %% 2 == 0
+  split <- model$split(Y, O, 1, moved, ctrl)
+  expect_equal(split$k, 3)
+  expect_equal(dim(split$posteriorProb), c(n, 3))
+  expect_equal(unname(rowSums(split$posteriorProb)), rep(1, n), tolerance = 1e-8)
+  ## the component left unchanged keeps its parameters, the halves start afresh
+  expect_equal(split$components[[2]]$model_par$B, model$components[[2]]$model_par$B)
+
+  merged <- model$merge(Y, O, 1, 2, ctrl)
+  expect_equal(merged$k, 1)
+  expect_equal(unname(rowSums(merged$posteriorProb)), rep(1, n), tolerance = 1e-8)
+
+  ## the candidates are deep copies: the model is left as it was
+  split$optimize(Y, matrix(0, n, 0), O, ctrl$config_optim)
+  expect_equal(model$k, 2)
+  expect_equal(model$loglik, ll)
+
+  ## a model without empty components is its own pruned version
+  expect_identical(model$prune(), model)
+})
+
+test_that("the smoothing never degrades the models", {
+  smoothed <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(trace = 0))
+  expect_true(all(smoothed$criteria$loglik >= models$spherical$criteria$loglik - 1e-6))
+})

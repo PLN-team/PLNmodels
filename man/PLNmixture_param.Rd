@@ -24,7 +24,11 @@ PLNmixture_param(
 
 \item{init_cl}{The initial clustering to apply. Either 'kmeans', 'ward.D2' (hierarchical clustering) or user-defined clusterings: a list with one vector of labels per number of clusters considered (or a single vector when only one number of clusters is considered). Default is 'kmeans'.}
 
-\item{smoothing}{The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.}
+\item{smoothing}{The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.
+Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
+components; going backward, after merging two of its components (among the 30 pairs with the closest
+means). Each candidate keeps the parameters of the components left unchanged and starts the new
+ones from scratch; it replaces the model of its slot if it reaches a better bound.}
 
 \item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
@@ -123,7 +127,8 @@ with the defaults of \code{\link[=PLN_param]{PLN_param()}}:
 \itemize{
 \item "ftol_out" EM loop of the mixture stops when the objective changes by less than ftol_out (relative). Default is 1e-3
 \item "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
-\item "it_smooth" number of the iterations of the smoothing procedure. Default is 1.
+\item "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
+improves no model. Default is 5.
 }
 
 Until version 1.3.2, the EM loop of the mixture was controlled by \code{ftol_em} and \code{maxit_em}, which the PLN

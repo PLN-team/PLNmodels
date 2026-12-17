@@ -26,115 +26,91 @@ PLNmixturefamily <-
     ),
     private = list(
       formula = NULL,
-      ## Among candidate clusterings, the one with the best loglik after a couple
-      ## of EM iterations, then fully optimized
-      best_candidate = function(tau_candidates, control) {
-        control$trace <- FALSE
+      ## Among candidate models (warm-started from the model they come from), the one with the best
+      ## bound after one EM iteration, then optimized to convergence, without its empty components
+      best_candidate = function(candidates, control) {
         config_fast <- control$config_optim
         config_fast$maxit_out <- 2
-        loglik_candidates <- parallel::mclapply(tau_candidates, function(tau_) {
-          model <- PLNmixturefit$new(self$responses, self$covariates, self$offsets, tau_, private$formula, control)
+        trials <- parallel::mclapply(candidates, function(model) {
           model$optimize(self$responses, self$covariates, self$offsets, config_fast)
-          model$loglik
-        }, mc.cores = getOption("mc.cores", 1L)) %>% unlist()
-
-        best_one <- PLNmixturefit$new(self$responses, self$covariates, self$offsets, tau_candidates[[which.max(loglik_candidates)]], private$formula, control)
+          model
+        }, mc.cores = getOption("mc.cores", 1L))
+        best_one <- trials[[which.max(map_dbl(trials, "loglik"))]]
         best_one$optimize(self$responses, self$covariates, self$offsets, control$config_optim)
-        best_one
+        best_one$prune()
       },
-      ## forward smoothing: split a group
-      add_one_cluster = function(model, k = NULL, control) {
-        ## Effective number of clusters (remove empty classes) and current clustering with clusters numbered in 1:k (with no gaps)
-        cl  <- model$memberships
-        k <- length(unique(cl))
-        cl <- factor(cl) %>% as.integer() ## hacky way of getting memberships in 1:k
-        ## all best split according to kmeans
-        data_split <- model$latent_pos %>% as.data.frame() %>% split(cl)
-        cl_splitable <- (1:k)[tabulate(cl) >= 3]
-        cl_split <- vector("list", k)
-        cl_split[cl_splitable] <- data_split[cl_splitable] %>% map(kmeans, 2, nstart = 10) %>% map("cluster")
-
-        ## Reformating into indicator of clusters
-        tau_candidates <- map(cl_splitable, function(k_)  {
-          split <- cl_split[[k_]]
-          split[cl_split[[k_]] == 1] <- k_
-          split[cl_split[[k_]] == 2] <- k + 1
-          candidate <- cl
-          candidate[candidate == k_] <- split
-          candidate
-        }) %>% map(as_indicator)
-
-        private$best_candidate(tau_candidates, control)
+      ## forward smoothing: split a component in two, along a 2-means of its latent positions
+      add_one_cluster = function(model, control) {
+        cl <- model$memberships
+        latent <- model$latent_pos
+        splitable <- which(tabulate(cl, model$k) >= 3)
+        candidates <- lapply(splitable, function(k_) {
+          members <- which(cl == k_)
+          halves  <- tryCatch(kmeans(latent[members, , drop = FALSE], 2, nstart = 10)$cluster,
+                              error = function(e) NULL)
+          if (is.null(halves)) return(NULL)
+          moved <- logical(model$n); moved[members[halves == 2]] <- TRUE
+          model$split(self$responses, self$offsets, k_, moved, control)
+        })
+        candidates <- Filter(Negate(is.null), candidates)
+        if (length(candidates) == 0) return(NULL)
+        private$best_candidate(candidates, control)
       },
+      ## backward smoothing: merge two components, among the max_merge pairs whose means are the closest
+      remove_one_cluster = function(model, control, max_merge = 30) {
+        pairs <- combn(model$k, 2, simplify = FALSE)
+        if (length(pairs) > max_merge) {
+          mu <- as.matrix(model$group_means)
+          distance <- map_dbl(pairs, function(ij) sum((mu[, ij[1]] - mu[, ij[2]])^2))
+          pairs <- pairs[order(distance)[seq_len(max_merge)]]
+        }
+        candidates <- lapply(pairs, function(ij) model$merge(self$responses, self$offsets, ij[1], ij[2], control))
+        private$best_candidate(candidates, control)
+      },
+      ## Each smoothing step replaces a model by the candidate reaching the number of clusters of
+      ## its slot, if the candidate has a better bound; it returns whether a model was replaced
       smooth_forward  = function(control) {
-        ## setup and verbosity levels
         trace <- control$trace > 0
-
         if (trace) cat("   Going forward ")
+        improved <- FALSE
         for (model_index in head(seq_along(self$clusters), -1)) {
           if (trace) cat("+")
-          ## effective and target number of clusters
-          effective_k <- length(unique(self$models[[model_index]]$memberships)) ## instead of self$clusters[model_index] to protect against empty classes
-          target_k <- self$clusters[model_index+1]
-          candidate <- private$add_one_cluster(self$models[[model_index]],
-                                               control = control)
-          candidate_k <- length(unique(candidate$memberships))
-
-          ## While the target number of clusters has not been reached and the number of clusters increases, keep going
-          while (candidate_k > effective_k && candidate_k < target_k) {
-            effective_k <- candidate_k
-            candidate <- private$add_one_cluster(candidate, control = control)
-            candidate_k <- length(unique(candidate$memberships))
+          target_k  <- self$clusters[model_index + 1]
+          candidate <- self$models[[model_index]]$prune()
+          ## split until the target number of clusters is reached, unless a split brings nothing
+          ## (the full fit of a candidate may empty one of its components)
+          while (!is.null(candidate) && candidate$k < target_k) {
+            k_before  <- candidate$k
+            candidate <- private$add_one_cluster(candidate, control)
+            if (!is.null(candidate) && candidate$k <= k_before) candidate <- NULL
           }
-
-          ## Sanity check: candidate is viable only if it has the correct number of clusters
-          if (candidate_k != target_k) next
+          if (is.null(candidate) || candidate$k != target_k) next
           if (candidate$loglik > self$models[[model_index + 1]]$loglik) {
             self$models[[model_index + 1]] <- candidate
+            improved <- TRUE
           }
-
-      }
-      if (trace) cat("\r                                                                                                    \r")
-      },
-      remove_one_cluster = function(model, k = NULL, control) {
-        ## number of clusters
-        if (is.null(k)) k <- length(model$components)
-
-        tau <- model$posteriorProb
-        tau_candidates <- lapply(combn(k, 2, simplify = FALSE), function(couple) {
-          i <- min(couple); j <- max(couple)
-          tau_merged <- tau[, -j, drop = FALSE]
-          tau_merged[, i] <- rowSums(tau[, c(i,j)])
-          tau_merged
-        })
-
-        private$best_candidate(tau_candidates, control)
+        }
+        if (trace) cat("\r                                                                                                    \r")
+        improved
       },
       smooth_backward = function(control) {
         trace <- control$trace > 0
         if (trace) cat("   Going backward ")
+        improved <- FALSE
         for (model_index in rev(seq_along(self$clusters)[-1])) {
-          if (trace) cat('+')
-
-          ## current and target number of clusters
-          target_k <- self$clusters[model_index - 1]
-          current_k <- self$clusters[model_index]
-          candidate <- private$remove_one_cluster(self$models[[model_index]], k = current_k, control = control)
-          current_k <- current_k - 1
-
-          ## The number of clusters always decreases by one after merging (unlike). Keep going until the target number of clusters has been reached
-          while (current_k > target_k) {
-            candidate <- private$remove_one_cluster(candidate, k = current_k, control = control)
-            current_k <- current_k - 1
-          }
-
-          ## Sanity check: candidate is viable only if it has the correct number of clusters
-          if (current_k != target_k) next ## should never happen
+          if (trace) cat("+")
+          target_k  <- self$clusters[model_index - 1]
+          candidate <- self$models[[model_index]]$prune()
+          ## merging removes one component, pruning possibly more
+          while (candidate$k > target_k) candidate <- private$remove_one_cluster(candidate, control)
+          if (candidate$k != target_k) next
           if (candidate$loglik > self$models[[model_index - 1]]$loglik) {
             self$models[[model_index - 1]] <- candidate
+            improved <- TRUE
           }
         }
         if (trace) cat("\r                                                                                                    \r")
+        improved
       }
 
     ),
@@ -201,9 +177,12 @@ PLNmixturefamily <-
       #' @param control a list to control the smoothing process
       smooth = function(control) {
         if (control$trace > 0) control$trace <- TRUE else control$trace <- FALSE
+        ## passes until none of them replaces a model, at most it_smooth of them
         for (i in seq_len(control$config_optim$it_smooth)) {
-          if (control$smoothing %in% c('backward', 'both')) private$smooth_backward(control)
-          if (control$smoothing %in% c('forward' , 'both')) private$smooth_forward(control)
+          improved <- FALSE
+          if (control$smoothing %in% c('backward', 'both')) improved <- private$smooth_backward(control) || improved
+          if (control$smoothing %in% c('forward' , 'both')) improved <- private$smooth_forward(control)  || improved
+          if (!improved) break
         }
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
