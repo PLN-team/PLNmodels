@@ -308,7 +308,7 @@ are carried over; new columns are padded using the inception SVD (C) or zeros/0.
       \item{\code{offsets}}{offset matrix (called O in the model). Will usually be extracted from the corresponding field in \code{\link{PLNfamily}}}
       \item{\code{weights}}{an optional vector of observation weights to be used in the fitting process.}
       \item{\code{config_post}}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
-      \item{\code{config_optim}}{a list for controlling the optimizer (either "nlopt" or "torch" backend). See details}
+      \item{\code{config_optim}}{a list for controlling the optimizer, specific to each backend. See details}
       \item{\code{nullModel}}{null model used for approximate R2 computations. Defaults to a GLM model with same design matrix but not latent variable.}
     }
     \if{html}{\out{</div>}}

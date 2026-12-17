@@ -38,7 +38,7 @@ raise it, e.g. \code{config_optim = list(maxit_out = 300)}.}
 
 \item{trace}{a integer for verbosity.}
 
-\item{config_optim}{a list for controlling the optimizer (either "nlopt" or "torch" backend). See details}
+\item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
 \item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
 
