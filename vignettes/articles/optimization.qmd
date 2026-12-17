@@ -423,17 +423,18 @@ is oversubscribed, and the time explodes (4 BLAS threads $\times$ 14 workers mad
 jackknife 3.5 times slower than 4 workers in a first run, and 20 $\times$ 4 did not
 finish within an hour).
 
-- **With a single worker**, one or two BLAS threads give the same times; five are 15 to
-  45% slower, and twenty about three times slower, sequential fits included (`PLNnetwork()`:
+- **With a single worker**, two BLAS threads are no faster than one; five are 15 to 35%
+  slower, and twenty about three times slower, sequential fits included (`PLNnetwork()`:
   4.4 s with one thread, 13 s with twenty).
 - **For a given number of threads**, workers are much more efficient than BLAS threads: on
-  20 threads, 20 workers $\times$ 1 BLAS thread run the jackknife in 5.0 s and the
-  stability selection in 12 s, against 15 s and 50 s for 4 workers $\times$ 5 BLAS
-  threads.
-- **With a single BLAS thread**, the time decreases with the number of workers: from 72 s
-  to 12 s for a stability selection on 20 subsamples, from 24 s to 5 s for the jackknife.
-  `PLNPCA()` levels off at about 7 s from 10 workers (21.5 s sequentially): its fits are
-  of unequal cost, and the largest ranks set the pace.
+  20 threads, 20 workers $\times$ 1 BLAS thread run `PLNPCA()` in 4.3 s, the jackknife
+  in 5.0 s and the stability selection in 12 s, against 13 s, 15 s and 50 s for 4 workers
+  $\times$ 5 BLAS threads.
+- **With a single BLAS thread**, the time decreases with the number of workers: from 18 s
+  to 4.3 s for `PLNPCA()` on 20 ranks, from 72 s to 12 s for a stability selection on 20
+  subsamples, from 24 s to 5 s for the jackknife. The gain slows down beyond 10 workers:
+  the fits are of unequal cost (the largest ranks of `PLNPCA()` set the pace), and the
+  workers beyond the 14 physical cores share them.
 
 ![Elapsed time against the number of workers (`mc.cores`), for several numbers of BLAS threads, on `oaks`. Scripts and results in `inst/benchmark/parallel/`.](figures/parallel_blas.png){#fig-parallel}
 
