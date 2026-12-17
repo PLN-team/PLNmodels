@@ -115,6 +115,11 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   diagnostic plot (`plot(type = "diagnostic")`) shows the criterion actually maximized,
   the penalized bound, instead of the bound, and marks in red the iterations where a new
   species is bounded by the latent floor.
+* Parallel computing is documented: the functions that dispatch independent fits with
+  `parallel::mclapply()` (`PLNPCA()`, `PLNmixture()`, `stability_selection()`, jackknife
+  and bootstrap), and the recommended setting, a single BLAS thread with
+  `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
+  suggested.
 
 ## Bug fixes
 

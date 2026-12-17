@@ -119,6 +119,9 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #'
 #' @description This function computes the StARS stability criteria over a path of penalties. If a path has already been computed, the functions stops with a message unless `force = TRUE` has been specified.
 #'
+#' @details The subsamples are fitted in parallel with [parallel::mclapply()]: set the number of workers with
+#' `options(mc.cores = )` (Unix-like systems only), preferably with a single BLAS thread (see the vignette "PLN").
+#'
 #' @param Robject an object with class [`PLNnetworkfamily`] or [`ZIPLNnetworkfamily`], i.e. an output from [PLNnetwork()] or [ZIPLNnetwork()]
 #' @param subsamples a list of vectors describing the subsamples. The number of vectors (or list length) determines th number of subsamples used in the stability selection. Automatically set to 20 subsamples with size `10*sqrt(n)` if `n >= 144` and `0.8*n` otherwise following Liu et al. (2010) recommendations.
 #' @param control a list controlling the main optimization process in each call to [PLNnetwork()] or [ZIPLNnetwork()]. See [PLN_param()] or [ZIPLN_param()] for details.
@@ -130,9 +133,13 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 #' \dontrun{
+#' ## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread
+#' RhpcBLASctl::blas_set_num_threads(1)
+#' options(mc.cores = 2)
 #' n <- nrow(trichoptera)
 #' subs <- replicate(10, sample.int(n, size = n/2), simplify = FALSE)
-#' stability_selection(nets, subsamples = subs)
+#' stability_selection(fits, subsamples = subs)
+#' options(mc.cores = 1)
 #' }
 #' @export
 stability_selection <- function(Robject, subsamples = NULL, control = PLNnetwork_param(), force = FALSE) {

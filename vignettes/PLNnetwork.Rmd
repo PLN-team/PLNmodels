@@ -154,9 +154,10 @@ model_BIC <- getBestModel(network_models, "BIC")   # if no criteria is specified
 
 An alternative strategy is to use StARS [@stars], which performs resampling to evaluate the robustness of the network along the path of solutions in a similar fashion as the stability selection approach of @stabilitySelection, but in a network inference context.
 
-Resampling can be computationally demanding but is easily parallelized: the function `stability_selection` relies on `parallel::mclapply` to perform parallel computing. Set the number of workers with the `mc.cores` option (forking-based, so only effective on Unix-like systems; ignored on Windows):
+Resampling can be computationally demanding but is easily parallelized: the function `stability_selection` relies on `parallel::mclapply` to perform parallel computing. Set the number of workers with the `mc.cores` option (forking-based, so only effective on Unix-like systems; ignored on Windows), and keep the linear algebra (BLAS) on a single thread, so that its threads do not compete with the workers (see [the article on optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html#sec-parallel) for a benchmark):
 
 ```{r mc-cores, eval = FALSE}
+RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)
 ```
 

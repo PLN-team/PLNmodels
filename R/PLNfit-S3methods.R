@@ -324,7 +324,9 @@ sigma.PLNfit <- function(object, ...) {
 #' the fit: the sandwich with a full covariance costs O(n d p^3) per conjugate gradient iteration,
 #' the jackknife n fits started from the full fit. The sandwich relies on asymptotics in n with p
 #' fixed: when p is not small compared to n, it underestimates the variance, and the jackknife is
-#' preferable.
+#' preferable. The fits of the jackknife and of the bootstrap are dispatched with
+#' [parallel::mclapply()]: set the number of workers with `options(mc.cores = )` (Unix-like systems
+#' only), preferably with a single BLAS thread (see the vignette "PLN").
 #'
 #' @param object an R6 object with class PLNfit
 #' @param type string describing the type of variance approximation: "sandwich", "variational", "jackknife" or "bootstrap". Default is "sandwich".
