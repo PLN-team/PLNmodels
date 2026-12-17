@@ -57,6 +57,7 @@ Suggests:
     rmarkdown,
     spelling,
     quarto,
+    RhpcBLASctl,
     testthat
 LinkingTo:
     nloptr,

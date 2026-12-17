@@ -107,6 +107,11 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 * The `"builtin"` backend of `PLNPCA()` is faster and reaches a higher bound than
   `"nlopt"` on most data sets; a bug that could stop it far from the optimum is fixed.
   `"nlopt"` remains the default of `PLNPCA()`.
+* Parallel computing is documented: the functions that dispatch independent fits with
+  `parallel::mclapply()` (`PLNPCA()`, `PLNmixture()`, `stability_selection()`, jackknife
+  and bootstrap), and the recommended setting, a single BLAS thread with
+  `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
+  suggested.
 
 ## Bug fixes
 
