@@ -70,6 +70,17 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 * **An invalid `zi` is an error**, even when the formula has a zero-inflation part
   (`Y ~ X | X0`), where `zi` is ignored, with a message if set (#204).
 
+### `PLNPCA()`
+
+* **`PLNPCA()` uses the `"builtin"` backend by default** (a profiled trust-region Newton;
+  it used `"nlopt"`), now preconditioned by species blocks, and safeguarded against a bug
+  that could stop it far from the optimum. On the benchmark data sets, it reaches a
+  higher bound than `"nlopt"` at 22 ranks out of 24, in about half the time on small and
+  moderate data and in a similar time on large data. To get the former behavior back:
+  `PLNPCA_param(backend = "nlopt")`. Code that uses `PLNPCA_param()$config_optim` as a
+  configuration of the `"nlopt"` backend must now ask for it explicitly, with
+  `PLNPCA_param(backend = "nlopt")$config_optim`.
+
 ## Uncertainty of the regression coefficients
 
 * **New `confint()`, `test_coefficients()` and `test_covariates()`**: Wald confidence
@@ -104,9 +115,6 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   diagnostic plot (`plot(type = "diagnostic")`) shows the criterion actually maximized,
   the penalized bound, instead of the bound, and marks in red the iterations where a new
   species is bounded by the latent floor.
-* The `"builtin"` backend of `PLNPCA()` is faster and reaches a higher bound than
-  `"nlopt"` on most data sets; a bug that could stop it far from the optimum is fixed.
-  `"nlopt"` remains the default of `PLNPCA()`.
 * Parallel computing is documented: the functions that dispatch independent fits with
   `parallel::mclapply()` (`PLNPCA()`, `PLNmixture()`, `stability_selection()`, jackknife
   and bootstrap), and the recommended setting, a single BLAS thread with
