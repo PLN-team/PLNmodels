@@ -8,11 +8,10 @@ exported function is removed; one argument is deprecated, with a warning.
 
 ## Main changes
 
-* `PLN()`, `PLNLDA()`, `PLNmixture()` and `PLNnetwork()` now use the package's
-  own C++ Newton optimizer by default instead of NLOPT, which remains
-  available. It reaches a better variational bound in the same time or faster.
-  `ZIPLN()` keeps this optimizer and gets better starting points. `PLNPCA()`
-  keeps NLOPT by default.
+* `PLN()`, `PLNLDA()`, `PLNmixture()`, `PLNnetwork()` and `PLNPCA()` now use
+  the package's own C++ Newton optimizer by default instead of NLOPT, which
+  remains available. It reaches a better variational bound in the same time or
+  faster. `ZIPLN()` keeps this optimizer and gets better starting points.
 * `PLNnetwork()` and `ZIPLNnetwork()` penalize residual correlations instead of
   covariances, which removes artificial hubs; penalty paths and selected
   networks change.
@@ -24,9 +23,12 @@ exported function is removed; one argument is deprecated, with a warning.
 
 There are two reverse dependencies on CRAN:
 
-* colvR (Imports): `R CMD check` against this version is OK. colvR passes the
-  configuration of `PLNPCA_param()` to its own NLOPT code; this is why the
-  default optimizer of `PLNPCA()` is left unchanged.
+* colvR (Imports): colvR passes the default configuration of `PLNPCA_param()`
+  to its own NLOPT code, which fails now that NLOPT is no longer the default of
+  `PLNPCA()`. Its maintainer was notified, and a fix sent to her
+  (`PLNPCA_param(backend = "nlopt")`, which works with both versions of
+  PLNmodels): with it, `R CMD check` of colvR against this version is OK.
+  TODO before submission: state whether the fixed colvR is on CRAN.
 * mzimp (Suggests): it lists PLNmodels in Suggests without calling it.
 
 ## Test environments

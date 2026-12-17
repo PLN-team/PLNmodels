@@ -184,12 +184,17 @@ sep = "\n")
 test_that("PLNPCA builtin (trust-region Newton) backend fits and reaches a bound >= nlopt", {
   models_builtin <- PLNPCA(Abundance ~ 1, data = trichoptera,
                            control = PLNPCA_param(backend = "builtin", trace = 0))
+  models_nlopt   <- PLNPCA(Abundance ~ 1, data = trichoptera,
+                           control = PLNPCA_param(backend = "nlopt", trace = 0))
   expect_is(models_builtin, "PLNPCAfamily")
   expect_equal(models_builtin$ranks, models$ranks)
+  ## builtin is the default backend
+  expect_equal(sapply(models$models, function(m) m$loglik),
+               sapply(models_builtin$models, function(m) m$loglik))
 
   ## the saddle-aware profiled Newton reaches at least as good a variational bound as nlopt
   ll_builtin <- sapply(models_builtin$models, function(m) m$loglik)
-  ll_nlopt   <- sapply(models$models,         function(m) m$loglik)
+  ll_nlopt   <- sapply(models_nlopt$models,   function(m) m$loglik)
   expect_true(all(ll_builtin >= ll_nlopt - 1))
 
   ## the fitted model behaves like any PLNPCAfit (also exercises post-treatment / getters)

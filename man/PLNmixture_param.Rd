@@ -26,7 +26,7 @@ PLNmixture_param(
 
 \item{smoothing}{The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.}
 
-\item{config_optim}{a list for controlling the optimizer (either "nlopt" or "torch" backend). See details}
+\item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
 \item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
 

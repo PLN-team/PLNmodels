@@ -68,7 +68,7 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #' @param Omega precision matrix of the latent variables. Inverse of Sigma. Must be specified if `covariance` is "fixed"
 #' @param C a fixed p x p correlation matrix (e.g. a genetic relationship matrix). Must be specified if `covariance` is "genpop": the
 #'   residual covariance is then modeled as `Sigma = sigma2 * (rho * C + (1 - rho) * I)`, with `sigma2` and `rho` estimated.
-#' @param config_optim a list for controlling the optimizer (either "nlopt" or "torch" backend). See details
+#' @param config_optim a list for controlling the optimizer, specific to each backend. See details
 #' @param config_post a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details
 #' @param trace a integer for verbosity.
 #' @param inception Set up the parameters initialization: by default, the model is initialized with a multivariate linear model applied on

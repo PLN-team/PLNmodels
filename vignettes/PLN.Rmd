@@ -143,7 +143,7 @@ Inference in PLN then focuses on the regression parameters $\mathbf{B}$ and on t
 
 #### Optimization by Variational inference
 
-Technically speaking, we adopt in  **PLNmodels** a variational strategy to approximate the log-likelihood function and optimize the consecutive variational surrogate of the log-likelihood with a gradient-ascent-based approach. To this end, we rely on the CCSA algorithm of @Svan02 implemented in the C++ library [@nlopt], which we link to the package.
+Technically speaking, we adopt in  **PLNmodels** a variational strategy to approximate the log-likelihood function and optimize the consecutive variational surrogate of the log-likelihood with the package's own Newton-type optimizer, written in C++ (`backend = "builtin"`, the default). The CCSA algorithm of @Svan02 implemented in the C++ library [@nlopt], which we link to the package, is also available (`PLN_param(backend = "nlopt")`). Technical details can be found in the [article on optimization](https://pln-team.github.io/PLNmodels/articles/optimization.html).
 
 ## Analysis of trichoptera data with a PLN model
 

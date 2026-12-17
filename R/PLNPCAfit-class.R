@@ -400,7 +400,7 @@ PLNPCAfit <- R6Class(
       },
 
       #' @description Update R2, fisher, std_err fields and set up visualization
-      #' @param config_optim a list for controlling the optimizer (either "nlopt" or "torch" backend). See details
+      #' @param config_optim a list for controlling the optimizer, specific to each backend. See details
       #' @param config_post a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details
       #' @details The list of parameters `config_post` controls the post-treatment processing, with the following entries:
       #' * jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.
