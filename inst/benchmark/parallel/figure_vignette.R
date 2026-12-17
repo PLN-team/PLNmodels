@@ -21,8 +21,8 @@ p <- ggplot(x, aes(cores, time, colour = blas, shape = blas, group = blas)) +
   scale_colour_manual(values = pal, name = "BLAS threads:") +
   scale_shape_manual(values = c(16, 17, 15, 18), name = "BLAS threads:") +
   scale_x_log10(breaks = c(1, 2, 4, 10, 14, 20), minor_breaks = NULL) +
-  scale_y_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.05))) +
-  labs(x = "workers (mc.cores, log scale)", y = "elapsed time (s)") +
+  scale_y_log10(breaks = c(5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200)) +
+  labs(x = "workers (mc.cores, log scale)", y = "elapsed time (s, log scale)") +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top", panel.grid.minor = element_blank(),
         panel.grid.major.x = element_blank(), strip.text = element_text(size = 9))
