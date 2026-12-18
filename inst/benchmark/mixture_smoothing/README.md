@@ -192,6 +192,12 @@ ajusté à 4 clusters, n = 150, vrai K = 4) ; résultats dans `smoothing_criteri
   0/1 (entropie de classification de 0 à 12), d'où la proximité avec le BIC qui avait motivé #71.
 - Conclusion : la borne est le bon critère du lissage ; à k fixé elle classe comme le BIC,
   et comme l'ICL classique à l'entropie de classification près.
+- Avec l'ICL classique comme critère du lissage (`crit = iclc`, résultats dans
+  `smoothing_criterion_classical.rds`, avec ceux de la borne) : mêmes k retenus partout (BIC
+  et ICL classique ; K = 4 sur les 5 simulations), temps voisins, bornes égales ou un peu
+  moins bonnes (barents `1:10` : retard 35 à 57 contre 15 à 44 ; trichoptera `1:10` : 24 à
+  31 contre 0 à 20), ARI égaux ou un peu moins bons (sim2 : 0,93 contre 0,95). Lisser selon
+  la borne donne même des ICL classiques égales ou meilleures. La borne reste le critère.
 - Décision (18/12/2026) : l'ICL de PLNmixture devient l'ICL classique (BIC − entropie de la
   classification), comme Daudin, Picard et Robin (2008) pour le SBM et missSBM, où l'entropie
   des dyades imputées (autre couche latente) reste dans le critère comme ici celle de la

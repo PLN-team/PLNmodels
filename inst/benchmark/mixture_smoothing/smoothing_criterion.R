@@ -7,7 +7,9 @@ suppressMessages(library(PLNmodels, lib.loc = lib))
 RhpcBLASctl::blas_set_num_threads(1); options(mc.cores = 1)
 ns <- asNamespace("PLNmodels"); gen <- ns$PLNmixturefamily
 options(mix.crit = crit)
-score <- function(m) if (getOption("mix.crit") == "icl") m$ICL else m$loglik
+## icl: former ICL (with the latent entropy); iclc: classical ICL (within a slot, the bound minus the
+## entropy of the clustering, the penalty being the same)
+score <- function(m) switch(getOption("mix.crit"), icl = m$ICL, iclc = m$loglik - m$entropy_clustering, m$loglik)
 gen$set("private", "better", overwrite = TRUE, function(candidate, model) {
   score(candidate) > score(model) + 1e-4 * abs(score(model))
 })
