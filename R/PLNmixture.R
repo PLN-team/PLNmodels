@@ -104,7 +104,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'   The models kept are finally polished with a tolerance of 1e-6
 #' * "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 #' * "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
-#'   improves no model. Default is 5.
+#'   improves no model. Default is 2.
 #' * "max_candidates" number of candidates (splits or merges) tried by the smoothing for each model and
 #'   direction, the most promising ones according to a cheap score. Default is 5 (`Inf` tries them all).
 #' * "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
@@ -140,7 +140,7 @@ PLNmixture_param <- function(
   backend <- match.arg(backend)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5, max_candidates = 5,
+                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 2, max_candidates = 5,
                                                  ridge = if (backend == "builtin") 0.01 else 0),
                                             if (backend == "builtin") list(coarse = TRUE)))
 

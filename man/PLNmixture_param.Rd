@@ -147,7 +147,7 @@ with the defaults of \code{\link[=PLN_param]{PLN_param()}}:
 The models kept are finally polished with a tolerance of 1e-6
 \item "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 \item "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
-improves no model. Default is 5.
+improves no model. Default is 2.
 \item "max_candidates" number of candidates (splits or merges) tried by the smoothing for each model and
 direction, the most promising ones according to a cheap score. Default is 5 (\code{Inf} tries them all).
 \item "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,

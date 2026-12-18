@@ -77,3 +77,20 @@ Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent 
   - Temps moyen par jeu : 24,5 s (tous) → 13,6 s (5) → 10,6 s (3).
   - Modèles choisis par le BIC identiques sur les 17 jeux (même k, même ARI moyen 0,840) ; meilleur BIC modifié d'au plus 0,36 (5) ou 1,94 (3). Bornes moins bonnes de plus d'un point sur 25 cases sur 136 (5), jamais au k choisi.
   - Défaut retenu : `max_candidates = 5`.
+
+## Covariance commune, nombre de passes et deux départs (défauts de la PR #222)
+
+- Passes de lissage (étude du 18/12, script non conservé) : de 3 à 5 passes par départ ; la borne gagne au total 162, puis 25, 4, 2 et 3 points d'une passe à la suivante. Avec `it_smooth = 2`, le temps baisse de 12 % et les modèles choisis sont les mêmes. Avec `it_smooth = 1`, il baisse de 28 %, mais 3 simulations se dégradent (BIC −5 à −6,5, ARI 0,93 → 0,86). Défaut retenu : `it_smooth = 2`.
+- `cov_starts_bench.R` (17 jeux de `default_bench.R`, ridge 0,01, `max_candidates = 5`, `it_smooth = 2`) :
+  - `diagonal_shared` contre le défaut `diagonal_proportional` :
+    - le BIC choisit le même k sur les 17 jeux ;
+    - la covariance commune gagne de 1 à 7,5 points de BIC sur 8 jeux (iris, mollusk, simulations diagonales et communes), mais en perd 14 à 26 sur barents, oaks et les simulations sphériques et proportionnelles ;
+    - ARI moyen 0,833 contre 0,840, pour un temps −12 %.
+    - Le défaut est conservé.
+  - Départ unique `"kmeans"` contre les deux départs (graines 1 à 4, `cov_starts_seeds.rds`) :
+    - Avec la graine 1, le modèle choisi est quasi identique (perte de BIC au plus 1,4, sur mollusk) pour un temps −39 %. Le second départ améliore surtout les cases au-delà du k choisi (26 cases sur 27 où « kmeans » seul perd plus d'un point).
+    - Sur 4 graines, des cas rares mais nets apparaissent : sur oaks, le départ « chain » trouve une fois un modèle à 5 groupes meilleur de 83 points de borne (66 de BIC), que « kmeans » seul ne trouve jamais ; sur barents, « kmeans » seul choisit une fois k = 4 (BIC −16).
+    - Perte moyenne par rapport à la meilleure graine : 3,1 points avec deux départs, 4,6 avec « kmeans » seul. Écart dépassant 2 points dans 7 cas sur 68 avec deux départs, contre 10 cas avec « kmeans » seul.
+    - Temps ×1,58 avec deux départs.
+    - Les deux départs sont conservés.
+    - Aucune des deux configurations n'est indépendante de la graine : sur oaks, les bornes à k = 5 à 8 varient.

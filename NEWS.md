@@ -102,10 +102,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   by default.
 * **Better and faster exploration of the number of clusters**: two starts
   (`init_cl = c("kmeans", "chain")`; `"kmeans"` gives the former single start), each smoothed
-  by repeated passes of splits and merges (`it_smooth = 5`) that keep the components left
+  by repeated passes of splits and merges (`it_smooth = 2`) that keep the components left
   unchanged and only fit the most promising candidates (`max_candidates = 5`); the models
-  kept are polished at the end. Bounds are better, and no longer depend on the random seed up
-  to 6 clusters.
+  kept are polished at the end. Bounds are better, and depend less on the random seed.
 
 ## Uncertainty of the regression coefficients
 
