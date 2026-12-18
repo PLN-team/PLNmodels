@@ -60,9 +60,10 @@ PLNmixturefit <-
         W <- lapply(seq_len(self$k), function(k) {
           tau_k <- private$tau[, k]
           comp  <- private$comp[[k]]
+          S2    <- r6_private(comp)$S2
           dev   <- if (private$ridge > 0) sqrt(private$ridge) * (as.numeric(comp$model_par$B) - private$xi) else rep(0, self$p)
-          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p) + tcrossprod(dev)
-          else      colSums(tau_k * (comp$latent_pos^2 + comp$var_par$S2)) + dev^2
+          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * S2), self$p) + tcrossprod(dev)
+          else      colSums(tau_k * (comp$latent_pos^2 + S2)) + dev^2
         })
         shape <- function(lambda) {
           D <- Reduce(`+`, Map(`/`, W, lambda)) / self$n
@@ -81,7 +82,7 @@ PLNmixturefit <-
             if (done) break
           }
         }
-        names_ <- colnames(private$comp[[1]]$var_par$M)
+        names_ <- colnames(r6_private(private$comp[[1]])$M)
         D_inv  <- if (full) solve(D) else diag(1 / D, self$p)
         if (!full) D <- diag(D, self$p)
         dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
@@ -122,6 +123,16 @@ PLNmixturefit <-
       ## the components are R6 objects stored in a list: a deep clone must clone them too
       deep_clone = function(name, value) {
         if (name == "comp") lapply(value, function(component) component$clone(deep = TRUE)) else value
+      },
+      ## A copy of the model with posterior probabilities tau and the given components: an
+      ## index stands for a (deep) clone of this component of the model, the others are taken
+      ## as they are. Unlike a deep clone of the model, the components replaced are not cloned.
+      with_components = function(components, tau) {
+        candidate <- self$clone()
+        candidate$components <- lapply(components, function(component)
+          if (is.numeric(component)) private$comp[[component]]$clone(deep = TRUE) else component)
+        candidate$posteriorProb <- tau
+        candidate
       },
       mix_up     = function(var_name) {
         private$comp %>%
@@ -247,17 +258,14 @@ PLNmixturefit <-
       #' @param control a list-like structure for controlling the fit, see [PLNmixture_param()]
       #' @return a new [`PLNmixturefit`], not optimized
       split = function(responses, offsets, k_, moved, control) {
-        candidate <- self$clone(deep = TRUE)
         tau <- cbind(private$tau, 0)
         tau[moved, self$k + 1] <- tau[moved, k_]
         tau[moved, k_] <- 0
         tau <- .check_boundaries(tau)
-        components <- candidate$components
+        components <- as.list(seq_len(self$k))
         components[[k_]] <- private$new_component(responses, offsets, tau[, k_], control)
         components[[self$k + 1]] <- private$new_component(responses, offsets, tau[, self$k + 1], control)
-        candidate$posteriorProb <- tau
-        candidate$components <- components
-        candidate
+        private$with_components(components, tau)
       },
       #' @description Candidate model with one less component, obtained by merging two
       #' components. The merged component starts from scratch on its members; the other
@@ -269,15 +277,12 @@ PLNmixturefit <-
         stopifnot(i != j)
         ## the merged component takes the place of the first one
         if (j < i) { tmp <- i; i <- j; j <- tmp }
-        candidate <- self$clone(deep = TRUE)
         tau <- private$tau
         tau[, i] <- tau[, i] + tau[, j]
         tau <- tau[, -j, drop = FALSE]
-        components <- candidate$components[-j]
+        components <- as.list(seq_len(self$k))[-j]
         components[[i]] <- private$new_component(responses, offsets, tau[, i], control)
-        candidate$posteriorProb <- tau
-        candidate$components <- components
-        candidate
+        private$with_components(components, tau)
       },
       #' @description The model without its empty components (to which no sample is assigned),
       #' or the model itself if it has none.
@@ -285,11 +290,8 @@ PLNmixturefit <-
       prune = function() {
         live <- sort(unique(self$memberships))
         if (length(live) == self$k) return(self)
-        candidate <- self$clone(deep = TRUE)
         tau <- private$tau[, live, drop = FALSE]
-        candidate$posteriorProb <- .check_boundaries(tau / rowSums(tau))
-        candidate$components <- candidate$components[live]
-        candidate
+        private$with_components(as.list(live), .check_boundaries(tau / rowSums(tau)))
       },
 
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -504,7 +506,7 @@ PLNmixturefit <-
       #' @field entropy_latent Entropy of the variational distribution of the latent vector (Gaussian)
       entropy_latent = function() {
         .5 * (sum(map_dbl(private$comp, function(component) {
-          sum( component$weights * log(component$var_par$S2) )
+          sum( component$weights * log(r6_private(component)$S2) )
           })) + self$n * self$p * log(2*pi*exp(1)))
       },
       #' @field entropy Full entropy of the variational distribution (latent vector + clustering)

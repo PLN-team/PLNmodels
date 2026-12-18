@@ -167,6 +167,12 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   the null half of each direction, nor the quantities of the current point at each
   product, and its VE step carries the point along: 20 to 25% faster on barents and oaks,
   with the same results.
+* The approximate R² of a single fit (`PLN()`, `PLNLDA()`) is computed at the first access
+  to `$R_squared`: its null model fits one GLM per species (20% of `PLN()` on oaks). The
+  full covariance takes its log-determinant from a Cholesky factorization instead of an LU.
+  The candidates of `PLNmixture()` only clone the components they keep (11% faster on oaks).
+  ZIPLN fits no longer keep their initialization alive (data, starting point and inception
+  fit): a fit of a `ZIPLNnetwork()` path weighs half as much once saved. Same results.
 * No more computations of size n² or p² where n or p suffice, with the same results: the
   covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
   means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`

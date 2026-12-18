@@ -366,8 +366,12 @@ struct FullCovTraits : DenseOmegaImpl, CovTraitsBase<FullCovTraits> {
             Sigma      = (1./w_bar) * (M.t() * (M.each_col() % w) + arma::diagmat(w.t() * S2));
             Omega      = arma::inv_sympd(Sigma);
             diag_Omega = arma::diagvec(Omega);
-            double sign;
-            arma::log_det(log_det_Sigma, sign, Sigma);
+            // log det by a Cholesky factorization, half the cost of an LU (a single Cholesky
+            // for both is slower for large p: R⁻¹ R⁻ᵀ is a general product, unlike potri)
+            if (!arma::log_det_sympd(log_det_Sigma, Sigma)) {
+                double sign;
+                arma::log_det(log_det_Sigma, sign, Sigma);
+            }
         }
     };
 

@@ -85,6 +85,10 @@ r6_envs <- function(object) {
   Filter(Negate(is.null), list(self = object, private = object$.__enclos_env__$private))
 }
 
+## Private fields of an R6 fit, for reads inside the package where an active binding
+## would compute more than needed (var_par also computes sqrt(S2))
+r6_private <- function(object) object$.__enclos_env__$private
+
 holds_r6 <- function(value) {
   is.list(value) && !is.object(value) && length(value) > 0 && any(vapply(value, inherits, TRUE, "R6"))
 }

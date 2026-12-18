@@ -202,3 +202,16 @@ test_that("the M step of Omega of a clone works on the clone, not on the origina
   expect_equal(pc$optimizer_fn("Omega")(M = pc$M, X = X, B = pc$B, S2 = pc$S2), 2 * diag(p))
   expect_equal(unname(as.matrix(fit$.__enclos_env__$private$optimizer_fn("Omega")(M = pc$M, X = X, B = pc$B, S2 = pc$S2))), diag(p))
 })
+
+test_that("the optimizer of the zero-inflation parameters does not keep the initialization alive", {
+  ## its environment holds the dimensions only, evaluated: not the data, nor the control
+  ## list and its inception fit
+  fits <- list(single = ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single", control = ZIPLN_param(trace = 0)),
+               col    = ZIPLN(Abundance ~ 1, data = trichoptera, zi = "col", control = ZIPLN_param(trace = 0)),
+               covar  = ZIPLN(Abundance ~ 1 | 1, data = trichoptera, control = ZIPLN_param(trace = 0)))
+  for (fit in fits) {
+    env <- environment(fit$.__enclos_env__$private$optimizer$zi)
+    expect_setequal(ls(env), c("ziparam", "p", "d0", "backend"))
+    expect_lt(length(serialize(as.list(env), NULL)), 2000)
+  }
+})

@@ -1,3 +1,22 @@
+## Optimizer of the zero-inflation parameters of a ZIPLN fit. Built outside of
+## ZIPLNfit$initialize(): a function created there would keep its frame (the data, the
+## starting point, the control list and its inception fit) alive with the fit.
+zipln_zi_optimizer <- function(ziparam, p, d0, backend) {
+  ## forced: an unevaluated argument would keep the frame of the caller alive
+  force(p); force(d0); force(backend)
+  switch(
+    ziparam,
+    "single" = function(R, ...) list(Pi = matrix(    mean(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "row"    = function(R, ...) list(Pi = matrix(rowMeans(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "col"    = function(R, ...) list(Pi = matrix(colMeans(R), nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
+    "covar"  = function(R, init_B0, X0, config) {
+      # optim_zipln_zipar_covar is always nlopt-based
+      if (backend == "builtin") config <- config_default_nlopt
+      optim_zipln_zipar_covar(R, init_B0, X0, config)
+    }
+  )
+}
+
 ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 ## CLASS ZIPLNfit -----
 ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -102,18 +121,8 @@ ZIPLNfit <- R6Class(
       private$zeros <- 1 * (data$Y == 0)
 
       ## Link to functions performing the optimization
-      private$optimizer$B     <- function(M, X) optim_zipln_B_dense(M, X)
-      private$optimizer$zi    <- switch(
-        control$ziparam,
-        "single" = function(R, ...) list(Pi = matrix(    mean(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-        "row"    = function(R, ...) list(Pi = matrix(rowMeans(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-        "col"    = function(R, ...) list(Pi = matrix(colMeans(R), nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
-        "covar"  = function(R, init_B0, X0, config) {
-          # optim_zipln_zipar_covar is always nlopt-based
-          if (control$backend == "builtin") config <- config_default_nlopt
-          optim_zipln_zipar_covar(R, init_B0, X0, config)
-        }
-      )
+      private$optimizer$B     <- optim_zipln_B_dense
+      private$optimizer$zi    <- zipln_zi_optimizer(control$ziparam, p, d0, control$backend)
       private$optimizer$Omega <- optim_zipln_Omega_full
       private$setup_MS_optimizer(control$backend, "full")
 
