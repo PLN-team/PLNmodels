@@ -1,0 +1,21 @@
+suppressMessages(library(PLNmodels, lib.loc = commandArgs(TRUE)[1]))
+RhpcBLASctl::blas_set_num_threads(1)
+data(oaks)
+set.seed(1)
+fam <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = oaks, clusters = 3:6, control = PLNmixture_param(trace = 0))
+m <- getModel(fam, 6)
+cl <- m$memberships
+cat("tree x cluster\n"); print(table(oaks$tree, cl))
+cat("orientation x cluster\n"); print(table(oaks$orientation, cl))
+cat("distTOground by cluster\n"); print(round(tapply(oaks$distTOground, cl, mean)))
+depth <- rowSums(oaks$Abundance); fungi <- rowSums(oaks$Abundance[, 1:47]); bact <- rowSums(oaks$Abundance[, 49:114])
+cat("log10 bacteria reads by cluster\n"); print(round(tapply(log10(bact), cl, mean), 2))
+cat("log10 fungi reads by cluster\n"); print(round(tapply(log10(fungi), cl, mean), 2))
+cat("log10 E. alphitoides by cluster\n"); print(round(tapply(log10(1 + oaks$Abundance[, 48]), cl, mean), 2))
+cat("fraction of zeros by cluster\n"); print(round(tapply(rowMeans(oaks$Abundance == 0), cl, mean), 2))
+## diagonal k = 3: per species variance heterogeneity
+d3 <- getModel(PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = oaks, clusters = 3, control = PLNmixture_param(covariance = "diagonal", trace = 0,
+               init_cl = list(as.integer(oaks$tree)), smoothing = "none")), 3)
+v <- sapply(d3$model_par$Sigma, function(S) diag(as.matrix(S)))
+cat("latent variances per species (diagonal, k = 3): quantiles per tree\n"); print(round(apply(v, 2, quantile, c(0, .1, .5, .9, 1)), 2))
+cat("correlation of species variances across trees\n"); print(round(cor(log(v)), 2))

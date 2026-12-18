@@ -1,0 +1,39 @@
+# Structure de covariance de PLNmixture (décembre 2026)
+
+Pourquoi PLNmixture choisit-il trop de groupes sur oaks (3 arbres) et sur iris (exp + arrondi) ?
+Le parcours n'est pas en cause : partir de la vraie partition donne la même borne que le parcours.
+Le problème vient de la covariance sphérique par défaut et, sur iris, des offsets TSS.
+
+Chaque script prend en argument une bibliothèque où PLNmodels a été installé avec
+`R CMD INSTALL --preclean` (build optimisé). Il tourne sur 4 cœurs, avec un thread BLAS.
+
+## Diagnostic
+
+- `study1.R`, `study2.R` : iris.
+  - Les offsets TSS (corrélés à 0,88 avec Sepal.Length) effacent la taille des fleurs.
+  - Avec les covariances sphérique et diagonale, le BIC choisit 4 à 6 groupes, comme mclust avec EII, VII et VVI.
+  - Avec la covariance pleine, il choisit 2 groupes, comme mclust avec VVV et VEV sur iris brut : c'est un résultat connu.
+- `oaks1.R`, `oaks2.R` : oaks.
+  - Avec la diagonale, le BIC et l'ICL choisissent 3 groupes et l'ARI vaut 1. La sphérique en choisit 6.
+  - La covariable partagée `distTOground` n'a pas d'effet.
+  - Les variances latentes des espèces vont de 0,2 à 17.
+- `default_cov.R` : passer à la diagonale par composante par défaut.
+  - Rejeté : elle sous-estime k sur les simulations, car elle coûte 2p paramètres par groupe.
+
+## Covariances liées (branche mixture-shared-covariance)
+
+Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent Σ_k = λ_k D.
+
+- `shared_cov.R` : premier benchmark des covariances communes.
+- `polish.R` : tolérance du polissage final.
+  - Sans polissage, le BIC des modèles liés est faux de 7 à 36 points.
+  - La tolérance de 1e-6 est gardée ; elle coûte 2 à 5 s.
+  - La dérive des espèces rares (variance qui s'effondre, moyenne vers −∞) pousse le polissage jusqu'à son plafond de 200 itérations.
+- `path_tol.R` : resserrer `ftol_out` le long du parcours pour les modèles liés.
+  - Aucun gain régulier ; le temps augmente de 30 à 50 %.
+- `default_bench.R` : choix du défaut.
+  - 6 structures.
+  - 5 jeux réels.
+  - 12 simulations à 4 groupes, tirées de 4 modèles ajustés sur barents (sphérique, diagonal, diagonal commun, diagonal proportionnel).
+  - Résultat : `diagonal_proportional` a le meilleur ARI moyen au k choisi par le BIC (0,907, contre 0,870 pour la sphérique). Elle est la meilleure ou à égalité avec la meilleure quel que soit le modèle générateur. Le BIC la préfère sur oaks, barents et trichoptera. Elle coûte environ 1,4 fois le temps de la sphérique.
+  - La covariance pleine commune choisit k = 1 dès que p est grand : à un seul groupe, la matrice commune absorbe les écarts entre moyennes.
