@@ -99,7 +99,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * **The ICL is the classical one**, the BIC minus the entropy of the clustering. Since
   version 0.11.4 (#71), it also subtracted the entropy of the Gaussian latent layer, and
   selected the largest number of clusters considered, as did `getBestModel()`, which uses it
-  by default.
+  by default. The method `$getBestModel()` of the collection now also uses the ICL by default
+  (it used the BIC).
 * **Better and faster exploration of the number of clusters**: two starts
   (`init_cl = c("kmeans", "chain")`; `"kmeans"` gives the former single start), each smoothed
   by repeated passes of splits and merges (`it_smooth = 2`) that keep the components left
