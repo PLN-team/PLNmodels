@@ -355,3 +355,18 @@ test_that("PLNmixture: the smoothing tries the best candidates only", {
   pen_all <- map_dbl(all$models, "pen_loglik")
   expect_true(all(map_dbl(one$models, "pen_loglik") <= pen_all + 1e-3 * abs(pen_all)))
 })
+
+test_that("PLNmixture and PLNPCA give the same models on one or two workers", {
+  skip_on_os("windows") # no fork
+  fit_all <- function(cores) {
+    old <- options(mc.cores = cores); on.exit(options(old))
+    set.seed(1)
+    mix <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                      control = PLNmixture_param(trace = 0))
+    pca <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), ranks = 1:3, data = trichoptera,
+                  control = PLNPCA_param(trace = 0))
+    list(mix = sapply(mix$models, `[[`, "pen_loglik"), memberships = lapply(mix$models, `[[`, "memberships"),
+         pca = sapply(pca$models, `[[`, "loglik"))
+  }
+  expect_identical(fit_all(1L), fit_all(2L))
+})

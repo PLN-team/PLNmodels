@@ -114,7 +114,7 @@ PLNPCAfamily <- R6Class(
           self$models[[i]] <- model
         }
       } else {
-        self$models <- parallel::mclapply(self$models, function(model) {
+        self$models <- optimize_in_parallel(self$models, function(model) {
           if (config$trace == 1) {
             cat("\t Rank approximation =", model$rank, "\r")
             flush.console()
@@ -124,8 +124,7 @@ PLNPCAfamily <- R6Class(
             cat("\n\t conservative convex separable approximation for gradient descent")
           }
           model$optimize(self$responses, self$covariates, self$offsets, self$weights, config)
-          model
-        }, mc.cores = getOption("mc.cores", 1L))
+        }, cost = map_dbl(self$models, "rank"))
       }
     },
 

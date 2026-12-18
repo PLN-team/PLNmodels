@@ -317,7 +317,8 @@ PLNfit <- R6Class(
         args <- list(data = data,
                      params = c(start, private$fixed_params()),
                      config = config)
-        do.call(private$optimizer_fn("main"), args)[c("B", "Omega")]
+        ## only the resampled parameters are sent back (Omega is p x p)
+        do.call(private$optimizer_fn("main"), args)[private$resampled_params]
       }, mc.cores = getOption("mc.cores", 1L))
     },
 

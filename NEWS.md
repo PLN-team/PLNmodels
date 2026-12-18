@@ -150,6 +150,14 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   and bootstrap), and the recommended setting, a single BLAS thread with
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
+* `PLNmixture()` now gains from parallel workers (`options(mc.cores = )`); it was slower on
+  2 or 4 workers than on one. Its starts are smoothed in parallel rather than the candidate
+  models, whose fits take a few ms, less than the cost of a fork; each start has its own
+  random seed, so the results do not depend on the number of workers. On 4 workers,
+  trichoptera, barents and oaks take 2.5, 2.8 and 7.5 s, against 4.2, 5.3 and 9.2 s before
+  (3.9, 4.4 and 10.5 s on one worker). The workers of `PLNPCA()` and `PLNmixture()` send back
+  the fields of the fits instead of the R6 objects, and the jackknife and bootstrap only the
+  resampled parameters (no longer Omega for `PLNnetwork()` and fixed covariances).
 * No more computations of size n² or p² where n or p suffice, with the same results: the
   covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
   means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`

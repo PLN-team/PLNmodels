@@ -1,6 +1,94 @@
 available_algorithms_nlopt <- c("CCSAQ", "MMA", "LBFGS", "VAR1", "VAR2")
 available_algorithms_torch <- c("RPROP", "RMSPROP", "ADAM", "ADAGRAD")
 
+## lapply() on getOption("mc.cores") workers (parallel::mclapply), the tasks dispatched one by one
+## (they have very different costs), in the order given; sequential with a single task or worker.
+## A worker runs its task sequentially (no nested forks), and its errors are raised. With
+## `seeds = TRUE`, each task draws its random numbers from its own seed, drawn beforehand: the
+## results do not depend on the number of workers (the random state of the session is restored
+## after each task when sequential).
+parallel_lapply <- function(X, FUN, seeds = FALSE) {
+  cores <- getOption("mc.cores", 1L)
+  if (seeds) {
+    task_seeds <- sample.int(.Machine$integer.max, length(X))
+    FUN_ <- FUN
+    FUN <- function(x, i) {
+      ## (a forked worker has no .Random.seed: parallel removes it)
+      old_seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+      if (!is.null(old_seed)) on.exit(assign(".Random.seed", old_seed, envir = globalenv()))
+      set.seed(task_seeds[i])
+      FUN_(x)
+    }
+  } else {
+    FUN_ <- FUN
+    FUN <- function(x, i) FUN_(x)
+  }
+  if (length(X) < 2 || cores < 2) return(Map(FUN, X, seq_along(X)))
+  out <- parallel::mclapply(seq_along(X), function(i) {
+    options(mc.cores = 1L)
+    FUN(X[[i]], i)
+  }, mc.cores = min(cores, length(X)), mc.preschedule = FALSE)
+  names(out) <- names(X)
+  failed <- vapply(out, inherits, TRUE, "try-error")
+  if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
+  out
+}
+
+## Parallel optimization of R6 fits, the most expensive first. A worker sends back the fields of
+## its fit (its data), not the R6 object, whose methods weigh much more than the data of a small
+## fit (about 170 KB per object, several per mixture); the parent copies them into its object.
+optimize_in_parallel <- function(models, optimize_one, cost = rep(1, length(models))) {
+  if (length(models) < 2 || getOption("mc.cores", 1L) < 2) {
+    lapply(models, optimize_one)
+    return(models)
+  }
+  ord <- order(cost, decreasing = TRUE)
+  fields <- parallel_lapply(models[ord], function(model) {
+    optimize_one(model)
+    r6_fields(model)
+  })
+  Map(r6_set_fields, models[ord], fields)
+  models
+}
+
+## The fields (non-function, non-active bindings) of an R6 object, public and private, those of
+## the R6 objects it holds (directly or in a list) included
+r6_fields <- function(object) {
+  pack <- function(value) {
+    if (inherits(value, "R6")) list(.r6_fields = r6_fields(value))
+    else if (holds_r6(value)) lapply(value, pack)
+    else value
+  }
+  lapply(r6_envs(object), function(env) {
+    names_ <- setdiff(ls(env, all.names = TRUE), ".__enclos_env__")
+    names_ <- names_[!vapply(names_, bindingIsActive, TRUE, env)]
+    values <- mget(names_, envir = env)
+    lapply(values[!vapply(values, is.function, TRUE)], pack)
+  })
+}
+
+## Copy fields given by r6_fields() into an R6 object with the same structure
+r6_set_fields <- function(object, fields) {
+  unpack <- function(old, new) {
+    if (is.list(new) && identical(names(new), ".r6_fields")) r6_set_fields(old, new$.r6_fields)
+    else if (holds_r6(old)) Map(unpack, old, new)
+    else new
+  }
+  envs <- r6_envs(object)
+  for (e in names(fields))
+    for (name in names(fields[[e]]))
+      assign(name, unpack(get(name, envs[[e]]), fields[[e]][[name]]), envir = envs[[e]])
+  invisible(object)
+}
+
+r6_envs <- function(object) {
+  Filter(Negate(is.null), list(self = object, private = object$.__enclos_env__$private))
+}
+
+holds_r6 <- function(value) {
+  is.list(value) && !is.object(value) && length(value) > 0 && any(vapply(value, inherits, TRUE, "R6"))
+}
+
 ## Scale the columns of X to (at most) unit norm, for the conditioning of the
 ## optimizers: X_sc %*% (scales * B) = X %*% B, so the model is unchanged
 normalize_covariates <- function(X) {
