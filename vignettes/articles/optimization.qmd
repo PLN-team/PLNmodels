@@ -425,8 +425,10 @@ that do not depend on each other, and dispatch them on `getOption("mc.cores", 1L
 workers:
 
 - `PLNPCA()`: one model per rank;
-- `PLNmixture()`: one model per number of clusters, and the candidate clusterings
-  compared at the start of each model;
+- `PLNmixture()`: one model per number of clusters and start, then the smoothing of each
+  start (two starts by default, hence at most two workers for this step: the candidate
+  models tried by the smoothing take a few ms each, less than the cost of a fork, and are
+  fitted sequentially);
 - `stability_selection()`: one network path per subsample;
 - `standard_error(type = "jackknife")` and `type = "bootstrap"`: one fit per resample.
 
