@@ -20,7 +20,9 @@ PLNmixture_param(
 
 \item{trace}{a integer for verbosity.}
 
-\item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full", "diagonal" or "spherical". Default is "spherical".}
+\item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full",
+"diagonal" or "spherical", one matrix per component, or "full_shared", "diagonal_shared" or "spherical_shared",
+one matrix shared by all components (which then differ only by their means). Default is "spherical".}
 
 \item{init_cl}{The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
 number of clusters considered, or a single vector when only one number of clusters is considered), or one or

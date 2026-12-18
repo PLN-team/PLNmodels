@@ -34,13 +34,45 @@ PLNmixturefit <-
       tau        = NA, # posterior probabilities of cluster belonging
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
-      ## a component started from scratch on weights w (its own intercept as group mean)
+      Omega      = NULL, # the precision matrix shared by the components (shared covariance models)
+      ## whether the components share their covariance matrix, and its structure
+      shared     = function() endsWith(private$covariance, "_shared"),
+      structure  = function() sub("_shared$", "", private$covariance),
+      ## a component started from scratch on weights w (its own intercept as group mean); with a
+      ## shared covariance, a component with a fixed precision matrix, the current shared one
       new_component = function(responses, offsets, w, control) {
         mu_k <- setNames(matrix(1, nrow(responses), ncol = 1), 'Intercept')
-        switch(control$covariance,
-               "diagonal" = PLNfit_diagonal$new(responses, mu_k, offsets, w, NULL, control),
-               "full"     = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
-                            PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control)) # default: spherical
+        if (private$shared()) {
+          control$Omega <- if (is.null(private$Omega)) diag(1, ncol(responses)) else private$Omega
+          return(PLNfit_fixedcov$new(responses, mu_k, offsets, w, NULL, control))
+        }
+        switch(private$structure(),
+               "diagonal"  = PLNfit_diagonal$new(responses, mu_k, offsets, w, NULL, control),
+               "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
+               "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
+      },
+      ## M step of the shared covariance matrix, given the posterior probabilities, the variational
+      ## parameters and the group means: the average of the residual covariances of the components,
+      ## weighted by the posterior probabilities, then constrained to the structure
+      update_shared_covariance = function() {
+        Sigma <- Reduce(`+`, lapply(seq_len(self$k), function(k) {
+          tau_k <- private$tau[, k]
+          comp  <- private$comp[[k]]
+          crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p)
+        })) / self$n
+        Sigma <- switch(private$structure(),
+                        "full"      = Sigma,
+                        "diagonal"  = diag(diag(Sigma), self$p),
+                        "spherical" = diag(mean(diag(Sigma)), self$p))
+        dimnames(Sigma) <- list(colnames(private$comp[[1]]$var_par$M), colnames(private$comp[[1]]$var_par$M))
+        private$Omega <- if (private$structure() == "full") solve(Sigma) else diag(1 / diag(Sigma), self$p)
+        dimnames(private$Omega) <- dimnames(Sigma)
+        for (comp in private$comp) comp$update(Sigma = Sigma, Omega = private$Omega)
+      },
+      ## number of parameters of the shared covariance matrix
+      nb_param_shared = function() {
+        if (!private$shared()) return(0L)
+        switch(private$structure(), "full" = self$p * (self$p + 1) / 2, "diagonal" = self$p, "spherical" = 1L)
       },
       ## the components are R6 objects stored in a list: a deep clone must clone them too
       deep_clone = function(name, value) {
@@ -125,6 +157,8 @@ PLNmixturefit <-
             private$optimize_covariates(responses, covariates, offsets_)
             offsets <- offsets_ + covariates %*% private$Theta
           }
+          ## UPDATE THE SHARED COVARIANCE, THEN THE COMPONENTS AT FIXED COVARIANCE
+          if (private$shared()) private$update_shared_covariance()
           ## UPDATE THE MIXTURE MODEL VIA OPTIMIZATION OF PLNmixture
           for (k in seq.int(self$k))
             self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
@@ -361,7 +395,10 @@ PLNmixturefit <-
       ## Print methods ---------------------
       #' @description User friendly print method
       show = function() {
-        cat("Poisson Lognormal mixture model with",self$k,"components and", self$vcov_model,"covariances.\n")
+        if (private$shared())
+          cat("Poisson Lognormal mixture model with", self$k, "components and a shared", private$structure(), "covariance.\n")
+        else
+          cat("Poisson Lognormal mixture model with",self$k,"components and", self$vcov_model,"covariances.\n")
         cat("* Useful fields\n")
         cat("    $posteriorProb, $memberships, $mixtureParam, $group_means\n")
         cat("    $model_par, $latent, $latent_pos, $optim_par\n")
@@ -397,7 +434,7 @@ PLNmixturefit <-
       #' @field optim_par a list with parameters useful for monitoring the optimization
       optim_par  = function() {private$monitoring},
       #' @field nb_param number of parameters in the current PLN model
-      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param'))},
+      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param')) + private$nb_param_shared()},
       #' @field entropy_clustering Entropy of the variational distribution of the cluster (multinomial)
       entropy_clustering = function() {-sum(.xlogx(private$tau))},
       #' @field entropy_latent Entropy of the variational distribution of the latent vector (Gaussian)
@@ -431,7 +468,8 @@ PLNmixturefit <-
                                     Sigma = private$comp %>% map('model_par') %>% map('Sigma'),
                                     Mu = self$group_means,
                                     Pi = self$mixtureParam)},
-      #' @field vcov_model character: the model used for the covariance (either "spherical", "diagonal" or "full")
+      #' @field vcov_model character: the model used for the covariance (either "spherical", "diagonal" or "full",
+      #' possibly with the suffix "_shared" when the components share their covariance matrix)
       vcov_model = function() {private$covariance},
       #' @field fitted a matrix: fitted values of the observations (A in the model)
       fitted = function() {private$mix_up('fitted')},

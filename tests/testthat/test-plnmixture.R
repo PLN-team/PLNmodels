@@ -113,6 +113,40 @@ test_that("PLNmixture: two-level preconditioner of the VE step by default (built
   expect_false(PLNmixture_param(config_optim = list(coarse = FALSE))$config_optim$coarse)
 })
 
+test_that("PLNmixture: covariance matrix shared by the components", {
+  expect_error(PLNmixture_param(covariance = "shared"))
+  nb_param_shared <- c(spherical_shared = 1, diagonal_shared = p, full_shared = p * (p + 1) / 2)
+  for (covariance in names(nb_param_shared)) {
+    set.seed(1)
+    family <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(covariance = covariance, trace = 0))
+    model <- getModel(family, k)
+    expect_equal(model$vcov_model, covariance)
+    ## one matrix, with the structure required
+    Sigma <- lapply(sigma(model), unname)
+    for (Sigma_k in Sigma[-1]) expect_equal(Sigma_k, Sigma[[1]])
+    if (covariance != "full_shared") expect_equal(Sigma[[1]], diag(diag(Sigma[[1]])))
+    if (covariance == "spherical_shared") expect_equal(length(unique(round(diag(Sigma[[1]]), 10))), 1)
+    ## the shared matrix is the M step of the bound
+    tau <- model$posteriorProb
+    Sigma_hat <- Reduce(`+`, lapply(seq_len(k), function(k_) {
+      comp <- model$components[[k_]]
+      crossprod(comp$latent_pos * sqrt(tau[, k_])) + diag(colSums(tau[, k_] * comp$var_par$S2))
+    })) / n
+    Sigma_hat <- unname(Sigma_hat)
+    if (covariance == "full_shared") expect_equal(Sigma[[1]], Sigma_hat, tolerance = 1e-2)
+    else expect_equal(diag(Sigma[[1]]), switch(covariance, diagonal_shared = diag(Sigma_hat),
+                      spherical_shared = rep(mean(diag(Sigma_hat)), p)), tolerance = 1e-2)
+    ## parameters: the means of the components, the shared matrix and the proportions
+    expect_equal(model$nb_param, k * p + nb_param_shared[[covariance]] + k - 1)
+    ## the bound increases along the EM loop of the mixture
+    expect_true(all(diff(model$optim_par$objective) <= 1e-6 * abs(model$loglik)))
+    ## predictions and print
+    expect_equal(dim(predict(model, newdata = trichoptera)), c(n, k))
+    expect_output(model$show(), "a shared")
+  }
+})
+
 test_that("PLNmixture: the formula can be passed as a variable", {
   fit_in_function <- function(data) {
     my_formula <- Abundance ~ 1 + offset(log(Offset))
