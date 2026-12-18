@@ -88,27 +88,36 @@ Rcpp::List builtin_vestep_zipln_impl(
         if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }   // overflowed starting point
         if (slope >= 0.0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
 
-        double alpha = 1.0;
+        // Line search; the accepted trial point (and its objective) becomes the current point as is
+        double alpha = 1.0, obj = 0.0;
+        bool accepted = false;
+        arma::mat MresT, psit, S2t, Mt, Zt, At;
         for (int ls = 0; ls < 20; ls++) {
-            const arma::mat MresT  = M_res - alpha * Q_step;
-            const arma::mat MresOt = MresO - alpha * QstepO;
-            const arma::mat psit   = psi   - alpha * step_psi;
-            const arma::mat S2t    = arma::exp(psit);
-            const arma::mat Zt     = Z     - alpha * step_M;
-            const arma::mat AeffT  = one_m_R % arma::trunc_exp(Zt + 0.5 * S2t);
-            if (CovTraitsBase<Traits>::objective(MresT, Zt, S2t, psit, MresOt, state, d.Y, d.w, AeffT) <= f0 + c1 * alpha * slope) break;
+            MresT = M_res - alpha * Q_step;
+            psit  = psi   - alpha * step_psi;
+            S2t   = arma::exp(psit);
+            Mt    = M     - alpha * step_M;
+            Zt    = d.O + Mt;
+            At    = arma::trunc_exp(Zt + 0.5 * S2t);
+            obj = CovTraitsBase<Traits>::objective(MresT, Zt, S2t, psit, MresO - alpha * QstepO, state, d.Y, d.w, one_m_R % At);
+            if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
             alpha *= 0.5;
         }
 
-        M_res -= alpha * Q_step;
-        const arma::mat MO = MresO - alpha * QstepO;
-        M     -= alpha * step_M;
-        psi   -= alpha * step_psi;
-        S2     = arma::exp(psi);
-        Z      = d.O + M;
-        A      = arma::trunc_exp(Z + 0.5 * S2);
-
-        const double obj = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, one_m_R % A);
+        if (accepted) {
+            M_res = std::move(MresT); M = std::move(Mt); psi = std::move(psit);
+            S2 = std::move(S2t); Z = std::move(Zt); A = std::move(At);
+        } else {
+            // no sufficient decrease within 20 halvings: the last (halved) step, evaluated
+            M_res -= alpha * Q_step;
+            const arma::mat MO = MresO - alpha * QstepO;
+            M     -= alpha * step_M;
+            psi   -= alpha * step_psi;
+            S2     = arma::exp(psi);
+            Z      = d.O + M;
+            A      = arma::trunc_exp(Z + 0.5 * S2);
+            obj = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, one_m_R % A);
+        }
         objective_vec.push_back(obj);
         if (converged(obj + f_shift, f0 + f_shift, ftol_rel)) break;
     }
