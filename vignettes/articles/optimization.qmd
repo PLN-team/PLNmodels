@@ -391,6 +391,25 @@ and an **M-step** re-fits each component as a *weighted* PLN — using the
 $\tau_{ik}$ — and updates the shared covariate effects. The mixing proportions
 are the column means of $\boldsymbol\tau$.
 
+The EM loop only reaches a local optimum, which depends on the starting clustering.
+`PLNmixture()` therefore fits the collection (one model per number of clusters) from two
+starts, computed from the latent positions of a PLN model: a kmeans on the distances
+between their variational distributions, and a kmeans on their means completed by a chain
+of splits from the model with the fewest clusters. Each start is then smoothed along the
+number of clusters: the model with $k$ clusters is proposed to $k + 1$ after splitting one
+of its components (in two, along a 2-means of the latent positions of its members), and to
+$k - 1$ after merging two of them (among the 30 pairs with the closest means). A candidate
+keeps the parameters of the components left unchanged, starts the new ones from scratch,
+and replaces the model of its slot if its bound is better (by more than $10^{-4}$,
+relative). The trials that rank the candidates (one EM iteration each) fit the components
+to a looser tolerance (`ftol_em = 1e-5`). Passes go on while they replace a model (at most
+`it_smooth = 5`), and a model is a source of candidates again only after it changed. The
+models kept are finally polished (`ftol_out = 1e-6`): the EM loop of the mixture stops early
+otherwise (`ftol_out = 1e-3`, relative to the whole bound). For each number of clusters, the
+collection keeps the model with the best bound of the two starts: neither start wins
+everywhere (the chain of splits is the better start up to 6 clusters on `oaks`, the kmeans
+on the distances beyond).
+
 # Parallel computing {#sec-parallel}
 
 There are two sources of parallelism, and they compete for the same cores.

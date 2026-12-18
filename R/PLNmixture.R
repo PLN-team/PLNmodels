@@ -37,16 +37,19 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
     stop("We now use the function PLNmixture_param() to generate the list of parameters that controls the fit:
     replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLNmixture_param().")
 
-  # remove the intercept term if any (will be used to deal with group means)
+  # remove the intercept term if any (will be used to deal with group means); the argument
+  # formula, not the symbol in the call: the formula may be stored in a variable
   the_call <- match.call(expand.dots = FALSE)
-  the_call$formula <- update.formula(formula(the_call), ~ . -1)
+  the_call$formula <- update.formula(formula, ~ . -1)
 
   ## extract the data matrices and weights
   args <- extract_model(the_call, parent.frame())
 
   ## Instantiate the collection of PLN models
   if (control$trace > 0) cat("\n Initialization...")
-  if (control$trace > 0) cat("\n\n Adjusting", length(clusters), "PLN mixture models.\n")
+  n_starts <- if (is.character(control$init_cl)) length(unique(control$init_cl)) else 1
+  if (control$trace > 0) cat("\n\n Adjusting", length(clusters), "PLN mixture models",
+                             if (n_starts > 1) paste0("(", n_starts, " starts)"), "\n")
   myPLN <- PLNmixturefamily$new(clusters, args$Y, args$X, args$O, args$formula, control)
 
   ## Now adjust the PLN models
@@ -70,8 +73,20 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'
 #' @param backend optimization back used, either "builtin", "nlopt" or "torch". Default is "builtin".
 #' @param covariance character setting the model for the covariance matrices of the mixture components. Either "full", "diagonal" or "spherical". Default is "spherical".
-#' @param smoothing The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.
-#' @param init_cl The initial clustering to apply. Either 'kmeans', 'ward.D2' (hierarchical clustering) or user-defined clusterings: a list with one vector of labels per number of clusters considered (or a single vector when only one number of clusters is considered). Default is 'kmeans'.
+#' @param smoothing The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
+#'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
+#'   components; going backward, after merging two of its components (among the 30 pairs with the closest
+#'   means). Each candidate keeps the parameters of the components left unchanged and starts the new
+#'   ones from scratch; it replaces the model of its slot if its bound is better (by more than 1e-4, relative).
+#'   A model is a source of candidates again only after it changed.
+#' @param init_cl The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
+#'   number of clusters considered, or a single vector when only one number of clusters is considered), or one or
+#'   several starts among 'kmeans', 'ward.D2' and 'chain', computed from the latent positions of a PLN model:
+#'   'kmeans' and 'ward.D2' (hierarchical clustering) cluster the distances between their variational
+#'   distributions; 'chain' runs a kmeans on their means, then splits one component at a time from the
+#'   model with the fewest clusters, proposing this chain of splits to each number of clusters. Each start is
+#'   fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the
+#'   best bound. Default is `c("kmeans", "chain")`.
 #' @inheritParams PLN_param trace config_optim config_post inception
 #'
 #' @return list of parameters configuring the fit.
@@ -80,9 +95,11 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' `PLNmixture_param()` adds parameters controlling the EM loop of the mixture and the smoothing; the other
 #' entries of `config_optim` (`ftol_em`, `maxit_em`, `ftol_in`, ...) control the fits of the PLN components,
 #' with the defaults of [PLN_param()]:
-#' * "ftol_out" EM loop of the mixture stops when the objective changes by less than ftol_out (relative). Default is 1e-3
+#' * "ftol_out" EM loop of the mixture stops when the objective changes by less than ftol_out (relative). Default is 1e-3.
+#'   The models kept are finally polished with a tolerance of 1e-6
 #' * "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
-#' * "it_smooth" number of the iterations of the smoothing procedure. Default is 1.
+#' * "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
+#'   improves no model. Default is 5.
 #'
 #' Until version 1.3.2, the EM loop of the mixture was controlled by `ftol_em` and `maxit_em`, which the PLN
 #' components then shared (loose tolerances that stopped the EM loops of the components early).
@@ -93,7 +110,7 @@ PLNmixture_param <- function(
     backend       = c("builtin", "nlopt", "torch"),
     trace         = 1          ,
     covariance    = "spherical",
-    init_cl       = "kmeans"   ,
+    init_cl       = c("kmeans", "chain"),
     smoothing     = "both"     ,
     config_optim  = list()     ,
     config_post   = list()     ,
@@ -110,7 +127,7 @@ PLNmixture_param <- function(
   backend <- match.arg(backend)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 1),
+                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5),
                                             if (backend == "builtin") list(coarse = TRUE)))
 
   structure(list(

@@ -91,6 +91,13 @@ expect_mixture_fit <- function(family, covariance, d) {
   ## Predictions, train != test
   test <- 1:nrow(trichoptera) < (nrow(trichoptera)/2)
   expect_equal(dim(predict(model, newdata = trichoptera[test, ], type = "posterior")), c(sum(test), k))
+
+  ## Predictions account for the effects of the covariates, a single one included
+  if (d > 0) {
+    model_0 <- model$clone(deep = TRUE)
+    model_0$.__enclos_env__$private$Theta[] <- 0
+    expect_false(isTRUE(all.equal(predict(model_0, newdata = trichoptera), predictions_post)))
+  }
 }
 
 test_that("PLN works for abitrary cluster sequences when smoothing is requested", {
@@ -104,6 +111,20 @@ test_that("PLN works for abitrary cluster sequences when smoothing is requested"
 test_that("PLNmixture: two-level preconditioner of the VE step by default (builtin backend)", {
   expect_true(PLNmixture_param()$config_optim$coarse)
   expect_false(PLNmixture_param(config_optim = list(coarse = FALSE))$config_optim$coarse)
+})
+
+test_that("PLNmixture: the formula can be passed as a variable", {
+  fit_in_function <- function(data) {
+    my_formula <- Abundance ~ 1 + offset(log(Offset))
+    PLNmixture(my_formula, clusters = 2, data = data, control = PLNmixture_param(trace = 0))
+  }
+  set.seed(1)
+  fit <- fit_in_function(trichoptera)
+  set.seed(1)
+  ref <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 2, data = trichoptera,
+                    control = PLNmixture_param(trace = 0))
+  expect_equal(getModel(fit, 2)$loglik, getModel(ref, 2)$loglik)
+  expect_equal(dim(predict(getModel(fit, 2), newdata = trichoptera)), c(n, 2))
 })
 
 test_that("PLNmixture starts from user-defined clusterings", {
@@ -163,10 +184,69 @@ sep="\n"
                 fixed = TRUE)
 })
 
-test_that("PLNmixture fit: the ICL is the BIC minus the entropy", {
-  ## the entropy of the Gaussian variational distribution may be negative (small variational
-  ## variances), and the ICL above the loglik
+test_that("PLNmixture fit: the ICL is the BIC minus the entropy of the clustering", {
+  ## the classical ICL: the Gaussian latent layer is integrated out (its entropy is part of the
+  ## bound), as for the stochastic block model
   model <- getModel(models_cov$full, k)
-  expect_equal(model$ICL, model$BIC - model$entropy)
+  expect_equal(model$ICL, model$BIC - model$entropy_clustering)
+  expect_lte(model$ICL, model$BIC)
   expect_equal(model$entropy, model$entropy_latent + model$entropy_clustering)
+})
+
+test_that("split(), merge() and prune() build candidates without touching the model", {
+  model <- getModel(models$spherical, 2)
+  ll    <- model$loglik
+  Y <- as.matrix(trichoptera$Abundance); O <- matrix(log(trichoptera$Offset), n, p)
+  ctrl <- PLNmixture_param(trace = 0)
+
+  moved <- model$memberships == 1 & seq_len(n) %% 2 == 0
+  split <- model$split(Y, O, 1, moved, ctrl)
+  expect_equal(split$k, 3)
+  expect_equal(dim(split$posteriorProb), c(n, 3))
+  expect_equal(unname(rowSums(split$posteriorProb)), rep(1, n), tolerance = 1e-8)
+  ## the component left unchanged keeps its parameters, the halves start afresh
+  expect_equal(split$components[[2]]$model_par$B, model$components[[2]]$model_par$B)
+
+  merged <- model$merge(Y, O, 1, 2, ctrl)
+  expect_equal(merged$k, 1)
+  expect_equal(unname(rowSums(merged$posteriorProb)), rep(1, n), tolerance = 1e-8)
+
+  ## the candidates are deep copies: the model is left as it was
+  split$optimize(Y, matrix(0, n, 0), O, ctrl$config_optim)
+  expect_equal(model$k, 2)
+  expect_equal(model$loglik, ll)
+
+  ## a model without empty components is its own pruned version
+  expect_identical(model$prune(), model)
+})
+
+test_that("the smoothing never degrades the models", {
+  ## same starts (same seed), with and without smoothing
+  set.seed(1)
+  raw      <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(trace = 0, smoothing = "none"))
+  set.seed(1)
+  smoothed <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(trace = 0))
+  expect_true(all(smoothed$criteria$loglik >= raw$criteria$loglik - 1e-6))
+})
+
+test_that("each start is fitted on its own, and the collection keeps the best model of each slot", {
+  args <- extract_model(call("PLNmixture", formula = Abundance ~ 0 + offset(log(Offset)), data = quote(trichoptera)),
+                        environment())
+  ctrl <- PLNmixture_param(trace = 0, init_cl = c("kmeans", "ward.D2", "chain"))
+  family <- PLNmixturefamily$new(1:3, args$Y, args$X, args$O, args$formula, ctrl)
+  family$optimize(ctrl$config_optim)
+  starts <- family$.__enclos_env__$private$starts
+  expect_named(starts, c("kmeans", "ward.D2", "chain"))
+  best <- do.call(pmax, lapply(starts, function(models) map_dbl(models, "loglik")))
+  expect_equal(map_dbl(family$models, "loglik"), best)
+  ## the smoothing works on each start, then frees them
+  family$smooth(ctrl)
+  expect_null(family$.__enclos_env__$private$starts)
+  expect_true(all(map_dbl(family$models, "loglik") >= best - 1e-6))
+
+  expect_error(PLNmixture(Abundance ~ 1, clusters = 1:2, data = trichoptera,
+                          control = PLNmixture_param(trace = 0, init_cl = "random")), "among")
+  expect_equal(PLNmixture_param()$init_cl, c("kmeans", "chain"))
 })
