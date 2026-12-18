@@ -110,8 +110,68 @@ graines 1/2/3), temps (s) et k retenu par le BIC :
 
 Pire écart (nouveau − PR) : −6,4, à un k et une graine.
 
+## Tolérance de la boucle EM du mélange (`ftol_out`, 18/12/2026)
+
+`ftol_out.R <lib> <jeu> <graine> <kmax> <ftol_out> <maxit_out> <dossier>` : `PLNmixture()`
+avec ses défauts (version à deux départs) sauf `ftol_out` ∈ {1e-3, 1e-4, 1e-5, 1e-6}, puis
+chaque modèle final est poli (`ftol_out = 1e-6`, `maxit_out = 200`) pour mesurer ce qu'il
+restait à gagner ; résultats dans `ftol_out.rds`. 8 ajustements en parallèle.
+
+- La tolérance est relative à toute la borne (oaks : |borne| ≈ 36 000, donc 1e-3 ≈ 36 en
+  absolu). Avec 1e-3, la boucle s'arrête toujours après 2 itérations, son minimum.
+- Ce qui reste à gagner au polissage est faible : 0 sur oaks et trichoptera, 7 à 15 sur
+  barents (somme sur k), pour un polissage de 0,1 à 1 s.
+- Resserrer `ftol_out` change le chemin du lissage sans l'améliorer : résultats non
+  monotones (barents `1:10` à 1e-6 : retard 62 à 128 contre 23 à 46 à 1e-3 ; trichoptera
+  `1:6` à 1e-4 : 17 à 22 contre ≤ 1,3), temps à peine changé, k retenu identique sauf une
+  graine sur barents.
+- Conclusion : garder 1e-3 pendant le parcours. Un polissage final des modèles retenus
+  gagnerait quelques unités sur barents pour un coût négligeable.
+
+## Où part le temps, tolérance interne des composantes (18/12/2026)
+
+`phases.R <lib> <kmax> <jeu>` chronomètre chaque phase (oaks, `1:6`, 13,4 s, séquentiel) :
+- 83 % du temps dans le C++ des composantes, moins de 15 % de surcoût R ;
+- les essais des candidats (une itération EM du mélange par candidat, composantes ajustées
+  à convergence) prennent ~70 % : fusions 4,3 s (101 candidats), splits 3,4 s (29, les
+  moitiés partant de zéro), chaîne 1,5 s ;
+- optimisation complète des candidats retenus 1,2 s ; ajustements initiaux 1,3 s.
+
+Les composantes sont ajustées à `ftol_em = 1e-7` à chaque itération du mélange, essais
+compris, alors que la boucle externe s'arrête à 1e-3. `inner_tolerance.R` (résultats dans
+`inner_tolerance.rds`, 8 ajustements en parallèle) relâche `ftol_em` pendant les essais
+seulement, ou partout, puis polit chaque modèle final (temps du polissage compris) :
+- essais à 1e-5 : même qualité (identique à `1:6`, égale ou meilleure à `1:10`), temps
+  ×0,67 à ×0,99 ;
+- essais à 1e-4 ou 1e-3 : un peu plus rapide, mais pertes à `1:10` (barents, trichoptera) ;
+- relâcher partout change le chemin du lissage, sans gain régulier (barents `1:6` meilleur,
+  barents `1:10` nettement moins bon).
+
+## Présélection des fusions (18/12/2026) : écartée
+
+Les essais de fusion prennent environ un tiers du temps. Peut-on choisir les paires à
+essayer avec un score qui ne demande aucun ajustement ?
+
+- `merge_scores.R` essaie toutes les paires et note, à chaque étape de fusion (416 étapes,
+  3 jeux, 3 graines, `1:6` et `1:10`), cinq scores bon marché et la borne d'essai de chaque
+  paire (`merge_scores.rds`) : distance entre moyennes (règle actuelle), distance rapportée
+  aux variances latentes, distance de Bhattacharyya (diagonale), borne après une étape E sans
+  l'une des deux composantes (son poids donné à l'autre), taille de la plus petite.
+- Hors ligne, la distance entre moyennes reste le meilleur score seul : la paire gagnante est
+  parmi les 5 plus proches dans 70 % des étapes, parmi les 10 dans 81 %. La borne après une
+  étape E classe mal (gagnante parmi ses 5 premières dans 55 % des étapes). Combiner les rangs
+  de la distance et de cette borne aide un peu (5 paires : perte moyenne par étape 2,5 au lieu
+  de 3,7).
+- De bout en bout (`merge_preselection.R`, `merge_preselection.rds`), essayer 5 ou 10 paires
+  divise le temps par deux avec `1:10`, mais coûte cher en qualité : oaks jusqu'à −300 (le BIC
+  passe parfois de 7 à 6 clusters), barents −30 à −75. Avec `1:6`, effets faibles et de signe
+  variable.
+- Conclusion : règle actuelle conservée (30 paires les plus proches, toutes jusqu'à k = 8).
+
+Retenus dans la PR à la place : essais des candidats avec `ftol_em = 1e-5` (au lieu de
+1e-7) et polissage final des modèles retenus (`ftol_out = 1e-6`, jusqu'à 200 itérations).
+
 ## Pistes non traitées
 
-- `ftol_out = 1e-3` de la boucle du mélange, lâche.
 - `smoothing = "none"` dans le README, à revoir.
 - Au-delà de 6 clusters, le résultat dépend encore de la graine (retards de 20 à 45).

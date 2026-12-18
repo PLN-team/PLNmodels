@@ -43,10 +43,12 @@ PLNmixturefamily <-
         })
       },
       ## Among candidate models (warm-started from the model they come from), the one with the best
-      ## bound after one EM iteration, then optimized to convergence, without its empty components
+      ## bound after one EM iteration, then optimized to convergence, without its empty components.
+      ## The trials only rank the candidates: their components are fitted to a looser tolerance.
       best_candidate = function(candidates, control) {
         config_fast <- control$config_optim
         config_fast$maxit_out <- 2
+        config_fast$ftol_em   <- max(config_fast$ftol_em, 1e-5)
         trials <- parallel::mclapply(candidates, function(model) {
           model$optimize(self$responses, self$covariates, self$offsets, config_fast)
           model
@@ -231,7 +233,7 @@ PLNmixturefamily <-
       #' @description
       #' function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters.
       #' Each start is smoothed on its own; the collection then holds, for each number of clusters,
-      #' the model with the best bound
+      #' the model with the best bound, polished (tight tolerance of the EM loop of the mixture)
       #' @param control a list to control the smoothing process
       smooth = function(control) {
         if (control$trace > 0) control$trace <- TRUE else control$trace <- FALSE
@@ -252,6 +254,14 @@ PLNmixturefamily <-
           })
         }
         self$models <- private$best_per_slot(starts)
+        ## the EM loop of the mixture stops early (ftol_out): the models kept are polished
+        config <- control$config_optim
+        config$ftol_out  <- min(config$ftol_out, 1e-6)
+        config$maxit_out <- max(config$maxit_out, 200)
+        self$models <- parallel::mclapply(self$models, function(model) {
+          model$optimize(self$responses, self$covariates, self$offsets, config)
+          model
+        }, mc.cores = getOption("mc.cores", 1L))
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       ## Graphical methods -------------

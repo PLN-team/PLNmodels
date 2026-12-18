@@ -134,7 +134,9 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
     faster.
   - Passes are repeated while they replace a model, at most `it_smooth` of them (5 by default,
     instead of 1 pass); a candidate must improve the bound by more than 1e-4 (relative), and a
-    model is a source of candidates again only after it changed.
+    model is a source of candidates again only after it changed. The trials of the candidates
+    fit the components to a looser tolerance (`ftol_em = 1e-5`), and the models kept are
+    polished at the end (`ftol_out = 1e-6`).
   - On the benchmark data sets (trichoptera, barents, oaks, `clusters = 1:6` and `1:10`), the
     bounds are better (by up to 80 per number of clusters, on oaks) and, up to 6 clusters, no
     longer depend on the random seed, for a similar total time.
