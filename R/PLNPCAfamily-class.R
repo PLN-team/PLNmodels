@@ -74,7 +74,7 @@ PLNPCAfamily <- R6Class(
         init_M <- lm_start$M
       }
       ## SVD of the residual M - XB, shared across all ranks
-      private$svdM <- svd(init_M - covariates %*% init_B, nu = max(ranks), nv = ncol(responses))
+      private$svdM <- svd(init_M - covariates %*% init_B, nu = max(ranks), nv = max(ranks))
       control$svdM <- private$svdM
       ## "EM" is not a starting point for the models themselves (see PLNfit$initialize)
       if (identical(control$init_method, "EM")) control$init_method <- "LM"

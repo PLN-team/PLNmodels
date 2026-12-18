@@ -134,19 +134,16 @@ PLNmixturefit <-
         M  <- private$comp %>%  map("var_par") %>% map("M")
         S2 <- private$comp %>%  map("var_par") %>% map("S2")
 
-        Ak_tilde <- map2(M, S2, function(M_k, S2_k) exp(O + M_k + .5 * S2_k))
-
-        Tk <- asplit(private$tau, 2)
+        ## the posterior probabilities are fixed: sum_k tau_k * A_k and the weighted counts are
+        ## computed once (no n x n matrix, one exp per evaluation)
+        tau_A <- Reduce(`+`, lapply(seq_along(M), function(k) private$tau[, k] * exp(O + M[[k]] + .5 * S2[[k]])))
+        tau_Y <- rowSums(private$tau) * Y
 
         objective_and_gradient <- function(theta) {
-
-          Theta <- matrix(theta, ncol(X), self$p)
-
-          XB <- X %*% Theta
-          Ak <- map(Ak_tilde, ~.x * exp(XB))
-
-          list("objective" = sum(purrr::map2_dbl(Tk, Ak, ~sum (t(.x) %*% (.y - Y * XB) ))),
-               "gradient"  = Reduce('+', purrr::map2(Tk, Ak, ~ as.numeric(t(diag(.x) %*% X) %*% (.y - Y)))))
+          XB <- X %*% matrix(theta, ncol(X), self$p)
+          A  <- tau_A * exp(XB)
+          list("objective" = sum(A - tau_Y * XB),
+               "gradient"  = as.numeric(crossprod(X, A - tau_Y)))
         }
 
         opts <- list("algorithm"="NLOPT_LD_CCSAQ", "xtol_rel"=1.0e-6)

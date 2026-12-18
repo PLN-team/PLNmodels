@@ -62,8 +62,8 @@ PLNLDAfit <- R6Class(
       design_group <- model.matrix( ~ grouping + 0)
       ## extract group means
       if (ncol(covariates) > 0) {
-        proj_orth_X <- (diag(self$n) - covariates %*% solve(crossprod(covariates)) %*% t(covariates))
-        P <- proj_orth_X %*% ((cbind(covariates, design_group) %*% private$B) + private$M)
+        ## projection on the orthogonal of the covariates (no n x n projector)
+        P <- qr.resid(qr(covariates), (cbind(covariates, design_group) %*% private$B) + private$M)
         Mu <- t(rowsum(P, private$grouping) / tabulate(private$grouping))
       } else {
         Mu <- t(private$B)

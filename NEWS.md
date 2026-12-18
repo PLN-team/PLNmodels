@@ -150,6 +150,11 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   and bootstrap), and the recommended setting, a single BLAS thread with
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
+* No more computations of size n² or p² where n or p suffice, with the same results: the
+  covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
+  means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`
+  when n < p, and the covariance of the resampled coefficients (jackknife, bootstrap), no
+  longer built as a dense (pd) × (pd) matrix.
 
 ## Bug fixes
 

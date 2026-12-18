@@ -238,9 +238,9 @@ PLNfit <- R6Class(
         param_ests_for_col = do.call(rbind, param_ests_for_col)
         scale * cov(param_ests_for_col)
       })
-      vcov_B = Matrix::bdiag(vcov_B) %>% as.matrix()
-      rownames(vcov_B) <- colnames(vcov_B) <- private$coef_names()
-      methods::as(vcov_B, "dgCMatrix")
+      vcov_B <- methods::as(Matrix::bdiag(vcov_B), "generalMatrix")
+      dimnames(vcov_B) <- rep(list(private$coef_names()), 2)
+      vcov_B
     },
 
     ## Structure of Omega seen by the sandwich estimator: "full", "diagonal",

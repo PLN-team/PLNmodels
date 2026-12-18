@@ -261,7 +261,7 @@ PLNPCAfit <- R6Class(
         if (!is.null(control$svdM)) {
           svdM <- control$svdM
         } else {
-          svdM <- svd(private$M - covariates %*% private$B, nu = rank, nv = self$p)
+          svdM <- svd(private$M - covariates %*% private$B, nu = rank, nv = rank)
         }
         # M*C^T ≈ M_PLN requires M = sqrt(n)*U when C = V*D/sqrt(n)
         private$M  <- sqrt(self$n) * svdM$u[, 1:rank, drop = FALSE]
