@@ -47,3 +47,14 @@ Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent 
   - Sur trichoptera, retirer les espèces de moins de 10 ou 20 comptes au total ne change rien (même k, ARI 1).
   - Le retrait divise par 2 environ les itérations du polissage sur barents et mollusk, et réduit le temps de 10 à 30 %.
   - 85 à 98 % de la séparation entre groupes vient d'espèces absentes d'au moins un groupe. C'est souvent un vrai signal : sur oaks, un champignon de 2177 lectures est absent de 4 groupes sur 5.
+
+## Pénalité ridge sur les moyennes de groupe (prototype R)
+
+- `ridge_proto.R` : V-EM de la diagonale proportionnelle. Les étapes VE sont celles du C++ (`optimize_vestep()`), toutes les étapes M sont en R. Pénalité −κ/2 Σ_k (μ_k − ξ)ᵀ Σ_k⁻¹ (μ_k − ξ), avec ξ estimé, dans deux versions :
+  - κ fixé ;
+  - effet aléatoire u_k ~ N(0, Σ_k/κ_j), avec κ_j estimé par espèce et une loi variationnelle q(u_k).
+- `ridge_run.R` : prolonge le polissage du modèle choisi par le BIC, sur trichoptera, barents, mollusk et oaks.
+  - La montée est monotone dans toutes les versions, et l'optimum devient fini : les moyennes des espèces absentes remontent.
+  - Coût sur la borne : environ 1 point pour κ = 0,01, 5 à 13 pour κ = 0,1, 25 à 95 pour κ = 1.
+  - Effet aléatoire avec κ_j estimé : à rejeter. κ_j va de 0,04 à 10⁵, la borne perd 45 à 257 points et les partitions changent (ARI 0,91 à 0,98). Avec K niveaux seulement, le modèle mixte est mal identifié, et les espèces absentes gonflent les contrastes.
+  - La convergence reste lente : μ est fixé pendant l'étape VE, si bien que l'alternance μ ↔ M des échantillons où l'espèce est absente progresse à petits pas. Le vrai test passe par une pénalité ridge sur B profilé dans le Newton C++.
