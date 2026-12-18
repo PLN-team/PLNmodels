@@ -25,7 +25,23 @@ PLNmixturefamily <-
       clusters = function() private$params
     ),
     private = list(
-      formula = NULL,
+      formula  = NULL,
+      control  = NULL,
+      ## the models of each start (one list of models per initialization), until the smoothing
+      starts   = NULL,
+      ## slots whose model changed since it was last a source of candidates (forward, backward)
+      todo_fwd = NULL,
+      todo_bwd = NULL,
+      ## a candidate replaces a model if its bound is larger by more than 1e-4 (relative): smaller
+      ## gains are the noise of the refits, and would trigger smoothing passes that bring nothing
+      better = function(candidate, model) candidate$loglik > model$loglik + 1e-4 * abs(model$loglik),
+      ## for each number of clusters, the model with the best bound among the starts
+      best_per_slot = function(starts) {
+        lapply(seq_along(self$clusters), function(i) {
+          models <- lapply(starts, `[[`, i)
+          models[[which.max(map_dbl(models, "loglik"))]]
+        })
+      },
       ## Among candidate models (warm-started from the model they come from), the one with the best
       ## bound after one EM iteration, then optimized to convergence, without its empty components
       best_candidate = function(candidates, control) {
@@ -67,26 +83,41 @@ PLNmixturefamily <-
         candidates <- lapply(pairs, function(ij) model$merge(self$responses, self$offsets, ij[1], ij[2], control))
         private$best_candidate(candidates, control)
       },
+      ## split a model until it reaches k clusters, unless a split brings nothing (the full fit
+      ## of a candidate may empty one of its components): NULL then
+      split_to = function(model, k, control) {
+        while (!is.null(model) && model$k < k) {
+          k_before <- model$k
+          model <- private$add_one_cluster(model, control)
+          if (!is.null(model) && model$k <= k_before) model <- NULL
+        }
+        if (!is.null(model) && model$k == k) model else NULL
+      },
+      ## chain of splits from the model of the first slot, proposed to each slot it reaches
+      split_chain = function(control) {
+        chain <- self$models[[1]]$prune()
+        for (model_index in seq_along(self$clusters)[-1]) {
+          chain <- private$split_to(chain, self$clusters[model_index], control)
+          if (is.null(chain)) break
+          if (private$better(chain, self$models[[model_index]])) self$models[[model_index]] <- chain
+        }
+      },
       ## Each smoothing step replaces a model by the candidate reaching the number of clusters of
-      ## its slot, if the candidate has a better bound; it returns whether a model was replaced
+      ## its slot, if the candidate has a better bound; it returns whether a model was replaced.
+      ## A slot is a source of candidates only if its model changed since it last was one.
       smooth_forward  = function(control) {
         trace <- control$trace > 0
         if (trace) cat("   Going forward ")
         improved <- FALSE
         for (model_index in head(seq_along(self$clusters), -1)) {
+          if (!private$todo_fwd[model_index]) next
+          private$todo_fwd[model_index] <- FALSE
           if (trace) cat("+")
-          target_k  <- self$clusters[model_index + 1]
-          candidate <- self$models[[model_index]]$prune()
-          ## split until the target number of clusters is reached, unless a split brings nothing
-          ## (the full fit of a candidate may empty one of its components)
-          while (!is.null(candidate) && candidate$k < target_k) {
-            k_before  <- candidate$k
-            candidate <- private$add_one_cluster(candidate, control)
-            if (!is.null(candidate) && candidate$k <= k_before) candidate <- NULL
-          }
-          if (is.null(candidate) || candidate$k != target_k) next
-          if (candidate$loglik > self$models[[model_index + 1]]$loglik) {
+          candidate <- private$split_to(self$models[[model_index]]$prune(), self$clusters[model_index + 1], control)
+          if (is.null(candidate)) next
+          if (private$better(candidate, self$models[[model_index + 1]])) {
             self$models[[model_index + 1]] <- candidate
+            private$todo_fwd[model_index + 1] <- private$todo_bwd[model_index + 1] <- TRUE
             improved <- TRUE
           }
         }
@@ -98,14 +129,17 @@ PLNmixturefamily <-
         if (trace) cat("   Going backward ")
         improved <- FALSE
         for (model_index in rev(seq_along(self$clusters)[-1])) {
+          if (!private$todo_bwd[model_index]) next
+          private$todo_bwd[model_index] <- FALSE
           if (trace) cat("+")
           target_k  <- self$clusters[model_index - 1]
           candidate <- self$models[[model_index]]$prune()
           ## merging removes one component, pruning possibly more
           while (candidate$k > target_k) candidate <- private$remove_one_cluster(candidate, control)
           if (candidate$k != target_k) next
-          if (candidate$loglik > self$models[[model_index - 1]]$loglik) {
+          if (private$better(candidate, self$models[[model_index - 1]])) {
             self$models[[model_index - 1]] <- candidate
+            private$todo_fwd[model_index - 1] <- private$todo_bwd[model_index - 1] <- TRUE
             improved <- TRUE
           }
         }
@@ -120,46 +154,57 @@ PLNmixturefamily <-
     public = list(
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     ## Creation -----------------------
-    #' @description Initialize all models in the collection.
+    #' @description Initialize all models in the collection, for each start.
       initialize = function(clusters, responses, covariates, offsets, formula, control) {
 
         ## initialize the required fields
         super$initialize(responses, covariates, offsets, rep(1, nrow(responses)), control)
         private$params  <- clusters
         private$formula <- formula
+        private$control <- control
 
-        ## Default clustering is obtained by performing kmeans or CAH on the variational parameters of the means of a fully parametrized PLN
         if (is.list(control$init_cl) || is.numeric(control$init_cl)) {
           ## user-defined clusterings: one per number of clusters
           clusterings <- if (is.list(control$init_cl)) control$init_cl else list(control$init_cl)
           stopifnot("init_cl must give one clustering per number of clusters" = length(clusterings) == length(clusters),
                     "each clustering in init_cl must have one label per sample" =
                       all(lengths(clusterings) == nrow(responses)))
+          starts <- list(user = clusterings)
         } else if (is.character(control$init_cl)) {
+          stopifnot("init_cl must be among 'kmeans', 'ward.D2' and 'chain'" =
+                      length(control$init_cl) > 0 && all(control$init_cl %in% c("kmeans", "ward.D2", "chain")))
+          ## clusterings of the latent positions of a fully parametrized PLN: kmeans or CAH on the
+          ## distances between their variational distributions, or kmeans on their means
           myPLN <- PLNfit$new(responses, covariates, offsets, rep(1, nrow(responses)), formula, control)
           myPLN$optimize(responses, covariates, offsets, rep(1, nrow(responses)), control$config_optim)
           Sbar <- rowSums(myPLN$var_par$S2)
           D <- sqrt(as.matrix(dist(myPLN$latent_pos)^2) + outer(Sbar,rep(1,myPLN$n)) + outer(rep(1, myPLN$n), Sbar))
-          clusterings <-switch(control$init_cl,
+          starts <- lapply(setNames(nm = unique(control$init_cl)), function(start) switch(start,
             "kmeans"  = lapply(clusters, function(k) kmeans(D, centers = k, nstart = 30)$cl),
-            "ward.D2" = D %>% as.dist() %>% hclust(method = "ward.D2") %>% cutree(clusters) %>% as.data.frame() %>% as.list()
-          )
+            "ward.D2" = D %>% as.dist() %>% hclust(method = "ward.D2") %>% cutree(clusters) %>% as.data.frame() %>% as.list(),
+            ## completed by a chain of splits in optimize()
+            "chain"   = lapply(clusters, function(k) kmeans(myPLN$latent_pos, centers = k, nstart = 30)$cl)
+          ))
         }
-        self$models <-
+        private$starts <- lapply(starts, function(clusterings) {
           clusterings %>%
             map(as_indicator) %>%
             map(.check_boundaries) %>%
             map(function(Z) {
               PLNmixturefit$new(responses, covariates, offsets, Z, formula, control)}
             )
+        })
+        self$models <- private$starts[[1]]
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       ## Optimization ----------------------
-      #' @description Call to the optimizer on all models of the collection
+      #' @description Call to the optimizer on all models of the collection, for each start; the
+      #' collection then holds, for each number of clusters, the model with the best bound
       #' @param config a list for controlling the optimization
       optimize = function(config) {
-        ## go along the number of clusters (i.e the models)
-         self$models <- parallel::mclapply(self$models, function(model) {
+        starts <- if (is.null(private$starts)) list(self$models) else private$starts
+        ## the models of all starts at once
+        models <- parallel::mclapply(unlist(starts, recursive = FALSE, use.names = FALSE), function(model) {
           if (config$trace == 1) {
             cat("\tnumber of cluster =", model$k, "\r")
             flush.console()
@@ -171,19 +216,42 @@ PLNmixturefamily <-
           }
           model
         }, mc.cores = getOption("mc.cores", 1L))
+        starts <- setNames(split(models, rep(seq_along(starts), lengths(starts))), names(starts))
+        ## the start "chain" proposes a chain of splits from its first model to each of its slots
+        if ("chain" %in% names(starts)) {
+          control <- private$control
+          control$config_optim <- config
+          self$models <- starts$chain
+          private$split_chain(control)
+          starts$chain <- self$models
+        }
+        private$starts <- starts
+        self$models <- private$best_per_slot(starts)
       },
       #' @description
-      #' function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters
+      #' function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters.
+      #' Each start is smoothed on its own; the collection then holds, for each number of clusters,
+      #' the model with the best bound
       #' @param control a list to control the smoothing process
       smooth = function(control) {
         if (control$trace > 0) control$trace <- TRUE else control$trace <- FALSE
-        ## passes until none of them replaces a model, at most it_smooth of them
-        for (i in seq_len(control$config_optim$it_smooth)) {
-          improved <- FALSE
-          if (control$smoothing %in% c('backward', 'both')) improved <- private$smooth_backward(control) || improved
-          if (control$smoothing %in% c('forward' , 'both')) improved <- private$smooth_forward(control)  || improved
-          if (!improved) break
+        starts <- if (is.null(private$starts)) list(self$models) else private$starts
+        private$starts <- NULL
+        if (control$smoothing != "none") {
+          starts <- lapply(starts, function(models) {
+            self$models <- models
+            private$todo_fwd <- private$todo_bwd <- rep(TRUE, length(models))
+            ## passes until none of them replaces a model, at most it_smooth of them
+            for (i in seq_len(control$config_optim$it_smooth)) {
+              improved <- FALSE
+              if (control$smoothing %in% c('backward', 'both')) improved <- private$smooth_backward(control) || improved
+              if (control$smoothing %in% c('forward' , 'both')) improved <- private$smooth_forward(control)  || improved
+              if (!improved) break
+            }
+            self$models
+          })
         }
+        self$models <- private$best_per_slot(starts)
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       ## Graphical methods -------------

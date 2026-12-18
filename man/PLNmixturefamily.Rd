@@ -46,7 +46,7 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefit]{PLN
 \if{html}{\out{<a id="method-PLNmixturefamily-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefamily-initialize}{}}}
 \subsection{\code{PLNmixturefamily$new()}}{
-  Initialize all models in the collection.
+  Initialize all models in the collection, for each start.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PLNmixturefamily$new(
@@ -78,7 +78,8 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefit]{PLN
 \if{html}{\out{<a id="method-PLNmixturefamily-optimize"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefamily-optimize}{}}}
 \subsection{\code{PLNmixturefamily$optimize()}}{
-  Call to the optimizer on all models of the collection
+  Call to the optimizer on all models of the collection, for each start; the
+collection then holds, for each number of clusters, the model with the best bound
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PLNmixturefamily$optimize(config)}
@@ -97,7 +98,9 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefit]{PLN
 \if{html}{\out{<a id="method-PLNmixturefamily-smooth"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefamily-smooth}{}}}
 \subsection{\code{PLNmixturefamily$smooth()}}{
-  function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters
+  function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters.
+Each start is smoothed on its own; the collection then holds, for each number of clusters,
+the model with the best bound
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PLNmixturefamily$smooth(control)}

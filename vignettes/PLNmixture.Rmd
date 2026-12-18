@@ -165,7 +165,7 @@ so we strongly recommend the reader to be comfortable with `PLN` and
 
 #### Adjusting a collection of fits
 
-We fit a collection of $K=5$ models with one iteration of forward smoothing of the log-likelihood as follows:
+We fit a collection of models with 1 to 4 clusters as follows. By default, the collection is fitted from two starts, then smoothed along the number of clusters by splitting and merging components; for each number of clusters, the model with the best bound is kept (see `?PLNmixture_param`):
 
 ```{r nocov mixture}
 mixture_models <- PLNmixture(

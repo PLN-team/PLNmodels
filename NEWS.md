@@ -121,13 +121,23 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
 
-* **The smoothing of `PLNmixture()` is faster and goes further.** Its candidates keep the
-  parameters of the components a split or a merge leaves unchanged, instead of starting all of
-  them from scratch: a pass is 5 to 9 times faster. Passes are repeated until none improves a
-  model, at most `it_smooth` of them (now a maximum, 5 by default, instead of 1 pass). For a
-  similar total time, fits reach a better bound (up to +40 on the benchmark data sets) and the
-  number of clusters selected varies less with the random start.
-  `config_optim = list(it_smooth = 1)` gives a single pass.
+* **`PLNmixture()` explores the number of clusters better, and faster.** Fits and selected
+  numbers of clusters may differ from earlier versions.
+  - Two starts by default (`init_cl = c("kmeans", "chain")`): the former kmeans on the
+    distances between the variational distributions of the latent positions, and a kmeans on
+    their means completed by a chain of splits from the model with the fewest clusters. Each
+    start is fitted and smoothed on its own, and the collection keeps, for each number of
+    clusters, the model with the best bound. `init_cl` accepts any combination of `"kmeans"`,
+    `"ward.D2"` and `"chain"`; `init_cl = "kmeans"` gives the former single start.
+  - The candidates of the smoothing keep the parameters of the components a split or a merge
+    leaves unchanged, instead of starting all of them from scratch: a pass is 5 to 9 times
+    faster.
+  - Passes are repeated while they replace a model, at most `it_smooth` of them (5 by default,
+    instead of 1 pass); a candidate must improve the bound by more than 1e-4 (relative), and a
+    model is a source of candidates again only after it changed.
+  - On the benchmark data sets (trichoptera, barents, oaks, `clusters = 1:6` and `1:10`), the
+    bounds are better (by up to 80 per number of clusters, on oaks) and, up to 6 clusters, no
+    longer depend on the random seed, for a similar total time.
 
 ## Bug fixes
 

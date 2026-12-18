@@ -199,7 +199,32 @@ test_that("split(), merge() and prune() build candidates without touching the mo
 })
 
 test_that("the smoothing never degrades the models", {
+  ## same starts (same seed), with and without smoothing
+  set.seed(1)
+  raw      <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(trace = 0, smoothing = "none"))
+  set.seed(1)
   smoothed <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
                          control = PLNmixture_param(trace = 0))
-  expect_true(all(smoothed$criteria$loglik >= models$spherical$criteria$loglik - 1e-6))
+  expect_true(all(smoothed$criteria$loglik >= raw$criteria$loglik - 1e-6))
+})
+
+test_that("each start is fitted on its own, and the collection keeps the best model of each slot", {
+  args <- extract_model(call("PLNmixture", formula = Abundance ~ 0 + offset(log(Offset)), data = quote(trichoptera)),
+                        environment())
+  ctrl <- PLNmixture_param(trace = 0, init_cl = c("kmeans", "ward.D2", "chain"))
+  family <- PLNmixturefamily$new(1:3, args$Y, args$X, args$O, args$formula, ctrl)
+  family$optimize(ctrl$config_optim)
+  starts <- family$.__enclos_env__$private$starts
+  expect_named(starts, c("kmeans", "ward.D2", "chain"))
+  best <- do.call(pmax, lapply(starts, function(models) map_dbl(models, "loglik")))
+  expect_equal(map_dbl(family$models, "loglik"), best)
+  ## the smoothing works on each start, then frees them
+  family$smooth(ctrl)
+  expect_null(family$.__enclos_env__$private$starts)
+  expect_true(all(map_dbl(family$models, "loglik") >= best - 1e-6))
+
+  expect_error(PLNmixture(Abundance ~ 1, clusters = 1:2, data = trichoptera,
+                          control = PLNmixture_param(trace = 0, init_cl = "random")), "among")
+  expect_equal(PLNmixture_param()$init_cl, c("kmeans", "chain"))
 })

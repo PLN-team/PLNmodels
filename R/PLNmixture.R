@@ -46,7 +46,9 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 
   ## Instantiate the collection of PLN models
   if (control$trace > 0) cat("\n Initialization...")
-  if (control$trace > 0) cat("\n\n Adjusting", length(clusters), "PLN mixture models.\n")
+  n_starts <- if (is.character(control$init_cl)) length(unique(control$init_cl)) else 1
+  if (control$trace > 0) cat("\n\n Adjusting", length(clusters), "PLN mixture models",
+                             if (n_starts > 1) paste0("(", n_starts, " starts)"), "\n")
   myPLN <- PLNmixturefamily$new(clusters, args$Y, args$X, args$O, args$formula, control)
 
   ## Now adjust the PLN models
@@ -74,8 +76,16 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
 #'   components; going backward, after merging two of its components (among the 30 pairs with the closest
 #'   means). Each candidate keeps the parameters of the components left unchanged and starts the new
-#'   ones from scratch; it replaces the model of its slot if it reaches a better bound.
-#' @param init_cl The initial clustering to apply. Either 'kmeans', 'ward.D2' (hierarchical clustering) or user-defined clusterings: a list with one vector of labels per number of clusters considered (or a single vector when only one number of clusters is considered). Default is 'kmeans'.
+#'   ones from scratch; it replaces the model of its slot if its bound is better (by more than 1e-4, relative).
+#'   A model is a source of candidates again only after it changed.
+#' @param init_cl The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
+#'   number of clusters considered, or a single vector when only one number of clusters is considered), or one or
+#'   several starts among 'kmeans', 'ward.D2' and 'chain', computed from the latent positions of a PLN model:
+#'   'kmeans' and 'ward.D2' (hierarchical clustering) cluster the distances between their variational
+#'   distributions; 'chain' runs a kmeans on their means, then splits one component at a time from the
+#'   model with the fewest clusters, proposing this chain of splits to each number of clusters. Each start is
+#'   fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the
+#'   best bound. Default is `c("kmeans", "chain")`.
 #' @inheritParams PLN_param trace config_optim config_post inception
 #'
 #' @return list of parameters configuring the fit.
@@ -98,7 +108,7 @@ PLNmixture_param <- function(
     backend       = c("builtin", "nlopt", "torch"),
     trace         = 1          ,
     covariance    = "spherical",
-    init_cl       = "kmeans"   ,
+    init_cl       = c("kmeans", "chain"),
     smoothing     = "both"     ,
     config_optim  = list()     ,
     config_post   = list()     ,

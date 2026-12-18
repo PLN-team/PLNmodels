@@ -8,7 +8,7 @@ PLNmixture_param(
   backend = c("builtin", "nlopt", "torch"),
   trace = 1,
   covariance = "spherical",
-  init_cl = "kmeans",
+  init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
   config_post = list(),
@@ -22,13 +22,21 @@ PLNmixture_param(
 
 \item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full", "diagonal" or "spherical". Default is "spherical".}
 
-\item{init_cl}{The initial clustering to apply. Either 'kmeans', 'ward.D2' (hierarchical clustering) or user-defined clusterings: a list with one vector of labels per number of clusters considered (or a single vector when only one number of clusters is considered). Default is 'kmeans'.}
+\item{init_cl}{The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
+number of clusters considered, or a single vector when only one number of clusters is considered), or one or
+several starts among 'kmeans', 'ward.D2' and 'chain', computed from the latent positions of a PLN model:
+'kmeans' and 'ward.D2' (hierarchical clustering) cluster the distances between their variational
+distributions; 'chain' runs a kmeans on their means, then splits one component at a time from the
+model with the fewest clusters, proposing this chain of splits to each number of clusters. Each start is
+fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the
+best bound. Default is \code{c("kmeans", "chain")}.}
 
 \item{smoothing}{The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.
 Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
 components; going backward, after merging two of its components (among the 30 pairs with the closest
 means). Each candidate keeps the parameters of the components left unchanged and starts the new
-ones from scratch; it replaces the model of its slot if it reaches a better bound.}
+ones from scratch; it replaces the model of its slot if its bound is better (by more than 1e-4, relative).
+A model is a source of candidates again only after it changed.}
 
 \item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
