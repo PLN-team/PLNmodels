@@ -396,7 +396,18 @@ PLNPCAfit <- R6Class(
       #' @description Compute PCA scores in the latent space and update corresponding fields.
       #' @param scale.unit Logical. Should PCA scores be rescaled to have unit variance
       setVisualization = function(scale.unit = FALSE) {
-        private$svdCM <- svd(scale(self$latent_pos, TRUE, scale.unit), nv = self$rank)
+        ## SVD of the centered (scaled) latent positions M C', of rank q: through the QR of the
+        ## n x q and p x q factors, and the SVD of a q x q matrix (singular vectors up to their sign)
+        Mc <- scale(private$M, TRUE, FALSE)
+        C  <- private$C
+        if (scale.unit) C <- C / sqrt(rowSums((C %*% crossprod(Mc)) * C) / (self$n - 1))
+        qr_M <- qr(Mc); qr_C <- qr(C)
+        R_M  <- qr.R(qr_M)[, order(qr_M$pivot), drop = FALSE]
+        R_C  <- qr.R(qr_C)[, order(qr_C$pivot), drop = FALSE]
+        svd_core <- svd(tcrossprod(R_M, R_C))
+        private$svdCM <- list(d = svd_core$d,
+                              u = qr.Q(qr_M) %*% svd_core$u,
+                              v = qr.Q(qr_C) %*% svd_core$v)
       },
 
       #' @description Update R2, fisher, std_err fields and set up visualization
