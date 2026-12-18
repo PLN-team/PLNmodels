@@ -37,3 +37,13 @@ Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent 
   - 12 simulations à 4 groupes, tirées de 4 modèles ajustés sur barents (sphérique, diagonal, diagonal commun, diagonal proportionnel).
   - Résultat : `diagonal_proportional` a le meilleur ARI moyen au k choisi par le BIC (0,907, contre 0,870 pour la sphérique). Elle est la meilleure ou à égalité avec la meilleure quel que soit le modèle générateur. Le BIC la préfère sur oaks, barents et trichoptera. Elle coûte environ 1,4 fois le temps de la sphérique.
   - La covariance pleine commune choisit k = 1 dès que p est grand : à un seul groupe, la matrice commune absorbe les écarts entre moyennes.
+
+## Espèces rares
+
+- `rare.R` : retrait des espèces présentes dans moins de max(3, 5 % des échantillons), avec le défaut `diagonal_proportional`.
+  - barents (2 espèces rares) : même k, ARI 0,96 entre les deux partitions.
+  - mollusk (13 espèces rares sur 32) : k passe de 3 à 4, ARI 0,93 à k = 3.
+  - trichoptera et oaks n'ont aucune espèce rare au sens de ce seuil.
+  - Sur trichoptera, retirer les espèces de moins de 10 ou 20 comptes au total ne change rien (même k, ARI 1).
+  - Le retrait divise par 2 environ les itérations du polissage sur barents et mollusk, et réduit le temps de 10 à 30 %.
+  - 85 à 98 % de la séparation entre groupes vient d'espèces absentes d'au moins un groupe. C'est souvent un vrai signal : sur oaks, un champignon de 2177 lectures est absent de 4 groupes sur 5.
