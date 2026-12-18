@@ -184,6 +184,9 @@ PLNmixturefit <-
       #' @param control a list-like structure for controlling the fit, see [PLNmixture_param()]
       #' @return a new [`PLNmixturefit`], not optimized
       merge = function(responses, offsets, i, j, control) {
+        stopifnot(i != j)
+        ## the merged component takes the place of the first one
+        if (j < i) { tmp <- i; i <- j; j <- tmp }
         candidate <- self$clone(deep = TRUE)
         tau <- private$tau
         tau[, i] <- tau[, i] + tau[, j]

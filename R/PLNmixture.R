@@ -72,7 +72,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'
 #' @param backend optimization back used, either "builtin", "nlopt" or "torch". Default is "builtin".
 #' @param covariance character setting the model for the covariance matrices of the mixture components. Either "full", "diagonal" or "spherical". Default is "spherical".
-#' @param smoothing The smoothing to apply. Either, 'none', forward', 'backward' or 'both'. Default is 'both'.
+#' @param smoothing The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
 #'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
 #'   components; going backward, after merging two of its components (among the 30 pairs with the closest
 #'   means). Each candidate keeps the parameters of the components left unchanged and starts the new
@@ -94,7 +94,8 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' `PLNmixture_param()` adds parameters controlling the EM loop of the mixture and the smoothing; the other
 #' entries of `config_optim` (`ftol_em`, `maxit_em`, `ftol_in`, ...) control the fits of the PLN components,
 #' with the defaults of [PLN_param()]:
-#' * "ftol_out" EM loop of the mixture stops when the objective changes by less than ftol_out (relative). Default is 1e-3
+#' * "ftol_out" EM loop of the mixture stops when the objective changes by less than ftol_out (relative). Default is 1e-3.
+#'   The models kept are finally polished with a tolerance of 1e-6
 #' * "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 #' * "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
 #'   improves no model. Default is 5.

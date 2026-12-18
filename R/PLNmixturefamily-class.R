@@ -29,9 +29,11 @@ PLNmixturefamily <-
       control  = NULL,
       ## the models of each start (one list of models per initialization), until the smoothing
       starts   = NULL,
-      ## slots whose model changed since it was last a source of candidates (forward, backward)
-      todo_fwd = NULL,
-      todo_bwd = NULL,
+      ## for each slot and direction (rows forward and backward), whether its model changed since
+      ## it last was a source of candidates in this direction
+      todo     = NULL,
+      ## the models of each start (the current collection when there is none left)
+      get_starts = function() if (is.null(private$starts)) list(self$models) else private$starts,
       ## a candidate replaces a model if its bound is larger by more than 1e-4 (relative): smaller
       ## gains are the noise of the refits, and would trigger smoothing passes that bring nothing
       better = function(candidate, model) candidate$loglik > model$loglik + 1e-4 * abs(model$loglik),
@@ -85,8 +87,8 @@ PLNmixturefamily <-
         candidates <- lapply(pairs, function(ij) model$merge(self$responses, self$offsets, ij[1], ij[2], control))
         private$best_candidate(candidates, control)
       },
-      ## split a model until it reaches k clusters, unless a split brings nothing (the full fit
-      ## of a candidate may empty one of its components): NULL then
+      ## split (merge) a model until it reaches k clusters; NULL if it cannot (a split may bring
+      ## nothing, and the full fit of a candidate may empty one of its components)
       split_to = function(model, k, control) {
         while (!is.null(model) && model$k < k) {
           k_before <- model$k
@@ -94,6 +96,10 @@ PLNmixturefamily <-
           if (!is.null(model) && model$k <= k_before) model <- NULL
         }
         if (!is.null(model) && model$k == k) model else NULL
+      },
+      merge_to = function(model, k, control) {
+        while (model$k > k) model <- private$remove_one_cluster(model, control)
+        if (model$k == k) model else NULL
       },
       ## chain of splits from the model of the first slot, proposed to each slot it reaches
       split_chain = function(control) {
@@ -104,51 +110,33 @@ PLNmixturefamily <-
           if (private$better(chain, self$models[[model_index]])) self$models[[model_index]] <- chain
         }
       },
-      ## Each smoothing step replaces a model by the candidate reaching the number of clusters of
-      ## its slot, if the candidate has a better bound; it returns whether a model was replaced.
-      ## A slot is a source of candidates only if its model changed since it last was one.
-      smooth_forward  = function(control) {
+      ## A smoothing step proposes the model of each slot, split (forward) or merged (backward), to
+      ## the next slot, and replaces the model there if the candidate has a better bound. A slot is
+      ## a source of candidates only if its model changed since it last was one in this direction.
+      ## Returns whether a model was replaced.
+      smooth_step = function(direction, control) {
         trace <- control$trace > 0
-        if (trace) cat("   Going forward ")
+        if (trace) cat("   Going", direction, "")
+        forward <- direction == "forward"
+        slots   <- seq_along(self$clusters)
+        sources <- if (forward) head(slots, -1) else rev(slots[-1])
         improved <- FALSE
-        for (model_index in head(seq_along(self$clusters), -1)) {
-          if (!private$todo_fwd[model_index]) next
-          private$todo_fwd[model_index] <- FALSE
+        for (from in sources) {
+          if (!private$todo[direction, from]) next
+          private$todo[direction, from] <- FALSE
           if (trace) cat("+")
-          candidate <- private$split_to(self$models[[model_index]]$prune(), self$clusters[model_index + 1], control)
-          if (is.null(candidate)) next
-          if (private$better(candidate, self$models[[model_index + 1]])) {
-            self$models[[model_index + 1]] <- candidate
-            private$todo_fwd[model_index + 1] <- private$todo_bwd[model_index + 1] <- TRUE
-            improved <- TRUE
-          }
-        }
-        if (trace) cat("\r                                                                                                    \r")
-        improved
-      },
-      smooth_backward = function(control) {
-        trace <- control$trace > 0
-        if (trace) cat("   Going backward ")
-        improved <- FALSE
-        for (model_index in rev(seq_along(self$clusters)[-1])) {
-          if (!private$todo_bwd[model_index]) next
-          private$todo_bwd[model_index] <- FALSE
-          if (trace) cat("+")
-          target_k  <- self$clusters[model_index - 1]
-          candidate <- self$models[[model_index]]$prune()
-          ## merging removes one component, pruning possibly more
-          while (candidate$k > target_k) candidate <- private$remove_one_cluster(candidate, control)
-          if (candidate$k != target_k) next
-          if (private$better(candidate, self$models[[model_index - 1]])) {
-            self$models[[model_index - 1]] <- candidate
-            private$todo_fwd[model_index - 1] <- private$todo_bwd[model_index - 1] <- TRUE
+          to <- if (forward) from + 1 else from - 1
+          to_k <- if (forward) private$split_to else private$merge_to
+          candidate <- to_k(self$models[[from]]$prune(), self$clusters[to], control)
+          if (!is.null(candidate) && private$better(candidate, self$models[[to]])) {
+            self$models[[to]] <- candidate
+            private$todo[, to] <- TRUE
             improved <- TRUE
           }
         }
         if (trace) cat("\r                                                                                                    \r")
         improved
       }
-
     ),
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ## PUBLIC MEMBERS ----
@@ -177,10 +165,11 @@ PLNmixturefamily <-
                       length(control$init_cl) > 0 && all(control$init_cl %in% c("kmeans", "ward.D2", "chain")))
           ## clusterings of the latent positions of a fully parametrized PLN: kmeans or CAH on the
           ## distances between their variational distributions, or kmeans on their means
-          myPLN <- PLNfit$new(responses, covariates, offsets, rep(1, nrow(responses)), formula, control)
-          myPLN$optimize(responses, covariates, offsets, rep(1, nrow(responses)), control$config_optim)
+          w <- rep(1, nrow(responses))
+          myPLN <- PLNfit$new(responses, covariates, offsets, w, formula, control)
+          myPLN$optimize(responses, covariates, offsets, w, control$config_optim)
           Sbar <- rowSums(myPLN$var_par$S2)
-          D <- sqrt(as.matrix(dist(myPLN$latent_pos)^2) + outer(Sbar,rep(1,myPLN$n)) + outer(rep(1, myPLN$n), Sbar))
+          D <- sqrt(as.matrix(dist(myPLN$latent_pos)^2) + outer(Sbar, Sbar, "+"))
           starts <- lapply(setNames(nm = unique(control$init_cl)), function(start) switch(start,
             "kmeans"  = lapply(clusters, function(k) kmeans(D, centers = k, nstart = 30)$cl),
             "ward.D2" = D %>% as.dist() %>% hclust(method = "ward.D2") %>% cutree(clusters) %>% as.data.frame() %>% as.list(),
@@ -204,7 +193,7 @@ PLNmixturefamily <-
       #' collection then holds, for each number of clusters, the model with the best bound
       #' @param config a list for controlling the optimization
       optimize = function(config) {
-        starts <- if (is.null(private$starts)) list(self$models) else private$starts
+        starts <- private$get_starts()
         ## the models of all starts at once
         models <- parallel::mclapply(unlist(starts, recursive = FALSE, use.names = FALSE), function(model) {
           if (config$trace == 1) {
@@ -220,6 +209,7 @@ PLNmixturefamily <-
         }, mc.cores = getOption("mc.cores", 1L))
         starts <- setNames(split(models, rep(seq_along(starts), lengths(starts))), names(starts))
         ## the start "chain" proposes a chain of splits from its first model to each of its slots
+        ## (the steps of the smoothing work on self$models)
         if ("chain" %in% names(starts)) {
           control <- private$control
           control$config_optim <- config
@@ -230,24 +220,24 @@ PLNmixturefamily <-
         private$starts <- starts
         self$models <- private$best_per_slot(starts)
       },
-      #' @description
-      #' function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters.
-      #' Each start is smoothed on its own; the collection then holds, for each number of clusters,
-      #' the model with the best bound, polished (tight tolerance of the EM loop of the mixture)
+      #' @description Smoothing of the collection along the number of clusters, to escape local
+      #' optima: the model of each number of clusters is proposed to the next one after a split
+      #' (forward) and to the previous one after a merge (backward). Each start is smoothed on its
+      #' own; the collection then holds, for each number of clusters, the model with the best bound,
+      #' polished (tight tolerance of the EM loop of the mixture).
       #' @param control a list to control the smoothing process
       smooth = function(control) {
-        if (control$trace > 0) control$trace <- TRUE else control$trace <- FALSE
-        starts <- if (is.null(private$starts)) list(self$models) else private$starts
+        starts <- private$get_starts()
         private$starts <- NULL
-        if (control$smoothing != "none") {
+        directions <- switch(control$smoothing, both = c("backward", "forward"), none = character(0), control$smoothing)
+        if (length(directions) > 0) {
           starts <- lapply(starts, function(models) {
             self$models <- models
-            private$todo_fwd <- private$todo_bwd <- rep(TRUE, length(models))
+            private$todo <- matrix(TRUE, 2, length(models), dimnames = list(c("forward", "backward"), NULL))
             ## passes until none of them replaces a model, at most it_smooth of them
             for (i in seq_len(control$config_optim$it_smooth)) {
               improved <- FALSE
-              if (control$smoothing %in% c('backward', 'both')) improved <- private$smooth_backward(control) || improved
-              if (control$smoothing %in% c('forward' , 'both')) improved <- private$smooth_forward(control)  || improved
+              for (direction in directions) improved <- private$smooth_step(direction, control) || improved
               if (!improved) break
             }
             self$models

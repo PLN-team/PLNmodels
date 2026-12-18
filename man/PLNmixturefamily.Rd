@@ -98,9 +98,11 @@ collection then holds, for each number of clusters, the model with the best boun
 \if{html}{\out{<a id="method-PLNmixturefamily-smooth"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefamily-smooth}{}}}
 \subsection{\code{PLNmixturefamily$smooth()}}{
-  function to restart clustering to avoid local minima by smoothing the loglikelihood values as a function of the number of clusters.
-Each start is smoothed on its own; the collection then holds, for each number of clusters,
-the model with the best bound, polished (tight tolerance of the EM loop of the mixture)
+  Smoothing of the collection along the number of clusters, to escape local
+optima: the model of each number of clusters is proposed to the next one after a split
+(forward) and to the previous one after a merge (backward). Each start is smoothed on its
+own; the collection then holds, for each number of clusters, the model with the best bound,
+polished (tight tolerance of the EM loop of the mixture).
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{PLNmixturefamily$smooth(control)}
