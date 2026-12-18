@@ -150,35 +150,11 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   and bootstrap), and the recommended setting, a single BLAS thread with
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
-* `PLNmixture()` now gains from parallel workers (`options(mc.cores = )`); it was slower on
-  2 or 4 workers than on one. Its starts are smoothed in parallel rather than the candidate
-  models, whose fits take a few ms, less than the cost of a fork; each start has its own
-  random seed, so the results do not depend on the number of workers. On 4 workers,
-  trichoptera, barents and oaks take 2.5, 2.8 and 7.5 s, against 4.2, 5.3 and 9.2 s before
-  (3.9, 4.4 and 10.5 s on one worker). The workers of `PLNPCA()` and `PLNmixture()` send back
-  the fields of the fits instead of the R6 objects, and the jackknife and bootstrap only the
-  resampled parameters (no longer Omega for `PLNnetwork()` and fixed covariances).
-* The builtin VE steps no longer recompute the point accepted by their line search (5 to
-  20% faster, bit-identical results).
-* Network fits and `ZIPLN()` compute the constants of the counts (log(Y!)) once per fit
-  instead of at each VE step, and the latent floor only updates the cells it bounds:
-  `PLNnetwork()` on oaks is 15% faster, with the same results.
-* The builtin optimizer of `PLNPCA()` no longer computes the products of its Hessian with
-  the null half of each direction, nor the quantities of the current point at each
-  product, and its VE step carries the point along: 20 to 25% faster on barents and oaks,
-  with the same results.
-* The approximate R² of a single fit (`PLN()`, `PLNLDA()`) is computed at the first access
-  to `$R_squared`: its null model fits one GLM per species (20% of `PLN()` on oaks). The
-  full covariance takes its log-determinant from a Cholesky factorization instead of an LU.
-  The candidates of `PLNmixture()` only clone the components they keep (11% faster on oaks).
-  ZIPLN fits no longer keep their initialization alive (data, starting point and inception
-  fit): a fit of a `ZIPLNnetwork()` path weighs half as much once saved. Same results.
-* No more computations of size n² or p² where n or p suffice, with the same results: the
-  covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
-  means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`
-  when n < p, the SVD behind the PCA displays of a `PLNPCAfit` (of the n × q and p × q
-  factors instead of the n × p latent positions: the signs of the axes may change), and the covariance of the resampled coefficients (jackknife, bootstrap), no
-  longer built as a dense (pd) × (pd) matrix.
+* Faster fits with the same results: `PLN()` with a full covariance, `PLNnetwork()`,
+  `PLNPCA()` and `PLNmixture()` take 10 to 40% less time on oaks, and `PLNmixture()` now
+  gains from parallel workers (`options(mc.cores = )`). The approximate R² of a single fit
+  is only computed when `$R_squared` is accessed. Saved `ZIPLN()` fits are lighter. The PCA
+  displays of a `PLNPCAfit` may flip the signs of the axes.
 
 ## Bug fixes
 
