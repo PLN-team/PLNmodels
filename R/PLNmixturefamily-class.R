@@ -34,9 +34,7 @@ PLNmixturefamily <-
       todo     = NULL,
       ## the models of each start (the current collection when there is none left)
       get_starts = function() if (is.null(private$starts)) list(self$models) else private$starts,
-      ## a candidate replaces a model if its bound (penalized by the ridge on the group means) is larger by
-      ## more than 1e-4 (relative): smaller gains are the noise of the refits, and would trigger smoothing
-      ## passes that bring nothing
+      ## a candidate replaces a model if its (penalized) bound is larger, beyond the noise of the refits
       better = function(candidate, model) candidate$pen_loglik > model$pen_loglik + 1e-4 * abs(model$pen_loglik),
       ## for each number of clusters, the model with the best bound among the starts
       best_per_slot = function(starts) {
@@ -60,13 +58,11 @@ PLNmixturefamily <-
         best_one$optimize(self$responses, self$covariates, self$offsets, control$config_optim)
         best_one$prune()
       },
-      ## Score of a candidate, without fitting it: the change of the bound when the latent positions are kept,
-      ## its Gaussian part (Ward criterion in the metric of the latent variances) and its proportions part,
-      ## entropy term xlogx(n_a + n_b) - xlogx(n_a) - xlogx(n_b) gained by merging (lost by splitting)
+      ## cheap score of a candidate, used to try only the most promising ones: Ward criterion plus a
+      ## term for the proportions
       size_gain = function(n_a, n_b) .xlogx(n_a + n_b) - .xlogx(n_a) - .xlogx(n_b),
       ward = function(n_a, n_b, mean_a, mean_b, var) n_a * n_b / (n_a + n_b) * sum((mean_a - mean_b)^2 / var),
-      ## forward smoothing: split a component in two, along a 2-means of its latent positions; the
-      ## max_candidates splits with the best scores are tried
+      ## forward smoothing: split a component in two (2-means of its latent positions)
       add_one_cluster = function(model, control) {
         cl <- model$memberships
         latent <- model$latent_pos
@@ -93,7 +89,7 @@ PLNmixturefamily <-
         })
         private$best_candidate(candidates, control)
       },
-      ## backward smoothing: merge two components; the max_candidates pairs with the best scores are tried
+      ## backward smoothing: merge two components
       remove_one_cluster = function(model, control) {
         pairs <- combn(model$k, 2, simplify = FALSE)
         n_k <- colSums(model$posteriorProb)

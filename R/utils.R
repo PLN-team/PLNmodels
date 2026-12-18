@@ -8,10 +8,7 @@ normalize_covariates <- function(X) {
   list(X_sc = sweep(X, 2, scales, "/"), scales = scales)
 }
 
-## Ridge penalty on the profiled B of the builtin backend, 1/2 tr((B - xi)' diag(kappa) (B - xi) Omega)
-## (see builtin_optim_pln.h): config$ridge_kappa (scalar or one per covariate) and config$ridge_xi
-## (d x p, zero by default), on the scale of the covariates, put on that of the normalized ones:
-## with B_sc = diag(scales) B, the penalty is the same with kappa / scales^2 and diag(scales) xi.
+## Ridge penalty on B (builtin backend): kappa and xi put on the scale of the normalized covariates
 ridge_config <- function(config, nrm, p, backend) {
   if (is.null(config$ridge_kappa) || all(config$ridge_kappa == 0)) {
     config$ridge_kappa <- config$ridge_xi <- NULL

@@ -33,8 +33,8 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
     \item{\code{posteriorProb}}{matrix ofposterior probability for cluster belonging}
 
     \item{\code{absent_species}}{a logical matrix, species x clusters: whether the species has no count in the samples of
-the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster tends to
-minus infinity: the bound increases, slowly, as it decreases. \code{NULL} before the post-treatment.}
+the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster is only
+determined by the ridge penalty (see \code{\link[=PLNmixture_param]{PLNmixture_param()}}). \code{NULL} before the post-treatment.}
 
     \item{\code{memberships}}{vector for cluster index}
 
@@ -52,8 +52,7 @@ minus infinity: the bound increases, slowly, as it decreases. \code{NULL} before
 
     \item{\code{loglik}}{variational lower bound of the loglikelihood}
 
-    \item{\code{pen_loglik}}{variational lower bound of the loglikelihood minus the ridge penalty on the group means
-(see \code{\link[=PLNmixture_param]{PLNmixture_param()}}), the objective maximized}
+    \item{\code{pen_loglik}}{variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized}
 
     \item{\code{loglik_vec}}{element-wise variational lower bound of the loglikelihood}
 

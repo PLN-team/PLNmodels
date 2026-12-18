@@ -37,13 +37,10 @@ PLNmixturefit <-
       absent     = NULL, # species x clusters: whether the species has no count in the samples of the cluster
       ridge      = 0,    # weight kappa of the ridge penalty on the group means
       xi         = NULL, # common mean towards which the ridge penalty shrinks the group means
-      ## covariance models tying the components: one matrix shared by all of them ("_shared"), or
-      ## one matrix up to a scale factor per component ("_proportional"), and its structure
+      ## tied covariances: one matrix shared by all components, or proportional matrices
       tied       = function() grepl("_(shared|proportional)$", private$covariance),
       structure  = function() sub("_(shared|proportional)$", "", private$covariance),
-      ## a component started from scratch on weights w (its own intercept as group mean); with tied
-      ## covariances, a component with a fixed precision matrix, updated by the mixture at the start
-      ## of each of its EM iterations
+      ## a new component on weights w (tied covariances: fixed covariance, updated by the mixture)
       new_component = function(responses, offsets, w, control) {
         mu_k <- setNames(matrix(1, nrow(responses), ncol = 1), 'Intercept')
         if (private$tied()) {
@@ -55,17 +52,11 @@ PLNmixturefit <-
                "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
                "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
       },
-      ## M step of tied covariance matrices, given the posterior probabilities, the variational
-      ## parameters and the group means. With W_k the residual covariance of component k weighted by
-      ## the posterior probabilities (n_k their sum; plus kappa (mu_k - xi)(mu_k - xi)' with the ridge
-      ## penalty), Sigma_k = lambda_k D maximizes the bound for
-      ##   D = sum_k W_k / (n lambda_k), constrained to the structure, and lambda_k = tr(D^-1 W_k) / (n_k p),
-      ## lambda_k = 1 for a shared matrix. Proportional matrices alternate both updates, which converges
-      ## to the maximum (the bound is concave in log lambda and log D).
+      ## M step of the tied covariances Sigma_k = lambda_k D (lambda_k = 1 when shared)
       update_tied_covariances = function() {
         n_k  <- colSums(private$tau)
         full <- private$structure() == "full"
-        ## residual covariances (only their diagonal if the structure is diagonal or spherical)
+        ## weighted residual covariances (diagonal only, unless full)
         W <- lapply(seq_len(self$k), function(k) {
           tau_k <- private$tau[, k]
           comp  <- private$comp[[k]]
@@ -83,7 +74,7 @@ PLNmixturefit <-
         if (endsWith(private$covariance, "_proportional")) {
           for (i in 1:100) {
             D_inv  <- if (full) solve(D) else 1 / D
-            lambda_new <- map_dbl(W, function(W_k) sum(D_inv * W_k)) / (n_k * self$p) # tr(D^-1 W_k)
+            lambda_new <- map_dbl(W, function(W_k) sum(D_inv * W_k)) / (n_k * self$p)
             D <- shape(lambda_new)
             done <- max(abs(lambda_new - lambda) / lambda) < 1e-8
             lambda <- lambda_new
@@ -96,14 +87,11 @@ PLNmixturefit <-
         dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
         for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = lambda[k] * D, Omega = D_inv / lambda[k])
       },
-      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): a finite optimum for the
-      ## means of the species absent from a cluster (which otherwise drift towards -Inf, slowing the EM loop down).
-      ## Scaled by Omega_k, it keeps a closed form for mu_k, (n_k mean_k + kappa xi) / (n_k + kappa) without
-      ## covariates, free of Omega_k: the components profile their mean so (builtin backend). It is the MAP under
-      ## the prior mu_k ~ N(xi, Sigma_k / kappa). The common mean xi maximizes it,
-      ## xi = (sum_k Omega_k)^-1 sum_k Omega_k mu_k (the mean of the mu_k weighted by 1 / lambda_k when tied).
+      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): kappa sets its weight,
+      ## xi is the common mean the mu_k are shrunk towards (estimated). It keeps finite the means of species
+      ## absent from a cluster.
       mu_k = function() do.call(rbind, lapply(private$comp, function(C) as.numeric(C$model_par$B))),
-      ## precision matrix of component k, as a p x p matrix (spherical components store a scalar)
+      ## precision matrix of component k, as a p x p matrix
       Omega_k = function(k) {
         Omega <- as.matrix(private$comp[[k]]$model_par$Omega)
         if (length(Omega) == 1) diag(as.numeric(Omega), self$p) else Omega
@@ -111,12 +99,12 @@ PLNmixturefit <-
       update_xi = function() {
         mu <- private$mu_k()
         Omega <- lapply(seq_len(self$k), private$Omega_k)
-        ## components not fitted yet (no covariance): the plain mean of the mu_k
+        ## components not fitted yet: plain mean
         if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, self$p)), self$k)
         private$xi <- if (private$structure() == "full")
           as.numeric(solve(Reduce(`+`, Omega), Reduce(`+`, Map(`%*%`, Omega, asplit(mu, 1)))))
         else {
-          omega <- sapply(Omega, diag)  # p x K
+          omega <- sapply(Omega, diag)
           rowSums(omega * t(mu)) / rowSums(omega)
         }
       },
@@ -215,8 +203,7 @@ PLNmixturefit <-
             private$optimize_covariates(responses, covariates, offsets_)
             offsets <- offsets_ + covariates %*% private$Theta
           }
-          ## UPDATE THE COMMON MEAN OF THE RIDGE PENALTY, THE TIED COVARIANCES, THEN THE COMPONENTS
-          ## (AT FIXED COVARIANCE IF TIED)
+          ## UPDATE THE RIDGE CENTER, THE TIED COVARIANCES AND THE COMPONENTS
           config_k <- config
           if (private$ridge > 0) {
             private$update_xi()
@@ -238,7 +225,7 @@ PLNmixturefit <-
               t() %>% .check_boundaries()   # bound away probabilities from 0/1
           }
 
-          ## Assess convergence (penalized bound)
+          ## Assess convergence
           objective[iter]   <- -self$pen_loglik
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
           if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
@@ -504,8 +491,8 @@ PLNmixturefit <-
       #' @field posteriorProb matrix ofposterior probability for cluster belonging
       posteriorProb = function(value) {if (missing(value)) return(private$tau) else private$tau <- value},
       #' @field absent_species a logical matrix, species x clusters: whether the species has no count in the samples of
-      #' the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster tends to
-      #' minus infinity: the bound increases, slowly, as it decreases. `NULL` before the post-treatment.
+      #' the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster is only
+      #' determined by the ridge penalty (see [PLNmixture_param()]). `NULL` before the post-treatment.
       absent_species = function() {private$absent},
       #' @field memberships vector for cluster index
       memberships = function(value) {apply(private$tau, 1, which.max)},
@@ -527,8 +514,7 @@ PLNmixturefit <-
       entropy = function() {self$entropy_latent + self$entropy_clustering},
       #' @field loglik variational lower bound of the loglikelihood
       loglik = function() {sum(self$loglik_vec)},
-      #' @field pen_loglik variational lower bound of the loglikelihood minus the ridge penalty on the group means
-      #' (see [PLNmixture_param()]), the objective maximized
+      #' @field pen_loglik variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized
       pen_loglik = function() {self$loglik - private$ridge_penalty()},
       #' @field loglik_vec element-wise variational lower bound of the loglikelihood
       loglik_vec = function() {

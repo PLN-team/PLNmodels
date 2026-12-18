@@ -23,16 +23,9 @@
 //
 // Ridge (opts.ridge_kappa, opts.ridge_xi): the objective gains the penalty
 //   1/2 tr((B - Xi)' K (B - Xi) Omega),  K = diag(kappa),
-// scaled by Omega, so that the profiled B keeps a closed form free of Omega:
-//   B = (X'WX + K)^{-1} (X'W M + K Xi) = P_X M + B_off.
-// It is the least-squares fit of the data augmented by the d rows (sqrt(K) Xi, sqrt(K)) of
-// unit weight: the gradient w.r.t. M is still W M_res Omega (envelope theorem), the Hessian
-// W Q Omega with the projection Q = I - X P_X, and the M step of Omega is that of the
-// augmented residuals (M_res; sqrt(K) (B - Xi)). With X'W M_res = K (B - Xi), neither B nor
-// M is needed to evaluate the penalty. The returned loglik is the bound, without the penalty.
-// It is the MAP of B under the prior B_j ~ N(Xi, Sigma / kappa_j) (up to its normalizing
-// constant), and gives B a finite optimum where the data alone do not (species absent from
-// a level of a factor).
+// kappa sets the weight per covariate, Xi the value B is shrunk towards. Scaled by Omega,
+// the profiled B stays affine in M (B = P_X M + B_off). The returned loglik is the bound,
+// without the penalty.
 template<typename Traits>
 Rcpp::List builtin_optimize_pln_impl(
     const PlnData & d,

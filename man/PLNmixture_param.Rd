@@ -120,11 +120,8 @@ Default is TRUE in \code{\link[=PLN_param]{PLN_param()}}, \code{\link[=PLNLDA_pa
 \item "ridge_kappa", "ridge_xi" a ridge penalty on the regression coefficients,
 \eqn{-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi) \Omega)} with \eqn{K = \mathrm{diag}(\kappa)}: "ridge_kappa"
 is \eqn{\kappa}, a weight per covariate (or one for all), "ridge_xi" the d x p matrix \eqn{\xi} towards which B is
-shrunk (zero by default). Scaled by Omega, it keeps a closed form for B profiled out of the objective,
-\eqn{(X^\top W X + K)^{-1} (X^\top W M + K \xi)}, free of Omega; it is the MAP of B under the prior
-\eqn{B_j \sim \mathcal{N}(\xi_j, \Sigma / \kappa_j)}. It gives a finite estimate to the coefficient of a
-species absent from a level of a factor. The bound (loglik) is reported without the penalty. Default is no penalty;
-\code{\link[=PLNmixture_param]{PLNmixture_param()}} uses it on the group means
+shrunk (zero by default). It gives a finite estimate to the coefficient of a species absent from a level of a
+factor. The bound (loglik) is reported without the penalty. Builtin backend only; default is no penalty.
 }
 
 The list of parameters \code{config_post} controls the post-treatment processing (for most \verb{PLN*()} functions), with the following entries (defaults may vary depending on the specific function, check \verb{config_post_default_*} for defaults values):
@@ -151,16 +148,12 @@ The models kept are finally polished with a tolerance of 1e-6
 \item "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 \item "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
 improves no model. Default is 5.
-\item "max_candidates" number of candidates tried by the smoothing for each model and direction: the
-splits and merges are ranked by the change of the bound they would bring at fixed latent positions
-(Ward criterion in the metric of the latent variances, and proportions), and only the best ones are
-fitted. Default is 5 (\code{Inf} tries them all).
+\item "max_candidates" number of candidates (splits or merges) tried by the smoothing for each model and
+direction, the most promising ones according to a cheap score. Default is 5 (\code{Inf} tries them all).
 \item "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
 \eqn{-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)}, which shrinks them towards a common
-mean \eqn{\xi} (estimated): \eqn{\mu_k = (n_k \bar{m}_k + \kappa \xi) / (n_k + \kappa)}, with \eqn{n_k} the size of
-cluster k. It gives a finite value to the mean of a species absent from a cluster, which otherwise drifts
-towards \eqn{-\infty} and slows the EM loop down. Default is 0.01 with the builtin backend (the only one
-supporting it), 0 (no penalty) otherwise. The criteria (loglik, BIC, ICL) are computed at the penalized estimate.
+mean \eqn{\xi} (estimated). It keeps finite the mean of a species absent from a cluster. Default is 0.01
+with the builtin backend (the only one supporting it), 0 (no penalty) otherwise.
 }
 
 Until version 1.3.2, the EM loop of the mixture was controlled by \code{ftol_em} and \code{maxit_em}, which the PLN

@@ -30,11 +30,7 @@
 // (structural zeros, no finite optimum: B -> -inf) keeps the self-limiting cell-wise step
 // in that direction, instead of a Newton step of constant length towards -inf (then 0/0
 // once A underflows).
-// With a ridge penalty on the profiled B (see builtin_optimize_pln_impl), the penalty is no
-// longer flat along the directions of B: E_j gains its curvature Kc diag(Omega)_jj, with
-// Kc = X'WX (X'WX + K)^-1 K (the term of H Z it adds off the coarse space is neglected: the
-// preconditioner stays symmetric positive definite). The step of B then has a finite
-// length where the data term is flat (species absent from a level).
+// With a ridge penalty on B (see builtin_optimize_pln_impl), E_j gains its curvature Kc.
 // ─────────────────────────────────────────────────────────────────────────────
 struct CoarseB {
     const arma::mat * X = nullptr;
@@ -240,8 +236,8 @@ struct CovTraitsBase {
     // relative residual cg_tol. With a non-empty coarse basis Xc (= X, when B is profiled),
     // the preconditioner is two-level (solve_two_level): the directions of B, the slowest
     // ones of the cell-wise step, are solved exactly at no extra product by Omega. Q is the projection of the profiling of B (`project`,
-    // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, for which Q'WQ = WQ; (X'WX + K)^{-1} X'W with a ridge
-    // penalty of curvature Kc on the coarse space, for which WQ is still symmetric). Each iteration
+    // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, or (X'WX + K)^{-1} X'W with a ridge, Kc its
+    // curvature on the coarse space). Each iteration
     // costs one product by Omega; the step, Q step and Q step Omega are accumulated along
     // the iterations, so that the line search needs no further product.
     // Outputs: the gradient (grad_M, grad_psi), MO = M Omega, the step and its projections.
