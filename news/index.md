@@ -124,6 +124,46 @@ as long.
   backend must now ask for it explicitly, with
   `PLNPCA_param(backend = "nlopt")$config_optim`.
 
+#### `PLNmixture()`
+
+- **The ICL is the classical one** (Biernacki, Celeux and Govaert, 2000,
+  as for the stochastic block model of Daudin, Picard and Robin, 2008):
+  the BIC minus the entropy of the clustering. Since version 0.11.4
+  ([\#71](https://github.com/pln-team/PLNmodels/issues/71)), it also
+  subtracted the entropy of the Gaussian latent layer, which decreases
+  with the number of clusters faster than the penalty grows: on the
+  benchmark data sets, and on simulated mixtures with 4 clusters, the
+  ICL selected the largest number of clusters considered. As
+  [`getBestModel()`](https://pln-team.github.io/PLNmodels/reference/getBestModel.md)
+  uses the ICL by default, so did
+  [`getBestModel()`](https://pln-team.github.io/PLNmodels/reference/getBestModel.md).
+  The posterior probabilities being often close to 0 or 1, the ICL is
+  now often close to the BIC.
+- **[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+  explores the number of clusters better, and faster.** Fits and
+  selected numbers of clusters may differ from earlier versions.
+  - Two starts by default (`init_cl = c("kmeans", "chain")`): the former
+    kmeans on the distances between the variational distributions of the
+    latent positions, and a kmeans on their means completed by a chain
+    of splits from the model with the fewest clusters. Each start is
+    fitted and smoothed on its own, and the collection keeps, for each
+    number of clusters, the model with the best bound. `init_cl` accepts
+    any combination of `"kmeans"`, `"ward.D2"` and `"chain"`;
+    `init_cl = "kmeans"` gives the former single start.
+  - The candidates of the smoothing keep the parameters of the
+    components a split or a merge leaves unchanged, instead of starting
+    all of them from scratch: a pass is 5 to 9 times faster.
+  - Passes are repeated while they replace a model, at most `it_smooth`
+    of them (5 by default, instead of 1 pass); a candidate must improve
+    the bound by more than 1e-4 (relative), and a model is a source of
+    candidates again only after it changed. The trials of the candidates
+    fit the components to a looser tolerance (`ftol_em = 1e-5`), and the
+    models kept are polished at the end (`ftol_out = 1e-6`).
+  - On the benchmark data sets (trichoptera, barents, oaks,
+    `clusters = 1:6` and `1:10`), the bounds are better (by up to 80 per
+    number of clusters, on oaks) and, up to 6 clusters, no longer depend
+    on the random seed, for a similar total time.
+
 ### Uncertainty of the regression coefficients
 
 - **New [`confint()`](https://rdrr.io/r/stats/confint.html),
@@ -209,6 +249,11 @@ as long.
   wrong.
 - [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
   failed when given its initial clusterings (`init_cl`).
+- [`predict()`](https://rdrr.io/r/stats/predict.html) of a
+  `PLNmixturefit` ignored the effect of the covariates when there was
+  only one.
+  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+  failed with a formula stored in a variable, e.g. inside a function.
 - [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
   now refits the subsamples with the settings of the collection.
 - `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.

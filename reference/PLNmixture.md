@@ -74,8 +74,12 @@ myMixtures <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, da
 #> 
 #>  Initialization...
 #> 
-#>  Adjusting 4 PLN mixture models.
+#>  Adjusting 4 PLN mixture models (2 starts) 
 #>  number of cluster = 1 
+    number of cluster = 2 
+    number of cluster = 3 
+    number of cluster = 4 
+    number of cluster = 1 
     number of cluster = 2 
     number of cluster = 3 
     number of cluster = 4 

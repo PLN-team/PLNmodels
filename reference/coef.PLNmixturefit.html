@@ -90,8 +90,13 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting 5 PLN mixture models.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting 5 PLN mixture models (2 starts) </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	number of cluster = 1 
+	number of cluster = 2 
+	number of cluster = 3 
+	number of cluster = 4 
+	number of cluster = 5 
+	number of cluster = 1 
 	number of cluster = 2 
 	number of cluster = 3 
 	number of cluster = 4 
@@ -103,38 +108,38 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span>      [,1] [,2] [,3] [,4] [,5] [,6] [,7] [,8] [,9] [,10] [,11] [,12] [,13] [,14]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      [,15] [,16] [,17]</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN</span>, type <span class="op">=</span> <span class="st">"mixture"</span><span class="op">)</span> <span class="co">## pi</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.16326487 0.33950178 0.22136134 0.23505568 0.04081633</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8166411 0.1833589</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN</span>, type <span class="op">=</span> <span class="st">"means"</span><span class="op">)</span> <span class="co">## mu</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Intercept Intercept.1 Intercept.2 Intercept.3 Intercept.4</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che  -5.655117 -18.8635653 -19.7346081  -5.7827330 -20.2929373</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc  -5.695170 -18.8635680 -19.7346082  -6.4772865  -8.4919834</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym  -3.711443  -2.0544514  -3.6918095  -2.6554977  -6.2037760</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys  -5.643442  -6.1072412 -19.7346082  -5.3678079 -20.2929373</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy  -1.062597  -0.7096789  -0.2175837  -0.4571496  -0.2098309</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga  -5.651854  -3.6294594  -3.5389315  -3.5173924  -7.3737322</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo  -5.651854 -18.8610475 -19.7346082  -4.6769837  -6.5242122</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath  -4.929951  -6.1037149  -7.0235698  -4.6752944  -7.8059512</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea  -5.655117 -18.8635680 -19.7346082  -6.4717578  -6.8768082</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced  -3.349581  -3.1991316  -4.7409351  -2.9867764  -5.6485840</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set  -3.176233  -4.6677559  -5.6070043  -2.8556893  -3.6126682</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All  -5.662264  -3.8374742  -4.3444396  -4.6923717  -8.5427463</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han  -2.205099  -3.0474358  -4.9075551 -16.5461064  -4.6786144</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo  -3.646516  -6.7548518 -19.7346082  -5.1158643  -3.5992012</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp  -1.623182  -5.2912327  -5.0376854  -3.9689202  -2.4358002</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve -16.723466  -6.3186608  -7.3478555  -5.0925425  -7.8059512</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta  -2.364994  -2.3344186  -2.9517319  -2.7140729  -5.7671265</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Intercept Intercept.1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che -7.1618858 -20.1661902</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc -8.3341274  -7.7107244</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym -2.6804249  -4.8711107</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys -6.5847380  -8.4252967</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy -0.5083692  -0.9250807</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga -3.7185793  -6.9671013</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo -6.4249533  -6.3417417</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath -5.8071588  -7.2361892</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea -7.5737020  -7.1384180</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced -3.5434796  -4.5482950</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set -4.4590795  -3.3371839</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All -4.3616993  -7.7461464</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han -4.2379122  -3.3917884</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo -6.6675075  -3.6419487</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp -4.9187336  -1.6973664</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve -6.3460275  -8.0667472</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta -2.7483525  -3.5664146</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myPLN</span>, type <span class="op">=</span> <span class="st">"covariance"</span><span class="op">)</span> <span class="co">## Sigma</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[1]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 17 x 17 sparse Matrix of class "dgCMatrix"</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   [[ suppressing 17 column names ‘Che’, ‘Hyc’, ‘Hym’ ... ]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.2029952 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.2029952 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.2029952 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.2029952 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.2029952 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.2029952 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.2029952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.7185062 .         .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.7185062 .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.7185062 .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.7185062 .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.7185062 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.7185062 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.7185062</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .         .         .         .         .        </span>
@@ -153,13 +158,13 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.2029952 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.2029952 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.2029952 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.2029952 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.2029952 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.2029952 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.2029952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.7185062 .         .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.7185062 .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.7185062 .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.7185062 .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.7185062 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.7185062 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.7185062</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
@@ -178,21 +183,21 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.2029952 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.2029952 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.2029952</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.7185062 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.7185062 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.7185062</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [[2]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 17 x 17 sparse Matrix of class "dgCMatrix"</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   [[ suppressing 17 column names ‘Che’, ‘Hyc’, ‘Hym’ ... ]]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.4683601 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.4683601 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.4683601 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.4683601 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.4683601 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.4683601 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.4683601</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.9637028 .         .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.9637028 .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.9637028 .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.9637028 .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.9637028 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.9637028 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.9637028</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .         .         .         .         .        </span>
@@ -211,13 +216,13 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.4683601 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.4683601 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.4683601 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.4683601 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.4683601 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.4683601 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.4683601</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.9637028 .         .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.9637028 .         .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.9637028 .         .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.9637028 .         .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.9637028 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.9637028 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.9637028</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
@@ -236,183 +241,9 @@
 <span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .        </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.4683601 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.4683601 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.4683601</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [[3]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17 x 17 sparse Matrix of class "dgCMatrix"</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   [[ suppressing 17 column names ‘Che’, ‘Hyc’, ‘Hym’ ... ]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.4802205 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.4802205 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.4802205 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.4802205 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.4802205 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.4802205 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.4802205</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.4802205 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.4802205 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.4802205 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.4802205 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.4802205 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.4802205 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.4802205</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.4802205 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.4802205 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.4802205</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [[4]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17 x 17 sparse Matrix of class "dgCMatrix"</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   [[ suppressing 17 column names ‘Che’, ‘Hyc’, ‘Hym’ ... ]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.05056865 .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .          0.05056865 .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .          .          0.05056865 .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .          .          .          0.05056865 .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .          .          .          .          0.05056865 .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .          .          .          .          .          0.05056865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                      </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo 0.05056865 .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .          0.05056865 .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .          .          0.05056865 .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .          .          .          0.05056865 .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .          .          .          .          0.05056865 .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .          .          .          .          .          0.05056865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .          .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .          .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han 0.05056865 .          .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .          0.05056865 .          .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .          .          0.05056865 .          .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .          .          .          0.05056865 .         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .          .          .          .          0.05056865</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [[5]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 17 x 17 sparse Matrix of class "dgCMatrix"</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   [[ suppressing 17 column names ‘Che’, ‘Hyc’, ‘Hym’ ... ]]</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che 0.2044909 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         0.2044909 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         0.2044909 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         0.2044909 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         0.2044909 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         0.2044909 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         0.2044909</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                                                          </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath 0.2044909 .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         0.2044909 .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         0.2044909 .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .         0.2044909 .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .         .         0.2044909 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .         .         .         0.2044909 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .         .         .         .         0.2044909</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         .         .         .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                                  </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Che .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hyc .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hym .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hys .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Psy .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Aga .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Glo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ath .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Cea .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Ced .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Set .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> All .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Han .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hfo .         .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.2044909 .         .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.2044909 .        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.2044909</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hsp 0.9637028 .         .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Hve .         0.9637028 .        </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Sta .         .         0.9637028</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

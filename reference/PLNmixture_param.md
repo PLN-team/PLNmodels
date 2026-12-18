@@ -10,7 +10,7 @@ PLNmixture_param(
   backend = c("builtin", "nlopt", "torch"),
   trace = 1,
   covariance = "spherical",
-  init_cl = "kmeans",
+  init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
   config_post = list(),
@@ -37,15 +37,30 @@ PLNmixture_param(
 
 - init_cl:
 
-  The initial clustering to apply. Either 'kmeans', 'ward.D2'
-  (hierarchical clustering) or user-defined clusterings: a list with one
-  vector of labels per number of clusters considered (or a single vector
-  when only one number of clusters is considered). Default is 'kmeans'.
+  The initial clusterings. Either user-defined clusterings (a list with
+  one vector of labels per number of clusters considered, or a single
+  vector when only one number of clusters is considered), or one or
+  several starts among 'kmeans', 'ward.D2' and 'chain', computed from
+  the latent positions of a PLN model: 'kmeans' and 'ward.D2'
+  (hierarchical clustering) cluster the distances between their
+  variational distributions; 'chain' runs a kmeans on their means, then
+  splits one component at a time from the model with the fewest
+  clusters, proposing this chain of splits to each number of clusters.
+  Each start is fitted and smoothed on its own, and the collection
+  keeps, for each number of clusters, the model with the best bound.
+  Default is `c("kmeans", "chain")`.
 
 - smoothing:
 
-  The smoothing to apply. Either, 'none', forward', 'backward' or
-  'both'. Default is 'both'.
+  The smoothing to apply. Either 'none', 'forward', 'backward' or
+  'both'. Default is 'both'. Going forward, the model with k clusters is
+  proposed to the slot k + 1 after splitting one of its components;
+  going backward, after merging two of its components (among the 30
+  pairs with the closest means). Each candidate keeps the parameters of
+  the components left unchanged and starts the new ones from scratch; it
+  replaces the model of its slot if its bound is better (by more than
+  1e-4, relative). A model is a source of candidates again only after it
+  changed.
 
 - config_optim:
 
@@ -246,13 +261,14 @@ components, with the defaults of
 [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md):
 
 - "ftol_out" EM loop of the mixture stops when the objective changes by
-  less than ftol_out (relative). Default is 1e-3
+  less than ftol_out (relative). Default is 1e-3. The models kept are
+  finally polished with a tolerance of 1e-6
 
 - "maxit_out" EM loop of the mixture stops when the number of iterations
   exceeds maxit_out. Default is 50
 
-- "it_smooth" number of the iterations of the smoothing procedure.
-  Default is 1.
+- "it_smooth" maximal number of passes of the smoothing procedure, which
+  stops as soon as a pass improves no model. Default is 5.
 
 Until version 1.3.2, the EM loop of the mixture was controlled by
 `ftol_em` and `maxit_em`, which the PLN components then shared (loose

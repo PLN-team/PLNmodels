@@ -95,6 +95,18 @@
 <ul><li>
 <strong><code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> uses the <code>"builtin"</code> backend by default</strong> (a profiled trust-region Newton; it used <code>"nlopt"</code>), now preconditioned by species blocks, and safeguarded against a bug that could stop it far from the optimum. On the benchmark data sets, it reaches a higher bound than <code>"nlopt"</code> at 22 ranks out of 24, in about half the time on small and moderate data and in a similar time on large data. To get the former behavior back: <code>PLNPCA_param(backend = "nlopt")</code>. Code that uses <code>PLNPCA_param()$config_optim</code> as a configuration of the <code>"nlopt"</code> backend must now ask for it explicitly, with <code>PLNPCA_param(backend = "nlopt")$config_optim</code>.</li>
 </ul></div>
+<div class="section level4">
+<h4 id="plnmixture-1-4-0"><code>PLNmixture()</code><a class="anchor" aria-label="anchor" href="#plnmixture-1-4-0"></a></h4>
+<ul><li>
+<strong>The ICL is the classical one</strong> (Biernacki, Celeux and Govaert, 2000, as for the stochastic block model of Daudin, Picard and Robin, 2008): the BIC minus the entropy of the clustering. Since version 0.11.4 (<a href="https://github.com/pln-team/PLNmodels/issues/71" class="external-link">#71</a>), it also subtracted the entropy of the Gaussian latent layer, which decreases with the number of clusters faster than the penalty grows: on the benchmark data sets, and on simulated mixtures with 4 clusters, the ICL selected the largest number of clusters considered. As <code><a href="../reference/getBestModel.html">getBestModel()</a></code> uses the ICL by default, so did <code><a href="../reference/getBestModel.html">getBestModel()</a></code>. The posterior probabilities being often close to 0 or 1, the ICL is now often close to the BIC.</li>
+<li>
+<strong><code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> explores the number of clusters better, and faster.</strong> Fits and selected numbers of clusters may differ from earlier versions.
+<ul><li>Two starts by default (<code>init_cl = c("kmeans", "chain")</code>): the former kmeans on the distances between the variational distributions of the latent positions, and a kmeans on their means completed by a chain of splits from the model with the fewest clusters. Each start is fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the best bound. <code>init_cl</code> accepts any combination of <code>"kmeans"</code>, <code>"ward.D2"</code> and <code>"chain"</code>; <code>init_cl = "kmeans"</code> gives the former single start.</li>
+<li>The candidates of the smoothing keep the parameters of the components a split or a merge leaves unchanged, instead of starting all of them from scratch: a pass is 5 to 9 times faster.</li>
+<li>Passes are repeated while they replace a model, at most <code>it_smooth</code> of them (5 by default, instead of 1 pass); a candidate must improve the bound by more than 1e-4 (relative), and a model is a source of candidates again only after it changed. The trials of the candidates fit the components to a looser tolerance (<code>ftol_em = 1e-5</code>), and the models kept are polished at the end (<code>ftol_out = 1e-6</code>).</li>
+<li>On the benchmark data sets (trichoptera, barents, oaks, <code>clusters = 1:6</code> and <code>1:10</code>), the bounds are better (by up to 80 per number of clusters, on oaks) and, up to 6 clusters, no longer depend on the random seed, for a similar total time.</li>
+</ul></li>
+</ul></div>
 </div>
 <div class="section level3">
 <h3 id="uncertainty-of-the-regression-coefficients-1-4-0">Uncertainty of the regression coefficients<a class="anchor" aria-label="anchor" href="#uncertainty-of-the-regression-coefficients-1-4-0"></a></h3>
@@ -130,6 +142,8 @@
 <li>The variational variance of the off-diagonal entries of <code>Omega</code> was wrong.</li>
 <li>
 <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> failed when given its initial clusterings (<code>init_cl</code>).</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> of a <code>PLNmixturefit</code> ignored the effect of the covariates when there was only one. <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> failed with a formula stored in a variable, e.g. inside a function.</li>
 <li>
 <code><a href="../reference/stability_selection.html">stability_selection()</a></code> now refits the subsamples with the settings of the collection.</li>
 <li>

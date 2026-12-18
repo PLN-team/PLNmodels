@@ -95,8 +95,11 @@ the class
 
 - `ICL`:
 
-  variational lower bound of the ICL (include entropy of both the
-  clustering and latent distributions)
+  variational lower bound of the ICL (Biernacki, Celeux and Govaert,
+  2000): the BIC minus the entropy of the clustering. The Gaussian
+  latent layer is integrated out, as in the bound (its entropy is part
+  of `loglik`), as is done for the stochastic block model (Daudin,
+  Picard and Robin, 2008).
 
 - `R_squared`:
 
@@ -131,6 +134,12 @@ the class
 - [`PLNmixturefit$new()`](#method-PLNmixturefit-initialize)
 
 - [`PLNmixturefit$optimize()`](#method-PLNmixturefit-optimize)
+
+- [`PLNmixturefit$split()`](#method-PLNmixturefit-split)
+
+- [`PLNmixturefit$merge()`](#method-PLNmixturefit-merge)
+
+- [`PLNmixturefit$prune()`](#method-PLNmixturefit-prune)
 
 - [`PLNmixturefit$predict()`](#method-PLNmixturefit-predict)
 
@@ -219,6 +228,98 @@ Optimize a `PLNmixturefit` model
 - `config`:
 
   a list for controlling the optimization
+
+------------------------------------------------------------------------
+
+### `PLNmixturefit$split()`
+
+Candidate model with one more component, obtained by splitting a
+component in two. The two halves start from scratch on their members;
+the other components, as well as the covariate effects, start from their
+current values.
+
+#### Usage
+
+    PLNmixturefit$split(responses, offsets, k_, moved, control)
+
+#### Arguments
+
+- `responses`:
+
+  the matrix of responses common to every models
+
+- `offsets`:
+
+  the matrix of offsets common to every models
+
+- `k_`:
+
+  index of the component to split
+
+- `moved`:
+
+  logical vector, the samples of component `k_` moved to the new
+  component
+
+- `control`:
+
+  a list-like structure for controlling the fit, see
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)
+
+#### Returns
+
+a new `PLNmixturefit`, not optimized
+
+------------------------------------------------------------------------
+
+### `PLNmixturefit$merge()`
+
+Candidate model with one less component, obtained by merging two
+components. The merged component starts from scratch on its members; the
+other components, as well as the covariate effects, start from their
+current values.
+
+#### Usage
+
+    PLNmixturefit$merge(responses, offsets, i, j, control)
+
+#### Arguments
+
+- `responses`:
+
+  the matrix of responses common to every models
+
+- `offsets`:
+
+  the matrix of offsets common to every models
+
+- `i, j`:
+
+  indices of the components to merge
+
+- `control`:
+
+  a list-like structure for controlling the fit, see
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)
+
+#### Returns
+
+a new `PLNmixturefit`, not optimized
+
+------------------------------------------------------------------------
+
+### `PLNmixturefit$prune()`
+
+The model without its empty components (to which no sample is assigned),
+or the model itself if it has none.
+
+#### Usage
+
+    PLNmixturefit$prune()
+
+#### Returns
+
+a `PLNmixturefit`
 
 ------------------------------------------------------------------------
 

@@ -138,7 +138,9 @@ See the documentation for ...</p>
 
 
     <dt><code>ICL</code></dt>
-<dd><p>variational lower bound of the ICL (include entropy of both the clustering and latent distributions)</p></dd>
+<dd><p>variational lower bound of the ICL (Biernacki, Celeux and Govaert, 2000): the BIC minus the
+entropy of the clustering. The Gaussian latent layer is integrated out, as in the bound (its entropy is part
+of <code>loglik</code>), as is done for the stochastic block model (Daudin, Picard and Robin, 2008).</p></dd>
 
 
     <dt><code>R_squared</code></dt>
@@ -174,6 +176,9 @@ See the documentation for ...</p>
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 <p></p><ul><li><p><a href="#method-PLNmixturefit-initialize"><code>PLNmixturefit$new()</code></a></p></li>
 <li><p><a href="#method-PLNmixturefit-optimize"><code>PLNmixturefit$optimize()</code></a></p></li>
+<li><p><a href="#method-PLNmixturefit-split"><code>PLNmixturefit$split()</code></a></p></li>
+<li><p><a href="#method-PLNmixturefit-merge"><code>PLNmixturefit$merge()</code></a></p></li>
+<li><p><a href="#method-PLNmixturefit-prune"><code>PLNmixturefit$prune()</code></a></p></li>
 <li><p><a href="#method-PLNmixturefit-predict"><code>PLNmixturefit$predict()</code></a></p></li>
 <li><p><a href="#method-PLNmixturefit-plot_clustering_data"><code>PLNmixturefit$plot_clustering_data()</code></a></p></li>
 <li><p><a href="#method-PLNmixturefit-plot_clustering_pca"><code>PLNmixturefit$plot_clustering_pca()</code></a></p></li>
@@ -246,10 +251,86 @@ See the documentation for ...</p>
 
 </div>
 
+<p></p><hr><a id="method-PLNmixturefit-split"></a><div class="section">
+<h3 id="plnmixturefit-split-"><code>PLNmixturefit$split()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-split-"></a></h3>
+<p>Candidate model with one more component, obtained by splitting a component
+in two. The two halves start from scratch on their members; the other components, as
+well as the covariate effects, start from their current values.</p><div class="section">
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">split</span><span class="op">(</span><span class="va">responses</span>, <span class="va">offsets</span>, <span class="va">k_</span>, <span class="va">moved</span>, <span class="va">control</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>responses</code></dt>
+<dd><p>the matrix of responses common to every models</p></dd>
+
+      <dt><code>offsets</code></dt>
+<dd><p>the matrix of offsets common to every models</p></dd>
+
+      <dt><code>k_</code></dt>
+<dd><p>index of the component to split</p></dd>
+
+      <dt><code>moved</code></dt>
+<dd><p>logical vector, the samples of component <code>k_</code> moved to the new component</p></dd>
+
+      <dt><code>control</code></dt>
+<dd><p>a list-like structure for controlling the fit, see <code><a href="PLNmixture_param.html">PLNmixture_param()</a></code></p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
+<p>a new <code>PLNmixturefit</code>, not optimized</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-PLNmixturefit-merge"></a><div class="section">
+<h3 id="plnmixturefit-merge-"><code>PLNmixturefit$merge()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-merge-"></a></h3>
+<p>Candidate model with one less component, obtained by merging two
+components. The merged component starts from scratch on its members; the other
+components, as well as the covariate effects, start from their current values.</p><div class="section">
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">merge</span><span class="op">(</span><span class="va">responses</span>, <span class="va">offsets</span>, <span class="va">i</span>, <span class="va">j</span>, <span class="va">control</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>responses</code></dt>
+<dd><p>the matrix of responses common to every models</p></dd>
+
+      <dt><code>offsets</code></dt>
+<dd><p>the matrix of offsets common to every models</p></dd>
+
+      <dt><code>i, j</code></dt>
+<dd><p>indices of the components to merge</p></dd>
+
+      <dt><code>control</code></dt>
+<dd><p>a list-like structure for controlling the fit, see <code><a href="PLNmixture_param.html">PLNmixture_param()</a></code></p></dd>
+
+
+</dl><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-1">Returns<a class="anchor" aria-label="anchor" href="#returns-1"></a></h4>
+<p>a new <code>PLNmixturefit</code>, not optimized</p>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-PLNmixturefit-prune"></a><div class="section">
+<h3 id="plnmixturefit-prune-"><code>PLNmixturefit$prune()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-prune-"></a></h3>
+<p>The model without its empty components (to which no sample is assigned),
+or the model itself if it has none.</p><div class="section">
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">prune</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="returns-2">Returns<a class="anchor" aria-label="anchor" href="#returns-2"></a></h4>
+<p>a <code>PLNmixturefit</code></p>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-PLNmixturefit-predict"></a><div class="section">
 <h3 id="plnmixturefit-predict-"><code>PLNmixturefit$predict()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-predict-"></a></h3>
 <p>Predict group of new samples</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">predict</span><span class="op">(</span></span>
 <span>  <span class="va">newdata</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"posterior"</span>, <span class="st">"response"</span>, <span class="st">"position"</span><span class="op">)</span>,</span>
@@ -258,7 +339,7 @@ See the documentation for ...</p>
 <span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sys.parent.html" class="external-link">parent.frame</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>A data frame in which to look for variables, offsets and counts with which to predict.</p></dd>
 
@@ -286,14 +367,14 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-plot_clustering_data"></a><div class="section">
 <h3 id="plnmixturefit-plot-clustering-data-"><code>PLNmixturefit$plot_clustering_data()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-plot-clustering-data-"></a></h3>
 <p>Plot the matrix of expected mean counts (without offsets, without covariate effects) reordered according the inferred clustering</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">plot_clustering_data</span><span class="op">(</span></span>
 <span>  main <span class="op">=</span> <span class="st">"Expected counts reorder by clustering"</span>,</span>
 <span>  plot <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  log_scale <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>main</code></dt>
 <dd><p>character. A title for the plot.  An hopefully appropriate title will be used by default.</p></dd>
 
@@ -306,7 +387,7 @@ with weights equal to the posterior probabilities.</p></dd>
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
+<h4 id="returns-3">Returns<a class="anchor" aria-label="anchor" href="#returns-3"></a></h4>
 <p>a <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2::ggplot</a></code> graphic</p>
 </div>
 
@@ -315,13 +396,13 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-plot_clustering_pca"></a><div class="section">
 <h3 id="plnmixturefit-plot-clustering-pca-"><code>PLNmixturefit$plot_clustering_pca()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-plot-clustering-pca-"></a></h3>
 <p>Plot the individual map of a PCA performed on the latent coordinates, where individuals are colored according to the memberships</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">plot_clustering_pca</span><span class="op">(</span></span>
 <span>  main <span class="op">=</span> <span class="st">"Clustering labels in Individual Factor Map"</span>,</span>
 <span>  plot <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>main</code></dt>
 <dd><p>character. A title for the plot. An hopefully appropriate title will be used by default.</p></dd>
 
@@ -331,7 +412,7 @@ with weights equal to the posterior probabilities.</p></dd>
 
 </dl><p></p></div>
 </div><p></p><div class="section">
-<h4 id="returns-1">Returns<a class="anchor" aria-label="anchor" href="#returns-1"></a></h4>
+<h4 id="returns-4">Returns<a class="anchor" aria-label="anchor" href="#returns-4"></a></h4>
 <p>a <code><a href="https://ggplot2.tidyverse.org/reference/ggplot.html" class="external-link">ggplot2::ggplot</a></code> graphic</p>
 </div>
 
@@ -340,7 +421,7 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-postTreatment"></a><div class="section">
 <h3 id="plnmixturefit-posttreatment-"><code>PLNmixturefit$postTreatment()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-posttreatment-"></a></h3>
 <p>Update fields after optimization</p><div class="section">
-<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
+<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">postTreatment</span><span class="op">(</span></span>
 <span>  <span class="va">responses</span>,</span>
 <span>  <span class="va">covariates</span>,</span>
@@ -351,7 +432,7 @@ with weights equal to the posterior probabilities.</p></dd>
 <span>  <span class="va">nullModel</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>responses</code></dt>
 <dd><p>the matrix of responses common to every models</p></dd>
 
@@ -382,7 +463,7 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-show"></a><div class="section">
 <h3 id="plnmixturefit-show-"><code>PLNmixturefit$show()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-show-"></a></h3>
 <p>User friendly print method</p><div class="section">
-<h4 id="usage-6">Usage<a class="anchor" aria-label="anchor" href="#usage-6"></a></h4>
+<h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">show</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -391,7 +472,7 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-print"></a><div class="section">
 <h3 id="plnmixturefit-print-"><code>PLNmixturefit$print()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-print-"></a></h3>
 <p>User friendly print method</p><div class="section">
-<h4 id="usage-7">Usage<a class="anchor" aria-label="anchor" href="#usage-7"></a></h4>
+<h4 id="usage-10">Usage<a class="anchor" aria-label="anchor" href="#usage-10"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">print</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div>
 
@@ -400,10 +481,10 @@ with weights equal to the posterior probabilities.</p></dd>
 <p></p><hr><a id="method-PLNmixturefit-clone"></a><div class="section">
 <h3 id="plnmixturefit-clone-"><code>PLNmixturefit$clone()</code><a class="anchor" aria-label="anchor" href="#plnmixturefit-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-8">Usage<a class="anchor" aria-label="anchor" href="#usage-8"></a></h4>
+<h4 id="usage-11">Usage<a class="anchor" aria-label="anchor" href="#usage-11"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefit</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

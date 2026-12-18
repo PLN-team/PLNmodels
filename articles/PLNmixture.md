@@ -158,8 +158,11 @@ vignette](https://pln-team.github.io/PLNmodels/articles/PLN.md)).
 
 #### Adjusting a collection of fits
 
-We fit a collection of $`K=5`$ models with one iteration of forward
-smoothing of the log-likelihood as follows:
+We fit a collection of models with 1 to 4 clusters as follows. By
+default, the collection is fitted from two starts, then smoothed along
+the number of clusters by splitting and merging components; for each
+number of clusters, the model with the best bound is kept (see
+[`?PLNmixture_param`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)):
 
 ``` r
 
@@ -173,11 +176,11 @@ mixture_models <- PLNmixture(
     ## 
     ##  Initialization...
     ## 
-    ##  Adjusting 4 PLN mixture models.
-    ##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 
+    ##  Adjusting 4 PLN mixture models (2 starts) 
+    ##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4   number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 
     ## 
     ##  Smoothing PLN mixture models.
-    ##    Going backward +++                                                                                                       Going forward +++                                                                                                    
+    ##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward ++                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                    
     ##  Post-treatments
     ##  DONE!
 
@@ -203,7 +206,7 @@ mixture_models
     ## ========================================================
     ##  - Number of clusters considered: from 1 to 4 
     ##  - Best model (regarding BIC): cluster = 2 
-    ##  - Best model (regarding ICL): cluster = 4
+    ##  - Best model (regarding ICL): cluster = 2
 
 One can also easily access the successive values of the criteria in the
 collection
@@ -215,10 +218,10 @@ mixture_models$criteria %>% knitr::kable()
 
 | param | nb_param |    loglik |       BIC |       ICL |
 |------:|---------:|----------:|----------:|----------:|
-|     1 |       18 | -1158.438 | -1193.465 | -2154.688 |
-|     2 |       37 | -1104.167 | -1176.165 | -1981.967 |
-|     3 |       56 | -1070.265 | -1179.236 | -1887.308 |
-|     4 |       75 | -1038.378 | -1184.322 | -1745.029 |
+|     1 |       18 | -1158.438 | -1193.465 | -1193.465 |
+|     2 |       37 | -1104.141 | -1176.139 | -1176.290 |
+|     3 |       56 | -1070.263 | -1179.234 | -1179.245 |
+|     4 |       75 | -1037.810 | -1183.753 | -1185.536 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -230,10 +233,10 @@ mixture_models$convergence  %>% knitr::kable()
 
 |       | param | nb_param | objective | convergence  | outer_iterations |
 |:------|------:|:---------|:----------|:-------------|:-----------------|
-| out   |     1 | 18       | 1158.438  | 1.194693e-11 | 2                |
-| elt   |     2 | 37       | 1104.167  | 7.01411e-06  | 2                |
-| elt.1 |     3 | 56       | 1070.265  | 2.342222e-05 | 2                |
-| elt.2 |     4 | 75       | 1038.378  | 4.316465e-05 | 2                |
+| out   |     1 | 18       | 1158.438  | 2.551588e-15 | 2                |
+| elt   |     2 | 37       | 1104.141  | 1.652384e-09 | 2                |
+| elt.1 |     3 | 56       | 1070.263  | 1.636325e-09 | 2                |
+| elt.2 |     4 | 75       | 1037.81   | 6.067059e-08 | 5                |
 
 A visual representation of the optimization can be obtained be
 representing the objective function
@@ -322,8 +325,8 @@ using active binding or `S3` methods:
 myMix_BIC$memberships
 ```
 
-    ##  [1] 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 1 2 2 2 2 2 2 2 1 1 1 1 1 1 1
-    ## [39] 1 1 1 1 1 1 1 1 1 1 2
+    ##  [1] 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 2 1 1 1 1 1 1 1 2 2 2 2 2 2 2
+    ## [39] 2 2 2 2 2 2 2 2 2 2 1
 
 - the group proportions:
 
@@ -332,7 +335,7 @@ myMix_BIC$memberships
 myMix_BIC$mixtureParam
 ```
 
-    ## [1] 0.8163265 0.1836735
+    ## [1] 0.1833589 0.8166411
 
 - the posterior probabilities (often close to the boundaries
   $`\{0,1\}`$):
@@ -342,14 +345,14 @@ myMix_BIC$mixtureParam
 myMix_BIC$posteriorProb %>% head() %>% knitr::kable(digits = 3)
 ```
 
-|     |     |
-|----:|----:|
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
+|       |       |
+|------:|------:|
+| 0.003 | 0.997 |
+| 0.000 | 1.000 |
+| 0.000 | 1.000 |
+| 0.000 | 1.000 |
+| 0.000 | 1.000 |
+| 0.000 | 1.000 |
 
 - a list of $`K`$$`p \times p`$ covariance matrices
   $`\hat{\boldsymbol{\Sigma}}`$ (here spherical variances):
@@ -361,19 +364,19 @@ sigma(myMix_BIC) %>% purrr::map(as.matrix) %>% purrr::map(diag)
 
     ## [[1]]
     ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 
+    ## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 
     ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 0.7180404 
+    ## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 
     ##       Sta 
-    ## 0.7180404 
+    ## 0.9637028 
     ## 
     ## [[2]]
-    ##      Che      Hyc      Hym      Hys      Psy      Aga      Glo      Ath 
-    ## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 
-    ##      Cea      Ced      Set      All      Han      Hfo      Hsp      Hve 
-    ## 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 0.962456 
-    ##      Sta 
-    ## 0.962456
+    ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
+    ## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 
+    ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
+    ## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 
+    ##       Sta 
+    ## 0.7185062
 
 - the regression coefficient matrix and other model of parameters
   (results not shown here, redundant with other fields)
@@ -395,12 +398,12 @@ myMix_BIC$group_means %>% head() %>% knitr::kable(digits = 2)
 
 |     | Intercept | Intercept.1 |
 |:----|----------:|------------:|
-| Che |     -7.16 |      -20.58 |
-| Hyc |     -8.33 |       -7.71 |
-| Hym |     -2.68 |       -4.87 |
-| Hys |     -6.59 |       -8.40 |
-| Psy |     -0.51 |       -0.93 |
-| Aga |     -3.72 |       -6.97 |
+| Che |    -20.17 |       -7.16 |
+| Hyc |     -7.71 |       -8.33 |
+| Hym |     -4.87 |       -2.68 |
+| Hys |     -8.43 |       -6.58 |
+| Psy |     -0.93 |       -0.51 |
+| Aga |     -6.97 |       -3.72 |
 
 In turn, each component of a `PLNmixturefit` is a `PLNfit` object (see
 the corresponding
@@ -414,7 +417,7 @@ myMix_BIC$components[[1]]
     ## A multivariate Poisson Lognormal fit with spherical covariance model.
     ## ==================================================================
     ##  nb_param   loglik      BIC      AIC       ICL
-    ##        18 -828.196 -863.223 -846.196 -1636.077
+    ##        18 -252.602 -287.628 -270.602 -1247.899
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par
@@ -467,12 +470,12 @@ predicted.class %>% head() %>% knitr::kable(digits = 2)
 
 |     |     |
 |----:|----:|
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
-|   1 |   0 |
+|   0 |   1 |
+|   0 |   1 |
+|   0 |   1 |
+|   0 |   1 |
+|   0 |   1 |
+|   0 |   1 |
 
 Setting `type = "response"`, we can predict the most likely cluster
 $`\hat{k} = \arg\max_{k = 1\dots K} \{ \hat{\pi_k}\}`$ instead:
@@ -485,9 +488,9 @@ predicted.class
 ```
 
     ##  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 
-    ##  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  2  1  2  2 
+    ##  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1  2  1  1 
     ## 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 
-    ##  2  2  2  2  2  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  2 
+    ##  1  1  1  1  1  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1 
     ## Levels: 1 2
 
 We can assess that the predictions are quite similar to the real group
