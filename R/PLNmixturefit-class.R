@@ -490,7 +490,7 @@ PLNmixturefit <-
       #' @field n number of samples
       n = function() {nrow(private$tau)},
       #' @field p number of dimensions of the latent space
-      p = function() {ncol(self$model_par$Theta)},
+      p = function() {ncol(private$Theta)},
       #' @field k number of components
       k = function() {length(private$comp)},
       #' @field d number of covariates
