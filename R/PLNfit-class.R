@@ -317,7 +317,7 @@ PLNfit <- R6Class(
         args <- list(data = data,
                      params = c(start, private$fixed_params()),
                      config = config)
-        do.call(private$optimizer$main, args)[c("B", "Omega")]
+        do.call(private$optimizer_fn("main"), args)[c("B", "Omega")]
       }, mc.cores = getOption("mc.cores", 1L))
     },
 
@@ -360,12 +360,14 @@ PLNfit <- R6Class(
       private$R2 <- (loglik - lmin) / (lmax - lmin)
     },
 
-    ## Set optimizer$main and (optionally) optimizer$vestep according to the backend
+    ## Set optimizer$main and (optionally) optimizer$vestep according to the backend. A method of
+    ## the object is stored by its name, resolved by optimizer_fn(): a function stored in a field
+    ## keeps the environment of the original object after a clone
     setup_optimizer = function(backend, nlopt_fn, newton_fn,
                                nlopt_vestep_fn = NULL, newton_vestep_fn = NULL) {
       private$backend <- backend
       private$optimizer$main <- if (backend == "torch") {
-        private$torch_optimize
+        "torch_optimize"
       } else if (backend == "builtin") {
         newton_fn
       } else {
@@ -374,6 +376,12 @@ PLNfit <- R6Class(
       if (!is.null(nlopt_vestep_fn))
         private$optimizer$vestep <-
           if (backend == "builtin") newton_vestep_fn else nlopt_vestep_fn
+    },
+
+    ## The function of the optimizer `which` (a method of the object if stored by its name)
+    optimizer_fn = function(which = "main") {
+      fn <- private$optimizer[[which]]
+      if (is.character(fn)) private[[fn]] else fn
     }
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -461,7 +469,7 @@ PLNfit <- R6Class(
                    params = c(list(B = sweep(private$B, 1, nrm$scales, "*"),
                                    M = private$M, S2 = private$S2), private$fixed_params()),
                    config = config)
-      optim_out <- do.call(private$optimizer$main, args)
+      optim_out <- do.call(private$optimizer_fn("main"), args)
       optim_out$B <- sweep(optim_out$B, 1, nrm$scales, "/")
       do.call(self$update, optim_out)
     },

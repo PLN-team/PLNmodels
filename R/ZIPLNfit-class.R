@@ -141,7 +141,7 @@ ZIPLNfit <- R6Class(
         ### M Step
         # PLN part: B = P_X M is optimal whatever Omega, which is then computed with it
         new_B <- private$optimizer$B(M = parameters$M, X = data$X)
-        new_Omega <- private$optimizer$Omega(
+        new_Omega <- private$optimizer_fn("Omega")(
           M = parameters$M, X = data$X, B = new_B, S2 = parameters$S2
         )
         # ZI part
@@ -541,6 +541,13 @@ ZIPLNfit <- R6Class(
       private$optimizer$MS <- zipln_MS_fn(backend, suffix)
     },
 
+    ## The function of the optimizer `which`: a method of the object is stored by its name, as a
+    ## function stored in a field keeps the environment of the original object after a clone
+    optimizer_fn = function(which) {
+      fn <- private$optimizer[[which]]
+      if (is.character(fn)) private[[fn]] else fn
+    },
+
     ## Penalty added to the negative ELBO in the objective minimized by optimize():
     ## none here, the l1 penalty of the graphical Lasso for ZIPLNfit_sparse
     objective_penalty = function(Omega, n) {0},
@@ -744,6 +751,9 @@ ZIPLNfit_spherical <- R6Class(
 ZIPLNfit_fixed <- R6Class(
   classname = "ZIPLNfit_fixed",
   inherit = ZIPLNfit,
+  private = list(
+    fixed_Omega = function(M, X, B, S2) {private$Omega}
+  ),
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ## PUBLIC MEMBERS
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -752,7 +762,7 @@ ZIPLNfit_fixed <- R6Class(
     initialize = function(data, control) {
       super$initialize(data, control)
       private$Omega <- control$Omega
-      private$optimizer$Omega <- function(M, X, B, S2) {private$Omega}
+      private$optimizer$Omega <- "fixed_Omega"
       private$setup_MS_optimizer(control$backend, "fixed")
     }
   ),
@@ -812,6 +822,21 @@ ZIPLNfit_sparse <- R6Class(
     objective_penalty = function(Omega, n) {
       .5 * n * sum(abs(private$rho_glasso * Omega))
     },
+    ## M step of Omega: graphical Lasso on the residual covariance
+    glasso_Omega = function(M, X, B, S2) {
+      S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
+      ## penalty on the scale of the starting point (bounded below with scale_ratchet,
+      ## see Networkfamily$optimize), fixed along the fit (#203)
+      if (is.null(private$rho_glasso)) {
+        private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
+        if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)
+      }
+      out <- graphical_lasso(S, rho = private$rho_glasso)
+      private$glasso_status <- out$status
+      if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
+      if (isTRUE(out$shift > 0)) private$glasso_indef <- private$glasso_indef + 1L
+      out$wi
+    },
     floor   = NULL, # lower bound on exp(O + M) for the degenerate species, if any
     floored = NULL, # species bounded by the floor so far (logical)
     newly_floored = FALSE, # did the last projection bound a new species?
@@ -865,21 +890,7 @@ ZIPLNfit_sparse <- R6Class(
       private$rho    <- check_penalty_weights(control$penalty_weights, self$p, control$penalize_diagonal)
       if (!is.null(control$penalty_scale)) private$scale <- control$penalty_scale
       private$floor <- control$latent_floor
-      private$optimizer$Omega <-
-        function(M, X, B, S2) {
-          S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
-          ## penalty on the scale of the starting point (bounded below with scale_ratchet,
-          ## see Networkfamily$optimize), fixed along the fit (#203)
-          if (is.null(private$rho_glasso)) {
-            private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
-            if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)
-          }
-          out <- graphical_lasso(S, rho = private$rho_glasso)
-          private$glasso_status <- out$status
-          if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
-          if (isTRUE(out$shift > 0)) private$glasso_indef <- private$glasso_indef + 1L
-          out$wi
-        }
+      private$optimizer$Omega <- "glasso_Omega"
     },
 
     #' @description Call to the optimizer and update of the relevant fields.

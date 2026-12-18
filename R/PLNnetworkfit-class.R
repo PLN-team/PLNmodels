@@ -97,7 +97,7 @@ PLNnetworkfit <- R6Class(
         Omega <- Matrix::symmpart(glasso_out$wi)
         private$Omega <- Omega # (the torch backend reads Omega from the object)
         B <- solve(XtWX, crossprod(nrm$X_sc, w * par$M))
-        optim_out <- private$optimizer$main(data = ve_data, config = inner_config,
+        optim_out <- private$optimizer_fn("main")(data = ve_data, config = inner_config,
                                             params = list(B = B, M = par$M, S2 = par$S2, Omega = Omega))
         ## the floor applies to a species once its latent variance has exceeded
         ## floor_threshold

@@ -166,6 +166,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   one. `PLNmixture()` failed with a formula stored in a variable, e.g. inside a function.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
+* A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from
+  `getModel()`) still used the M step of the original: optimizing the copy changed the
+  original. The same held for the copies of fits with the `"torch"` backend.
 
 # PLNmodels 1.3.2
 

@@ -249,7 +249,7 @@ PLNPCAfit <- R6Class(
       initialize = function(rank, responses, covariates, offsets, weights, formula, control) {
         super$initialize(responses, covariates, offsets, weights, formula, control)
         if (control$backend == "torch") {
-          private$optimizer$main <- private$torch_optimize_rank
+          private$optimizer$main <- "torch_optimize_rank"
         } else if (control$backend == "builtin") {
           private$optimizer$main <- builtin_optimize_rank
         } else {
@@ -315,7 +315,7 @@ PLNPCAfit <- R6Class(
                      params = list(B = sweep(private$B, 1, nrm$scales, "*"),
                                    C = private$C, M = private$M, S2 = private$S2),
                      config = config)
-        optim_out <- do.call(private$optimizer$main, args)
+        optim_out <- do.call(private$optimizer_fn("main"), args)
         optim_out$B <- sweep(optim_out$B, 1, nrm$scales, "/")
         do.call(self$update, optim_out)
       },
