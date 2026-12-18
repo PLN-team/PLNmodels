@@ -162,6 +162,8 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   jackknife and the bootstrap failed with a fixed or `"genpop"` covariance.
 * The variational variance of the off-diagonal entries of `Omega` was wrong.
 * `PLNmixture()` failed when given its initial clusterings (`init_cl`).
+* `predict()` of a `PLNmixturefit` ignored the effect of the covariates when there was only
+  one.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 

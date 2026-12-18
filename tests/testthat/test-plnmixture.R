@@ -91,6 +91,13 @@ expect_mixture_fit <- function(family, covariance, d) {
   ## Predictions, train != test
   test <- 1:nrow(trichoptera) < (nrow(trichoptera)/2)
   expect_equal(dim(predict(model, newdata = trichoptera[test, ], type = "posterior")), c(sum(test), k))
+
+  ## Predictions account for the effects of the covariates, a single one included
+  if (d > 0) {
+    model_0 <- model$clone(deep = TRUE)
+    model_0$.__enclos_env__$private$Theta[] <- 0
+    expect_false(isTRUE(all.equal(predict(model_0, newdata = trichoptera), predictions_post)))
+  }
 }
 
 test_that("PLN works for abitrary cluster sequences when smoothing is requested", {

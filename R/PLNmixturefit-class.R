@@ -244,7 +244,7 @@ PLNmixturefit <-
         tau <- prior
         ## We make a copy of the offset, for accounting for fixed
         ## covariates effects during the alternative algorithm
-        if (ncol(args$X) > 1) args$O <- args$O + args$X %*% private$Theta
+        if (ncol(args$X) > 0) args$O <- args$O + args$X %*% private$Theta
 
         ## ===========================================
         ## INITIALISATION
