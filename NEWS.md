@@ -83,33 +83,29 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 
 ### `PLNmixture()`
 
-* **The ICL is the classical one** (Biernacki, Celeux and Govaert, 2000, as for the
-  stochastic block model of Daudin, Picard and Robin, 2008): the BIC minus the entropy of
-  the clustering. Since version 0.11.4 (#71), it also subtracted the entropy of the Gaussian
-  latent layer, which decreases with the number of clusters faster than the penalty grows: on
-  the benchmark data sets, and on simulated mixtures with 4 clusters, the ICL selected the
-  largest number of clusters considered. As `getBestModel()` uses the ICL by default, so did
-  `getBestModel()`. The posterior probabilities being often close to 0 or 1, the ICL is now
-  often close to the BIC.
-* **`PLNmixture()` explores the number of clusters better, and faster.** Fits and selected
-  numbers of clusters may differ from earlier versions.
-  - Two starts by default (`init_cl = c("kmeans", "chain")`): the former kmeans on the
-    distances between the variational distributions of the latent positions, and a kmeans on
-    their means completed by a chain of splits from the model with the fewest clusters. Each
-    start is fitted and smoothed on its own, and the collection keeps, for each number of
-    clusters, the model with the best bound. `init_cl` accepts any combination of `"kmeans"`,
-    `"ward.D2"` and `"chain"`; `init_cl = "kmeans"` gives the former single start.
-  - The candidates of the smoothing keep the parameters of the components a split or a merge
-    leaves unchanged, instead of starting all of them from scratch: a pass is 5 to 9 times
-    faster.
-  - Passes are repeated while they replace a model, at most `it_smooth` of them (5 by default,
-    instead of 1 pass); a candidate must improve the bound by more than 1e-4 (relative), and a
-    model is a source of candidates again only after it changed. The trials of the candidates
-    fit the components to a looser tolerance (`ftol_em = 1e-5`), and the models kept are
-    polished at the end (`ftol_out = 1e-6`).
-  - On the benchmark data sets (trichoptera, barents, oaks, `clusters = 1:6` and `1:10`), the
-    bounds are better (by up to 80 per number of clusters, on oaks) and, up to 6 clusters, no
-    longer depend on the random seed, for a similar total time.
+Fits, criteria and selected numbers of clusters differ from version 1.3.2.
+
+* **Tied covariance matrices, and a new default** (`covariance = "diagonal_proportional"`,
+  it was `"spherical"`): the components may share one covariance matrix
+  (`"spherical_shared"`, `"diagonal_shared"`, `"full_shared"`) or have proportional ones
+  (`"diagonal_proportional"`, `"full_proportional"`), as in mclust. The spherical model split
+  species of very different latent variances into spurious clusters (6 on oaks, for 3
+  trees). `covariance = "spherical"` gives the former model; an unknown covariance model is
+  now an error.
+* **Ridge penalty on the group means** (`ridge = 0.01` in `config_optim`): the mean of a
+  species absent from a cluster is finite, instead of drifting towards minus infinity and
+  slowing the fit down. `$pen_loglik` is the penalized bound, `$absent_species` lists these
+  species; `ridge = 0` gives the former estimates.
+* **The ICL is the classical one**, the BIC minus the entropy of the clustering. Since
+  version 0.11.4 (#71), it also subtracted the entropy of the Gaussian latent layer, and
+  selected the largest number of clusters considered, as did `getBestModel()`, which uses it
+  by default. The method `$getBestModel()` of the collection now also uses the ICL by default
+  (it used the BIC).
+* **Better and faster exploration of the number of clusters**: two starts
+  (`init_cl = c("kmeans", "chain")`; `"kmeans"` gives the former single start), each smoothed
+  by repeated passes of splits and merges (`it_smooth = 2`) that keep the components left
+  unchanged and only fit the most promising candidates (`max_candidates = 5`); the models
+  kept are polished at the end. Bounds are better, and depend less on the random seed.
 
 ## Uncertainty of the regression coefficients
 
@@ -133,6 +129,10 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   means (`latent_floor`; bounded species in `$floored_species`).
 * **New `structural_zeros()`** lists the species absent from all the samples of a level
   of a factor covariate while present elsewhere; `prepare_data()` reports them.
+* The builtin optimizer accepts a ridge penalty on the regression coefficients
+  (`ridge_kappa`, `ridge_xi` in `config_optim`, see `PLN_param()`), which keeps finite the
+  coefficients of a species absent from a level of a factor. `PLNmixture()` uses it on its
+  group means.
 
 ## Other improvements
 

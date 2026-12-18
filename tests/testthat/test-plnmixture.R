@@ -18,7 +18,7 @@ models_cov <- map(setNames(covariances, covariances), function(covariance)
   PLNmixture(Abundance ~ 1 + Precipitation + offset(log(Offset)), clusters = 1:3, data = trichoptera,
              control = PLNmixture_param(covariance = covariance, smoothing = "none")))
 mix_wo <- PLNmixture(Abundance ~ 0 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
-                     control = PLNmixture_param(smoothing = "none"))
+                     control = PLNmixture_param(covariance = "spherical", smoothing = "none"))
 
 ## parameters of a component (means and covariance), and class of its covariance matrix
 nb_param_component <- c(spherical = p + 1, diagonal = 2 * p, full = p + p * (p + 1) / 2)
@@ -111,6 +111,65 @@ test_that("PLN works for abitrary cluster sequences when smoothing is requested"
 test_that("PLNmixture: two-level preconditioner of the VE step by default (builtin backend)", {
   expect_true(PLNmixture_param()$config_optim$coarse)
   expect_false(PLNmixture_param(config_optim = list(coarse = FALSE))$config_optim$coarse)
+})
+
+test_that("PLNmixture: covariance matrices tied across the components (shared or proportional)", {
+  expect_error(PLNmixture_param(covariance = "shared"))
+  expect_equal(PLNmixture_param()$covariance, "diagonal_proportional")
+  expect_error(PLNmixture_param(covariance = "spherical_proportional"))
+  nb_param_tied <- c(spherical_shared = 1, diagonal_shared = p, full_shared = p * (p + 1) / 2,
+                     diagonal_proportional = p + k - 1, full_proportional = p * (p + 1) / 2 + k - 1)
+  for (covariance in names(nb_param_tied)) {
+    set.seed(1)
+    family <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
+                         control = PLNmixture_param(covariance = covariance, trace = 0))
+    model <- getModel(family, k)
+    expect_equal(model$vcov_model, covariance)
+    structure <- sub("_.*", "", covariance)
+    ## one matrix D, up to a factor lambda_k for each component if proportional (1 if shared)
+    Sigma  <- lapply(sigma(model), unname)
+    D      <- Sigma[[1]]
+    lambda <- map_dbl(Sigma, function(Sigma_k) Sigma_k[1, 1] / D[1, 1])
+    for (k_ in seq_len(k)) expect_equal(Sigma[[k_]], lambda[k_] * D)
+    if (endsWith(covariance, "_shared")) expect_equal(lambda, rep(1, k))
+    if (structure != "full") expect_equal(D, diag(diag(D)))
+    if (structure == "spherical") expect_equal(length(unique(round(diag(D), 10))), 1)
+    ## the tied matrices are the M step of the bound: fixed point of its updates
+    tau <- model$posteriorProb
+    W <- lapply(seq_len(k), function(k_) {
+      comp <- model$components[[k_]]
+      unname(crossprod(comp$latent_pos * sqrt(tau[, k_])) + diag(colSums(tau[, k_] * comp$var_par$S2)))
+    })
+    ## ridge penalty on the group means (default kappa = 0.01): W_k gains kappa (mu_k - xi)(mu_k - xi)',
+    ## xi being the mean of the mu_k weighted by 1 / lambda_k
+    mu <- t(sapply(model$components, function(comp) as.numeric(comp$model_par$B)))
+    xi <- colSums(mu / lambda) / sum(1 / lambda)
+    W  <- lapply(seq_len(k), function(k_) W[[k_]] + 0.01 * tcrossprod(mu[k_, ] - xi))
+    D_hat <- Reduce(`+`, Map(`/`, W, lambda)) / n
+    D_hat <- switch(structure, full = D_hat, diagonal = diag(diag(D_hat)), spherical = diag(mean(diag(D_hat)), p))
+    expect_equal(D, D_hat, tolerance = 1e-2)
+    if (endsWith(covariance, "_proportional"))
+      expect_equal(lambda, map_dbl(W, function(W_k) sum(diag(solve(D, W_k)))) / (colSums(tau) * p), tolerance = 1e-2)
+    ## parameters: the means of the components, the tied matrices and the proportions
+    expect_equal(model$nb_param, k * p + nb_param_tied[[covariance]] + k - 1)
+    ## the bound increases along the EM loop of the mixture
+    expect_true(all(diff(model$optim_par$objective) <= 1e-6 * abs(model$loglik)))
+    ## predictions and print
+    expect_equal(dim(predict(model, newdata = trichoptera)), c(n, k))
+    expect_output(model$show(), if (endsWith(covariance, "_shared")) "a shared" else "proportional")
+  }
+})
+
+test_that("PLNmixture: species absent from a cluster are reported", {
+  model <- getModel(models$diagonal, k)
+  absent <- model$absent_species
+  expect_equal(dim(absent), c(p, k))
+  expect_equal(rownames(absent), colnames(trichoptera$Abundance))
+  for (k_ in seq_len(k))
+    expect_equal(unname(absent[, k_]), unname(colSums(trichoptera$Abundance[model$memberships == k_, , drop = FALSE]) == 0))
+  if (any(absent)) expect_output(model$show(), "absent from at least one cluster")
+  ## the group means of absent species are far below the others
+  if (any(absent)) expect_lt(max(as.matrix(model$group_means)[absent]), min(as.matrix(model$group_means)[!absent]))
 })
 
 test_that("PLNmixture: the formula can be passed as a variable", {
@@ -228,7 +287,10 @@ test_that("the smoothing never degrades the models", {
   set.seed(1)
   smoothed <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
                          control = PLNmixture_param(trace = 0))
-  expect_true(all(smoothed$criteria$loglik >= raw$criteria$loglik - 1e-6))
+  ## the smoothing compares the models at the tolerance of the path (ftol_out = 1e-3), before their final polish,
+  ## which can move two models by different amounts: up to that tolerance
+  raw_ <- map_dbl(raw$models, "pen_loglik")
+  expect_true(all(map_dbl(smoothed$models, "pen_loglik") >= raw_ - 1e-3 * abs(raw_)))
 })
 
 test_that("each start is fitted on its own, and the collection keeps the best model of each slot", {
@@ -249,4 +311,47 @@ test_that("each start is fitted on its own, and the collection keeps the best mo
   expect_error(PLNmixture(Abundance ~ 1, clusters = 1:2, data = trichoptera,
                           control = PLNmixture_param(trace = 0, init_cl = "random")), "among")
   expect_equal(PLNmixture_param()$init_cl, c("kmeans", "chain"))
+})
+
+test_that("PLNmixture: ridge penalty on the group means", {
+  expect_equal(PLNmixture_param()$config_optim$ridge, 0.01)
+  expect_equal(PLNmixture_param()$config_optim$max_candidates, 5)
+  expect_equal(PLNmixture_param(backend = "nlopt")$config_optim$ridge, 0)
+  for (covariance in c("diagonal_proportional", "spherical")) {
+    set.seed(1)
+    family <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 3, data = trichoptera,
+                         control = PLNmixture_param(covariance = covariance, trace = 0))
+    model <- getModel(family, 3)
+    ## the group means are the ridge estimates (n_k mean_k + kappa xi) / (n_k + kappa), xi their mean weighted by
+    ## the precisions; the absent species keep finite means
+    tau   <- model$posteriorProb
+    mu    <- t(sapply(model$components, function(comp) as.numeric(comp$model_par$B)))
+    omega <- sapply(model$components, function(comp) rep_len(diag(as.matrix(comp$model_par$Omega)), model$p))
+    xi    <- rowSums(omega * t(mu)) / rowSums(omega)
+    for (k in 1:3) {
+      M_k <- model$components[[k]]$var_par$M
+      expect_equal(mu[k, ], (colSums(tau[, k] * M_k) + 0.01 * xi) / (sum(tau[, k]) + 0.01), tolerance = 1e-3)
+    }
+    expect_true(any(model$absent_species))
+    expect_gt(min(mu), -15)
+    ## the penalized bound increases along the EM loop, and is below the bound
+    objective <- model$optim_par$objective
+    expect_true(all(diff(objective) <= 1e-8 * abs(objective[-1])))
+    expect_equal(-tail(objective, 1), model$pen_loglik)
+    expect_lt(model$pen_loglik, model$loglik)
+  }
+})
+
+test_that("PLNmixture: the smoothing tries the best candidates only", {
+  ## a single candidate per model and direction: still a valid collection, no better than trying them all
+  set.seed(1)
+  one <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
+                    control = PLNmixture_param(trace = 0, config_optim = list(max_candidates = 1)))
+  set.seed(1)
+  all <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
+                    control = PLNmixture_param(trace = 0, config_optim = list(max_candidates = Inf)))
+  expect_equal(one$clusters, 1:4)
+  expect_true(all(map_dbl(one$models, "k") == 1:4))
+  pen_all <- map_dbl(all$models, "pen_loglik")
+  expect_true(all(map_dbl(one$models, "pen_loglik") <= pen_all + 1e-3 * abs(pen_all)))
 })

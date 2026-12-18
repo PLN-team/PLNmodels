@@ -20,6 +20,12 @@
 // the map F is one EM iteration (VE step, then M step) on the state (M, ψ), B being
 // profiled; two iterations, then one from the extrapolated state, kept if it does
 // better. max_em counts the EM iterations (VE steps).
+//
+// Ridge (opts.ridge_kappa, opts.ridge_xi): the objective gains the penalty
+//   1/2 tr((B - Xi)' K (B - Xi) Omega),  K = diag(kappa),
+// kappa sets the weight per covariate, Xi the value B is shrunk towards. Scaled by Omega,
+// the profiled B stays affine in M (B = P_X M + B_off). The returned loglik is the bound,
+// without the penalty.
 template<typename Traits>
 Rcpp::List builtin_optimize_pln_impl(
     const PlnData & d,
@@ -35,8 +41,46 @@ Rcpp::List builtin_optimize_pln_impl(
 
     const arma::mat Xw   = d.X.each_col() % d.w;
     const arma::mat XtWX = d.X.t() * Xw;
-    const arma::mat P_X  = (d.X.n_cols > 0) ? arma::solve(XtWX, Xw.t()) : arma::mat(0, n);
+
+    // ridge penalty (see above): none if kappa is empty or null
+    const arma::vec & kappa = opts.ridge_kappa;
+    const bool ridge = d.X.n_cols > 0 && kappa.n_elem == d.X.n_cols && arma::any(kappa > 0);
+    arma::mat G = XtWX;
+    if (ridge) G.diag() += kappa;
+    const arma::mat P_X  = (d.X.n_cols > 0) ? arma::solve(G, Xw.t()) : arma::mat(0, n);
     auto project = [&](const arma::mat & V) -> arma::mat { return V - d.X * (P_X * V); };
+    arma::mat B_off, Kc;   // B = P_X M + B_off; curvature of the penalty along the directions of B
+    arma::vec kappa_inv;
+    if (ridge) {
+        const arma::mat Xi = opts.ridge_xi.is_empty() ? arma::mat(d.X.n_cols, p, arma::fill::zeros) : opts.ridge_xi;
+        B_off     = arma::solve(G, arma::diagmat(kappa) * Xi);
+        Kc        = XtWX * arma::solve(G, arma::diagmat(kappa));
+        Kc        = 0.5 * (Kc + Kc.t());
+        kappa_inv = arma::vec(kappa.n_elem, arma::fill::zeros);
+        for (arma::uword k = 0; k < kappa.n_elem; k++) if (kappa[k] > 0) kappa_inv[k] = 1.0 / kappa[k];
+    }
+    // M_res = M - X B, B profiled
+    auto residual = [&](const arma::mat & M) -> arma::mat {
+        arma::mat R = project(M);
+        if (ridge) R -= d.X * B_off;
+        return R;
+    };
+    // B - Xi = K^{-1} X'W M_res (0 where kappa is null), and the penalty
+    auto deviation = [&](const arma::mat & M_res) -> arma::mat {
+        return arma::diagmat(kappa_inv) * (Xw.t() * M_res);
+    };
+    auto penalty = [&](const arma::mat & M_res) -> double {
+        if (!ridge) return 0.0;
+        const arma::mat E = deviation(M_res);
+        return 0.5 * arma::accu((arma::diagmat(kappa) * E) % Traits::times_Omega(E, state));
+    };
+    // M step of Omega, on the residuals augmented by sqrt(K) (B - Xi) with ridge
+    auto mstep = [&](const arma::mat & M_res, const arma::mat & S2) {
+        if (!ridge) { Traits::mstep(state, M_res, S2, d.w, w_bar, p); return; }
+        const arma::mat E = arma::diagmat(arma::sqrt(kappa)) * deviation(M_res);
+        Traits::mstep(state, arma::join_cols(M_res, E), arma::join_cols(S2, arma::mat(E.n_rows, p, arma::fill::zeros)),
+                      arma::join_cols(d.w, arma::vec(E.n_rows, arma::fill::ones)), w_bar, p);
+    };
 
     std::vector<double> objective_vec;
     int last_status  = 5;
@@ -59,11 +103,11 @@ Rcpp::List builtin_optimize_pln_impl(
             // products by Omega
             Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
                                    std::max(1, opts.cg_max), opts.cg_tol,
-                                   grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
+                                   grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO, Kc);
             // exact directional derivative (W M_res Omega is orthogonal to (I - Q) step)
             double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
             if (slope >= 0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
-            const double f0 = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A);
+            const double f0 = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A) + penalty(M_res);
             // overflowed starting point (e.g. extrapolated by SQUAREM, which then rejects it):
             // no descent is possible, and the convergence test would never pass
             if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }
@@ -75,7 +119,8 @@ Rcpp::List builtin_optimize_pln_impl(
                 const arma::mat S2t    = arma::exp(psit);
                 const arma::mat Zt     = Z     - alpha * step_M;
                 const arma::mat At     = arma::exp(Zt + 0.5 * S2t);
-                if (Traits::objective(MresT, Zt, S2t, psit, MresOt, state, d.Y, d.w, At) <= f0 + c1 * alpha * slope) break;
+                if (Traits::objective(MresT, Zt, S2t, psit, MresOt, state, d.Y, d.w, At) + penalty(MresT)
+                    <= f0 + c1 * alpha * slope) break;
                 alpha *= 0.5;
             }
 
@@ -90,24 +135,25 @@ Rcpp::List builtin_optimize_pln_impl(
             Z      = d.O + M;
             A      = arma::exp(Z + 0.5 * S2);
 
-            const double obj = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A);
+            const double obj = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A) + penalty(M_res);
             objective_vec.push_back(obj);
             if (it > 0 && converged(obj + f_shift, inner_prev + f_shift, ve_tol)) break;
             inner_prev = obj;
         }
     };
 
-    // ── Outer ELBO (Omega profiled after the M step), without the constant f_shift
-    auto bound = [&](const arma::mat & M, const arma::mat & psi) -> double {
+    // ── Outer ELBO (Omega profiled after the M step), minus the ridge penalty, without the
+    // constant f_shift
+    auto bound = [&](const arma::mat & M, const arma::mat & M_res, const arma::mat & psi) -> double {
         const arma::mat Z = d.O + M;
         const arma::mat A = arma::exp(Z + 0.5 * arma::exp(psi));   // = A of the last Newton step
-        return arma::accu(d.w.t() * (d.Y % Z - A + 0.5 * psi)) + Traits::elbo_cov(state, w_bar, p);
+        return arma::accu(d.w.t() * (d.Y % Z - A + 0.5 * psi)) + Traits::elbo_cov(state, w_bar, p) - penalty(M_res);
     };
 
     arma::mat psi   = arma::log(S2);
     // M_res = M - X*B with B = P_X*M; carried across iterations from here on (see above),
     // so B itself only needs to be recomputed once, at the very end for the returned value.
-    arma::mat M_res = M - d.X * (P_X * M);
+    arma::mat M_res = residual(M);
 
     if (!Traits::has_em) {
         ve_step(M, M_res, psi, S2);
@@ -116,8 +162,8 @@ Rcpp::List builtin_optimize_pln_impl(
         double elbo_prev = -arma::datum::inf;
         for (int em_iter = 0; em_iter < std::max(1, max_em); em_iter++) {
             ve_step(M, M_res, psi, S2);
-            Traits::mstep(state, M_res, S2, d.w, w_bar, p);
-            const double elbo = bound(M, psi);
+            mstep(M_res, S2);
+            const double elbo = bound(M, M_res, psi);
             if (em_iter > 0 && converged(elbo - f_shift, elbo_prev - f_shift, em_tol)) { last_status = 3; break; }
             elbo_prev = elbo;
         }
@@ -127,8 +173,8 @@ Rcpp::List builtin_optimize_pln_impl(
         auto em_map = [&](arma::mat & M, arma::mat & M_res, arma::mat & psi) -> double {
             arma::mat S2_ = arma::exp(psi);
             ve_step(M, M_res, psi, S2_);
-            Traits::mstep(state, M_res, S2_, d.w, w_bar, p);
-            return bound(M, psi);
+            mstep(M_res, S2_);
+            return bound(M, M_res, psi);
         };
         double elbo = em_map(M, M_res, psi);
         int n_em = 1;
@@ -148,10 +194,10 @@ Rcpp::List builtin_optimize_pln_impl(
             if (alpha > 1.0 && n_em < max_em) {
                 arma::mat Mc = M + 2.0 * alpha * rM + alpha * alpha * vM;
                 arma::mat Pc = psi + 2.0 * alpha * rP + alpha * alpha * vP;
-                arma::mat Rc = project(Mc);
+                arma::mat Rc = residual(Mc);
                 double ec = -arma::datum::inf;
                 if (Pc.is_finite() && Mc.is_finite()) {
-                    Traits::mstep(state, Rc, arma::exp(Pc), d.w, w_bar, p);
+                    mstep(Rc, arma::exp(Pc));
                     ec = em_map(Mc, Rc, Pc);
                     n_em++;
                 }
@@ -160,7 +206,7 @@ Rcpp::List builtin_optimize_pln_impl(
                     if (alpha == step_max) step_max *= 4.0;
                 } else {
                     step_max = std::max(1.0, step_max / 4.0);
-                    Traits::mstep(state, R2, arma::exp(P2), d.w, w_bar, p);   // back to the M step of point 2
+                    mstep(R2, arma::exp(P2));   // back to the M step of point 2
                 }
             } else if (alpha == step_max) step_max *= 4.0;
             if (keep_2) { M = M2; M_res = R2; psi = P2; }
@@ -175,6 +221,7 @@ Rcpp::List builtin_optimize_pln_impl(
     const arma::mat Z = d.O + M;
     const arma::mat A = arma::exp(Z + 0.5 * S2);
     B = P_X * M;  // only needed for the returned value — computed once here
+    if (ridge) B += B_off;
 
     arma::vec loglik = Traits::final_loglik(d.Y, Z, A, M_res, psi, state);
     Rcpp::List cov_out = Traits::output_cov(M_res, S2, d.w, w_bar, state);

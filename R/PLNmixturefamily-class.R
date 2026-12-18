@@ -34,14 +34,13 @@ PLNmixturefamily <-
       todo     = NULL,
       ## the models of each start (the current collection when there is none left)
       get_starts = function() if (is.null(private$starts)) list(self$models) else private$starts,
-      ## a candidate replaces a model if its bound is larger by more than 1e-4 (relative): smaller
-      ## gains are the noise of the refits, and would trigger smoothing passes that bring nothing
-      better = function(candidate, model) candidate$loglik > model$loglik + 1e-4 * abs(model$loglik),
+      ## a candidate replaces a model if its (penalized) bound is larger, beyond the noise of the refits
+      better = function(candidate, model) candidate$pen_loglik > model$pen_loglik + 1e-4 * abs(model$pen_loglik),
       ## for each number of clusters, the model with the best bound among the starts
       best_per_slot = function(starts) {
         lapply(seq_along(self$clusters), function(i) {
           models <- lapply(starts, `[[`, i)
-          models[[which.max(map_dbl(models, "loglik"))]]
+          models[[which.max(map_dbl(models, "pen_loglik"))]]
         })
       },
       ## Among candidate models (warm-started from the model they come from), the one with the best
@@ -55,37 +54,60 @@ PLNmixturefamily <-
           model$optimize(self$responses, self$covariates, self$offsets, config_fast)
           model
         }, mc.cores = getOption("mc.cores", 1L))
-        best_one <- trials[[which.max(map_dbl(trials, "loglik"))]]
+        best_one <- trials[[which.max(map_dbl(trials, "pen_loglik"))]]
         best_one$optimize(self$responses, self$covariates, self$offsets, control$config_optim)
         best_one$prune()
       },
-      ## forward smoothing: split a component in two, along a 2-means of its latent positions
+      ## cheap score of a candidate, used to try only the most promising ones: Ward criterion plus a
+      ## term for the proportions
+      size_gain = function(n_a, n_b) .xlogx(n_a + n_b) - .xlogx(n_a) - .xlogx(n_b),
+      ward = function(n_a, n_b, mean_a, mean_b, var) n_a * n_b / (n_a + n_b) * sum((mean_a - mean_b)^2 / var),
+      ## forward smoothing: split a component in two (2-means of its latent positions)
       add_one_cluster = function(model, control) {
         cl <- model$memberships
         latent <- model$latent_pos
+        variances <- lapply(model$components, function(C) diag(as.matrix(C$model_par$Sigma)))
         splitable <- which(tabulate(cl, model$k) >= 3)
-        candidates <- lapply(splitable, function(k_) {
+        splits <- lapply(splitable, function(k_) {
           members <- which(cl == k_)
           halves  <- tryCatch(kmeans(latent[members, , drop = FALSE], 2, nstart = 10)$cluster,
                               error = function(e) NULL)
           if (is.null(halves)) return(NULL)
-          moved <- logical(model$n); moved[members[halves == 2]] <- TRUE
-          model$split(self$responses, self$offsets, k_, moved, control)
+          a <- members[halves == 1]; b <- members[halves == 2]
+          score <- .5 * private$ward(length(a), length(b), colMeans(latent[a, , drop = FALSE]),
+                                     colMeans(latent[b, , drop = FALSE]), rep_len(variances[[k_]], model$p)) -
+                   private$size_gain(length(a), length(b))
+          list(k = k_, moved = b, score = score)
         })
-        candidates <- Filter(Negate(is.null), candidates)
-        if (length(candidates) == 0) return(NULL)
+        splits <- Filter(Negate(is.null), splits)
+        if (length(splits) == 0) return(NULL)
+        splits <- splits[order(-map_dbl(splits, "score"))]
+        splits <- head(splits, private$max_candidates(control))
+        candidates <- lapply(splits, function(s) {
+          moved <- logical(model$n); moved[s$moved] <- TRUE
+          model$split(self$responses, self$offsets, s$k, moved, control)
+        })
         private$best_candidate(candidates, control)
       },
-      ## backward smoothing: merge two components, among the max_merge pairs whose means are the closest
-      remove_one_cluster = function(model, control, max_merge = 30) {
+      ## backward smoothing: merge two components
+      remove_one_cluster = function(model, control) {
         pairs <- combn(model$k, 2, simplify = FALSE)
-        if (length(pairs) > max_merge) {
-          mu <- as.matrix(model$group_means)
-          distance <- map_dbl(pairs, function(ij) sum((mu[, ij[1]] - mu[, ij[2]])^2))
-          pairs <- pairs[order(distance)[seq_len(max_merge)]]
-        }
+        n_k <- colSums(model$posteriorProb)
+        mu  <- as.matrix(model$group_means)
+        variances <- lapply(model$components, function(C) rep_len(diag(as.matrix(C$model_par$Sigma)), model$p))
+        score <- map_dbl(pairs, function(ij) {
+          i <- ij[1]; j <- ij[2]
+          pooled <- (n_k[i] * variances[[i]] + n_k[j] * variances[[j]]) / (n_k[i] + n_k[j])
+          private$size_gain(n_k[i], n_k[j]) - .5 * private$ward(n_k[i], n_k[j], mu[, i], mu[, j], pooled)
+        })
+        pairs <- pairs[order(-score)]
+        pairs <- head(pairs, private$max_candidates(control))
         candidates <- lapply(pairs, function(ij) model$merge(self$responses, self$offsets, ij[1], ij[2], control))
         private$best_candidate(candidates, control)
+      },
+      max_candidates = function(control) {
+        m <- control$config_optim$max_candidates
+        if (is.null(m)) Inf else m
       },
       ## split (merge) a model until it reaches k clusters; NULL if it cannot (a split may bring
       ## nothing, and the full fit of a candidate may empty one of its components)
@@ -283,9 +305,9 @@ PLNmixturefamily <-
       ## Extractors   -------------------
       #' @description Extract best model in the collection
       #' @param crit a character for the criterion used to performed the selection. Either
-      #' "BIC", "ICL" or "loglik". Default is `BIC`
+      #' "ICL", "BIC" or "loglik". Default is `ICL`
       #' @return a [`PLNmixturefit`] object
-      getBestModel = function(crit = c("BIC", "ICL", "loglik")){
+      getBestModel = function(crit = c("ICL", "BIC", "loglik")){
         crit <- match.arg(crit)
         stopifnot(!anyNA(self$criteria[[crit]]))
         id <- 1

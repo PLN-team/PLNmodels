@@ -164,14 +164,14 @@ natural direction, on the same scale as the log-likelihood..}
   Extract best model in the collection
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{PLNmixturefamily$getBestModel(crit = c("BIC", "ICL", "loglik"))}
+    \preformatted{PLNmixturefamily$getBestModel(crit = c("ICL", "BIC", "loglik"))}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{crit}}{a character for the criterion used to performed the selection. Either
-"BIC", "ICL" or "loglik". Default is \code{BIC}}
+"ICL", "BIC" or "loglik". Default is \code{ICL}}
     }
     \if{html}{\out{</div>}}
   }

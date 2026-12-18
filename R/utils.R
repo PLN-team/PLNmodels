@@ -8,6 +8,22 @@ normalize_covariates <- function(X) {
   list(X_sc = sweep(X, 2, scales, "/"), scales = scales)
 }
 
+## Ridge penalty on B (builtin backend): kappa and xi put on the scale of the normalized covariates
+ridge_config <- function(config, nrm, p, backend) {
+  if (is.null(config$ridge_kappa) || all(config$ridge_kappa == 0)) {
+    config$ridge_kappa <- config$ridge_xi <- NULL
+    return(config)
+  }
+  if (!identical(backend, "builtin"))
+    stop("a ridge penalty on the regression coefficients needs the builtin backend.", call. = FALSE)
+  d <- length(nrm$scales)
+  stopifnot(length(config$ridge_kappa) %in% c(1, d), all(config$ridge_kappa >= 0))
+  xi <- if (is.null(config$ridge_xi)) matrix(0, d, p) else matrix(config$ridge_xi, d, p)
+  config$ridge_kappa <- rep_len(config$ridge_kappa, d) / nrm$scales^2
+  config$ridge_xi    <- xi * nrm$scales
+  config
+}
+
 ## Residual covariance of a PLN or ZIPLN fit, the matrix the graphical Lasso
 ## is applied to: (M - XB)'W(M - XB) / sum(w) + diag of the mean variances S2
 residual_covariance <- function(fit, X, w = rep(1, nrow(X))) {

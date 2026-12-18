@@ -7,7 +7,7 @@
 PLNmixture_param(
   backend = c("builtin", "nlopt", "torch"),
   trace = 1,
-  covariance = "spherical",
+  covariance = "diagonal_proportional",
   init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
@@ -20,7 +20,12 @@ PLNmixture_param(
 
 \item{trace}{a integer for verbosity.}
 
-\item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full", "diagonal" or "spherical". Default is "spherical".}
+\item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full",
+"diagonal" or "spherical", one matrix per component, or "full_shared", "diagonal_shared" or "spherical_shared",
+one matrix shared by all components (which then differ only by their means), or "full_proportional" or
+"diagonal_proportional", one matrix up to a scale factor per component (Sigma_k = lambda_k D). Default is
+"diagonal_proportional": a variance per variable, common to the components up to their scale factors, which
+includes the spherical model (D proportional to the identity), the default until version 1.3.2.}
 
 \item{init_cl}{The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
 number of clusters considered, or a single vector when only one number of clusters is considered), or one or
@@ -112,6 +117,11 @@ Omega). Along these directions the cell-wise step only moves B by a fraction A /
 step, which stalls on small counts. With \code{cg_max = 1}, the step is then this two-level correction of the
 cell-wise step; above 1, it preconditions the conjugate gradients.
 Default is TRUE in \code{\link[=PLN_param]{PLN_param()}}, \code{\link[=PLNLDA_param]{PLNLDA_param()}} and \code{\link[=PLNmixture_param]{PLNmixture_param()}}, FALSE in \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}
+\item "ridge_kappa", "ridge_xi" a ridge penalty on the regression coefficients,
+\eqn{-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi) \Omega)} with \eqn{K = \mathrm{diag}(\kappa)}: "ridge_kappa"
+is \eqn{\kappa}, a weight per covariate (or one for all), "ridge_xi" the d x p matrix \eqn{\xi} towards which B is
+shrunk (zero by default). It gives a finite estimate to the coefficient of a species absent from a level of a
+factor. The bound (loglik) is reported without the penalty. Builtin backend only; default is no penalty.
 }
 
 The list of parameters \code{config_post} controls the post-treatment processing (for most \verb{PLN*()} functions), with the following entries (defaults may vary depending on the specific function, check \verb{config_post_default_*} for defaults values):
@@ -137,7 +147,13 @@ with the defaults of \code{\link[=PLN_param]{PLN_param()}}:
 The models kept are finally polished with a tolerance of 1e-6
 \item "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 \item "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
-improves no model. Default is 5.
+improves no model. Default is 2.
+\item "max_candidates" number of candidates (splits or merges) tried by the smoothing for each model and
+direction, the most promising ones according to a cheap score. Default is 5 (\code{Inf} tries them all).
+\item "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
+\eqn{-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)}, which shrinks them towards a common
+mean \eqn{\xi} (estimated). It keeps finite the mean of a species absent from a cluster. Default is 0.01
+with the builtin backend (the only one supporting it), 0 (no penalty) otherwise.
 }
 
 Until version 1.3.2, the EM loop of the mixture was controlled by \code{ftol_em} and \code{maxit_em}, which the PLN

@@ -34,13 +34,90 @@ PLNmixturefit <-
       tau        = NA, # posterior probabilities of cluster belonging
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
-      ## a component started from scratch on weights w (its own intercept as group mean)
+      absent     = NULL, # species x clusters: whether the species has no count in the samples of the cluster
+      ridge      = 0,    # weight kappa of the ridge penalty on the group means
+      xi         = NULL, # common mean towards which the ridge penalty shrinks the group means
+      ## tied covariances: one matrix shared by all components, or proportional matrices
+      tied       = function() grepl("_(shared|proportional)$", private$covariance),
+      structure  = function() sub("_(shared|proportional)$", "", private$covariance),
+      ## a new component on weights w (tied covariances: fixed covariance, updated by the mixture)
       new_component = function(responses, offsets, w, control) {
         mu_k <- setNames(matrix(1, nrow(responses), ncol = 1), 'Intercept')
-        switch(control$covariance,
-               "diagonal" = PLNfit_diagonal$new(responses, mu_k, offsets, w, NULL, control),
-               "full"     = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
-                            PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control)) # default: spherical
+        if (private$tied()) {
+          control$Omega <- diag(1, ncol(responses))
+          return(PLNfit_fixedcov$new(responses, mu_k, offsets, w, NULL, control))
+        }
+        switch(private$structure(),
+               "diagonal"  = PLNfit_diagonal$new(responses, mu_k, offsets, w, NULL, control),
+               "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
+               "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
+      },
+      ## M step of the tied covariances Sigma_k = lambda_k D (lambda_k = 1 when shared)
+      update_tied_covariances = function() {
+        n_k  <- colSums(private$tau)
+        full <- private$structure() == "full"
+        ## weighted residual covariances (diagonal only, unless full)
+        W <- lapply(seq_len(self$k), function(k) {
+          tau_k <- private$tau[, k]
+          comp  <- private$comp[[k]]
+          dev   <- if (private$ridge > 0) sqrt(private$ridge) * (as.numeric(comp$model_par$B) - private$xi) else rep(0, self$p)
+          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p) + tcrossprod(dev)
+          else      colSums(tau_k * (comp$latent_pos^2 + comp$var_par$S2)) + dev^2
+        })
+        shape <- function(lambda) {
+          D <- Reduce(`+`, Map(`/`, W, lambda)) / self$n
+          if (private$structure() == "spherical") D[] <- mean(D)
+          D
+        }
+        lambda <- rep(1, self$k)
+        D <- shape(lambda)
+        if (endsWith(private$covariance, "_proportional")) {
+          for (i in 1:100) {
+            D_inv  <- if (full) solve(D) else 1 / D
+            lambda_new <- map_dbl(W, function(W_k) sum(D_inv * W_k)) / (n_k * self$p)
+            D <- shape(lambda_new)
+            done <- max(abs(lambda_new - lambda) / lambda) < 1e-8
+            lambda <- lambda_new
+            if (done) break
+          }
+        }
+        names_ <- colnames(private$comp[[1]]$var_par$M)
+        D_inv  <- if (full) solve(D) else diag(1 / D, self$p)
+        if (!full) D <- diag(D, self$p)
+        dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
+        for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = lambda[k] * D, Omega = D_inv / lambda[k])
+      },
+      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): kappa sets its weight,
+      ## xi is the common mean the mu_k are shrunk towards (estimated). It keeps finite the means of species
+      ## absent from a cluster.
+      mu_k = function() do.call(rbind, lapply(private$comp, function(C) as.numeric(C$model_par$B))),
+      ## precision matrix of component k, as a p x p matrix
+      Omega_k = function(k) {
+        Omega <- as.matrix(private$comp[[k]]$model_par$Omega)
+        if (length(Omega) == 1) diag(as.numeric(Omega), self$p) else Omega
+      },
+      update_xi = function() {
+        mu <- private$mu_k()
+        Omega <- lapply(seq_len(self$k), private$Omega_k)
+        ## components not fitted yet: plain mean
+        if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, self$p)), self$k)
+        private$xi <- if (private$structure() == "full")
+          as.numeric(solve(Reduce(`+`, Omega), Reduce(`+`, Map(`%*%`, Omega, asplit(mu, 1)))))
+        else {
+          omega <- sapply(Omega, diag)
+          rowSums(omega * t(mu)) / rowSums(omega)
+        }
+      },
+      ridge_penalty = function() {
+        if (private$ridge == 0 || is.null(private$xi)) return(0)
+        dev <- sweep(private$mu_k(), 2, private$xi)
+        .5 * private$ridge * sum(map_dbl(seq_len(self$k), function(k) sum(dev[k, ] * (private$Omega_k(k) %*% dev[k, ]))))
+      },
+      ## number of parameters of the tied covariance matrices
+      nb_param_tied = function() {
+        if (!private$tied()) return(0L)
+        switch(private$structure(), "full" = self$p * (self$p + 1) / 2, "diagonal" = self$p, "spherical" = 1L) +
+          if (endsWith(private$covariance, "_proportional")) self$k - 1L else 0L
       },
       ## the components are R6 objects stored in a list: a deep clone must clone them too
       deep_clone = function(name, value) {
@@ -91,6 +168,7 @@ PLNmixturefit <-
         private$Theta <- matrix(0, ncol(covariates), ncol(responses))
         private$formula <- formula
         private$covariance <- control$covariance
+        private$ridge <- if (is.null(control$config_optim$ridge)) 0 else control$config_optim$ridge
 
         ## Initializing the mixture components (only intercept of group mean)
         for (k_ in seq.int(ncol(posteriorProb)))
@@ -125,9 +203,16 @@ PLNmixturefit <-
             private$optimize_covariates(responses, covariates, offsets_)
             offsets <- offsets_ + covariates %*% private$Theta
           }
-          ## UPDATE THE MIXTURE MODEL VIA OPTIMIZATION OF PLNmixture
+          ## UPDATE THE RIDGE CENTER, THE TIED COVARIANCES AND THE COMPONENTS
+          config_k <- config
+          if (private$ridge > 0) {
+            private$update_xi()
+            config_k$ridge_kappa <- private$ridge
+            config_k$ridge_xi    <- matrix(private$xi, 1)
+          }
+          if (private$tied()) private$update_tied_covariances()
           for (k in seq.int(self$k))
-            self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
+            self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config_k)
 
           ## ---------------------------------------------------
           ## E - STEP
@@ -141,7 +226,7 @@ PLNmixturefit <-
           }
 
           ## Assess convergence
-          objective[iter]   <- -self$loglik
+          objective[iter]   <- -self$pen_loglik
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
           if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
 
@@ -343,6 +428,12 @@ PLNmixturefit <-
       #' @param config_optim a list for controlling the optimization during the post-treatment computations
       postTreatment = function(responses, covariates, offsets, weights, config_post, config_optim, nullModel) {
 
+        ## species absent from the samples of a cluster (by maximum a posteriori)
+        private$absent <- sapply(seq_len(self$k), function(k_)
+          colSums(responses[self$memberships == k_, , drop = FALSE]) == 0)
+        private$absent <- matrix(private$absent, ncol(responses), self$k,
+                                 dimnames = list(colnames(responses), paste0("group_", seq_len(self$k))))
+
         ## restoring the full design matrix (group means + covariates)
         mu_k <- matrix(1, self$n, ncol = 1); colnames(mu_k) <- 'Intercept'
         offsets <- offsets + covariates %*% private$Theta
@@ -361,7 +452,12 @@ PLNmixturefit <-
       ## Print methods ---------------------
       #' @description User friendly print method
       show = function() {
-        cat("Poisson Lognormal mixture model with",self$k,"components and", self$vcov_model,"covariances.\n")
+        if (endsWith(private$covariance, "_shared"))
+          cat("Poisson Lognormal mixture model with", self$k, "components and a shared", private$structure(), "covariance.\n")
+        else if (endsWith(private$covariance, "_proportional"))
+          cat("Poisson Lognormal mixture model with", self$k, "components and proportional", private$structure(), "covariances.\n")
+        else
+          cat("Poisson Lognormal mixture model with",self$k,"components and", self$vcov_model,"covariances.\n")
         cat("* Useful fields\n")
         cat("    $posteriorProb, $memberships, $mixtureParam, $group_means\n")
         cat("    $model_par, $latent, $latent_pos, $optim_par\n")
@@ -369,6 +465,10 @@ PLNmixturefit <-
         cat("    $component[[i]] (a PLNfit with associated methods and fields)\n")
         cat("* Useful S3 methods\n")
         cat("    print(), coef(), sigma(), fitted(), predict() \n")
+        n_absent <- sum(rowSums(self$absent_species) > 0)
+        if (n_absent > 0)
+          cat("*", n_absent, "species absent from at least one cluster, where their group means are",
+              if (private$ridge > 0) "set by the ridge penalty:" else "not bounded below:", "see $absent_species\n")
       },
       #' @description User friendly print method
       print = function() self$show()
@@ -377,7 +477,7 @@ PLNmixturefit <-
       #' @field n number of samples
       n = function() {nrow(private$tau)},
       #' @field p number of dimensions of the latent space
-      p = function() {ncol(self$model_par$Theta)},
+      p = function() {ncol(private$Theta)},
       #' @field k number of components
       k = function() {length(private$comp)},
       #' @field d number of covariates
@@ -390,6 +490,10 @@ PLNmixturefit <-
       latent_pos = function() {private$mix_up('latent_pos')},
       #' @field posteriorProb matrix ofposterior probability for cluster belonging
       posteriorProb = function(value) {if (missing(value)) return(private$tau) else private$tau <- value},
+      #' @field absent_species a logical matrix, species x clusters: whether the species has no count in the samples of
+      #' the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster is only
+      #' determined by the ridge penalty (see [PLNmixture_param()]). `NULL` before the post-treatment.
+      absent_species = function() {private$absent},
       #' @field memberships vector for cluster index
       memberships = function(value) {apply(private$tau, 1, which.max)},
       #' @field mixtureParam vector of cluster proportions
@@ -397,7 +501,7 @@ PLNmixturefit <-
       #' @field optim_par a list with parameters useful for monitoring the optimization
       optim_par  = function() {private$monitoring},
       #' @field nb_param number of parameters in the current PLN model
-      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param'))},
+      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param')) + private$nb_param_tied()},
       #' @field entropy_clustering Entropy of the variational distribution of the cluster (multinomial)
       entropy_clustering = function() {-sum(.xlogx(private$tau))},
       #' @field entropy_latent Entropy of the variational distribution of the latent vector (Gaussian)
@@ -410,6 +514,8 @@ PLNmixturefit <-
       entropy = function() {self$entropy_latent + self$entropy_clustering},
       #' @field loglik variational lower bound of the loglikelihood
       loglik = function() {sum(self$loglik_vec)},
+      #' @field pen_loglik variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized
+      pen_loglik = function() {self$loglik - private$ridge_penalty()},
       #' @field loglik_vec element-wise variational lower bound of the loglikelihood
       loglik_vec = function() {
         J_ik <- sapply(private$comp, function(comp_) comp_$loglik_vec)
@@ -431,7 +537,9 @@ PLNmixturefit <-
                                     Sigma = private$comp %>% map('model_par') %>% map('Sigma'),
                                     Mu = self$group_means,
                                     Pi = self$mixtureParam)},
-      #' @field vcov_model character: the model used for the covariance (either "spherical", "diagonal" or "full")
+      #' @field vcov_model character: the model used for the covariance (either "spherical", "diagonal" or "full",
+      #' possibly with the suffix "_shared" when the components share their covariance matrix, or "_proportional" when
+      #' their matrices are proportional)
       vcov_model = function() {private$covariance},
       #' @field fitted a matrix: fitted values of the observations (A in the model)
       fitted = function() {private$mix_up('fitted')},

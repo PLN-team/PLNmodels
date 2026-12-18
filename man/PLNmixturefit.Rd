@@ -32,6 +32,10 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
 
     \item{\code{posteriorProb}}{matrix ofposterior probability for cluster belonging}
 
+    \item{\code{absent_species}}{a logical matrix, species x clusters: whether the species has no count in the samples of
+the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster is only
+determined by the ridge penalty (see \code{\link[=PLNmixture_param]{PLNmixture_param()}}). \code{NULL} before the post-treatment.}
+
     \item{\code{memberships}}{vector for cluster index}
 
     \item{\code{mixtureParam}}{vector of cluster proportions}
@@ -48,6 +52,8 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
 
     \item{\code{loglik}}{variational lower bound of the loglikelihood}
 
+    \item{\code{pen_loglik}}{variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized}
+
     \item{\code{loglik_vec}}{element-wise variational lower bound of the loglikelihood}
 
     \item{\code{BIC}}{variational lower bound of the BIC}
@@ -62,7 +68,9 @@ of \code{loglik}), as is done for the stochastic block model (Daudin, Picard and
 
     \item{\code{model_par}}{a list with the matrices of parameters found in the model (Theta, Sigma, Mu and Pi)}
 
-    \item{\code{vcov_model}}{character: the model used for the covariance (either "spherical", "diagonal" or "full")}
+    \item{\code{vcov_model}}{character: the model used for the covariance (either "spherical", "diagonal" or "full",
+possibly with the suffix "_shared" when the components share their covariance matrix, or "_proportional" when
+their matrices are proportional)}
 
     \item{\code{fitted}}{a matrix: fitted values of the observations (A in the model)}
 

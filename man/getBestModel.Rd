@@ -15,7 +15,7 @@
 
 getBestModel(Robject, crit, ...)
 
-\method{getBestModel}{PLNmixturefamily}(Robject, crit = c("ICL", "BIC"), ...)
+\method{getBestModel}{PLNmixturefamily}(Robject, crit = c("ICL", "BIC", "loglik"), ...)
 
 \method{getBestModel}{Networkfamily}(Robject, crit = c("BIC", "EBIC", "StARS"), ...)
 
