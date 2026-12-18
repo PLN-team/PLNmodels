@@ -293,7 +293,7 @@ PLNmixturefamily <-
       ## Extractors   -------------------
       #' @description Extract best model in the collection
       #' @param crit a character for the criterion used to performed the selection. Either
-      #' "BIC", "ICL" or "loglik". Default is `ICL`
+      #' "BIC", "ICL" or "loglik". Default is `BIC`
       #' @return a [`PLNmixturefit`] object
       getBestModel = function(crit = c("BIC", "ICL", "loglik")){
         crit <- match.arg(crit)

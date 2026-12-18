@@ -52,7 +52,9 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
 
     \item{\code{BIC}}{variational lower bound of the BIC}
 
-    \item{\code{ICL}}{variational lower bound of the ICL (include entropy of both the clustering and latent distributions)}
+    \item{\code{ICL}}{variational lower bound of the ICL (Biernacki, Celeux and Govaert, 2000): the BIC minus the
+entropy of the clustering. The Gaussian latent layer is integrated out, as in the bound (its entropy is part
+of \code{loglik}), as is done for the stochastic block model (Daudin, Picard and Robin, 2008).}
 
     \item{\code{R_squared}}{approximated goodness-of-fit criterion}
 

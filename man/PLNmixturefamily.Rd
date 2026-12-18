@@ -169,7 +169,7 @@ natural direction, on the same scale as the log-likelihood..}
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{crit}}{a character for the criterion used to performed the selection. Either
-"BIC", "ICL" or "loglik". Default is \code{ICL}}
+"BIC", "ICL" or "loglik". Default is \code{BIC}}
     }
     \if{html}{\out{</div>}}
   }

@@ -171,6 +171,32 @@ essayer avec un score qui ne demande aucun ajustement ?
 Retenus dans la PR à la place : essais des candidats avec `ftol_em = 1e-5` (au lieu de
 1e-7) et polissage final des modèles retenus (`ftol_out = 1e-6`, jusqu'à 200 itérations).
 
+## Critère du lissage : borne (ELBO) ou ICL ? (18/12/2026)
+
+missSBM classe les candidats et remplace les cases selon l'ICL ; normalblockr classe les
+candidats selon l'ICL et remplace selon la déviance ; PLNmixture utilise la borne pour les
+deux. `smoothing_criterion.R` compare la borne et l'ICL de PLNmixture comme critère du
+lissage (classement des essais, remplacement, meilleur départ par case) sur les trois jeux
+(`1:6`, `1:10`, 3 graines) et sur 5 mélanges simulés (`make_sims.R` : paramètres de barents
+ajusté à 4 clusters, n = 150, vrai K = 4) ; résultats dans `smoothing_criterion.rds`.
+
+- Lisser selon l'ICL dégrade la borne de 100 à 1 000 (somme sur k), est plus lent, et dégrade
+  la sélection par le BIC (trichoptera : 1 cluster ; oaks `1:10` : 6 au lieu de 7). Sur les
+  simulations, ARI égal ou moins bon (sim5 : 0,85 contre 0,91).
+- L'ICL de PLNmixture (BIC − entropie de la classification − entropie latente gaussienne,
+  depuis #71) retient **toujours le plus grand nombre de clusters** : 6 sur 6, 10 sur 10 sur
+  les trois jeux, 6 à 8 sur les simulations à K = 4. L'entropie latente (milliers) diminue
+  avec k plus vite que la pénalité du BIC ne croît.
+- L'ICL classique (BIC − entropie de la classification seule) retient le même k que le BIC
+  partout, et K = 4 sur les 5 simulations (ARI 0,91 à 0,95) : les postérieures sont presque
+  0/1 (entropie de classification de 0 à 12), d'où la proximité avec le BIC qui avait motivé #71.
+- Conclusion : la borne est le bon critère du lissage ; à k fixé elle classe comme le BIC,
+  et comme l'ICL classique à l'entropie de classification près.
+- Décision (18/12/2026) : l'ICL de PLNmixture devient l'ICL classique (BIC − entropie de la
+  classification), comme Daudin, Picard et Robin (2008) pour le SBM et missSBM, où l'entropie
+  des dyades imputées (autre couche latente) reste dans le critère comme ici celle de la
+  couche gaussienne, qui fait partie de la borne.
+
 ## Pistes non traitées
 
 - `smoothing = "none"` dans le README, à revoir.

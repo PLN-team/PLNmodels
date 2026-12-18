@@ -415,8 +415,10 @@ PLNmixturefit <-
         },
       #' @field BIC variational lower bound of the BIC
       BIC       = function() {self$loglik - .5 * log(self$n) * self$nb_param},
-      #' @field ICL variational lower bound of the ICL (include entropy of both the clustering and latent distributions)
-      ICL       = function() {self$BIC - self$entropy},
+      #' @field ICL variational lower bound of the ICL (Biernacki, Celeux and Govaert, 2000): the BIC minus the
+      #' entropy of the clustering. The Gaussian latent layer is integrated out, as in the bound (its entropy is part
+      #' of `loglik`), as is done for the stochastic block model (Daudin, Picard and Robin, 2008).
+      ICL       = function() {self$BIC - self$entropy_clustering},
       #' @field R_squared approximated goodness-of-fit criterion
       R_squared = function() {sum(self$mixtureParam * map_dbl(self$components, "R_squared"))},
       #' @field criteria a vector with loglik, BIC, ICL, and number of parameters

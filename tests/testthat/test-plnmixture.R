@@ -163,11 +163,12 @@ sep="\n"
                 fixed = TRUE)
 })
 
-test_that("PLNmixture fit: the ICL is the BIC minus the entropy", {
-  ## the entropy of the Gaussian variational distribution may be negative (small variational
-  ## variances), and the ICL above the loglik
+test_that("PLNmixture fit: the ICL is the BIC minus the entropy of the clustering", {
+  ## the classical ICL: the Gaussian latent layer is integrated out (its entropy is part of the
+  ## bound), as for the stochastic block model
   model <- getModel(models_cov$full, k)
-  expect_equal(model$ICL, model$BIC - model$entropy)
+  expect_equal(model$ICL, model$BIC - model$entropy_clustering)
+  expect_lte(model$ICL, model$BIC)
   expect_equal(model$entropy, model$entropy_latent + model$entropy_clustering)
 })
 
