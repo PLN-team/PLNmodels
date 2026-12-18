@@ -158,6 +158,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   (3.9, 4.4 and 10.5 s on one worker). The workers of `PLNPCA()` and `PLNmixture()` send back
   the fields of the fits instead of the R6 objects, and the jackknife and bootstrap only the
   resampled parameters (no longer Omega for `PLNnetwork()` and fixed covariances).
+* The builtin VE steps no longer recompute the point accepted by their line search (5 to
+  20% faster, bit-identical results).
 * No more computations of size n² or p² where n or p suffice, with the same results: the
   covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
   means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`
