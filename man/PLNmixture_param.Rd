@@ -7,7 +7,7 @@
 PLNmixture_param(
   backend = c("builtin", "nlopt", "torch"),
   trace = 1,
-  covariance = "spherical",
+  covariance = "diagonal_proportional",
   init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
@@ -23,7 +23,9 @@ PLNmixture_param(
 \item{covariance}{character setting the model for the covariance matrices of the mixture components. Either "full",
 "diagonal" or "spherical", one matrix per component, or "full_shared", "diagonal_shared" or "spherical_shared",
 one matrix shared by all components (which then differ only by their means), or "full_proportional" or
-"diagonal_proportional", one matrix up to a scale factor per component. Default is "spherical".}
+"diagonal_proportional", one matrix up to a scale factor per component (Sigma_k = lambda_k D). Default is
+"diagonal_proportional": a variance per variable, common to the components up to their scale factors, which
+includes the spherical model (D proportional to the identity), the default until version 1.3.2.}
 
 \item{init_cl}{The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
 number of clusters considered, or a single vector when only one number of clusters is considered), or one or

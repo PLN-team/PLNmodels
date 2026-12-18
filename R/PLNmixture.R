@@ -75,7 +75,9 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' @param covariance character setting the model for the covariance matrices of the mixture components. Either "full",
 #'   "diagonal" or "spherical", one matrix per component, or "full_shared", "diagonal_shared" or "spherical_shared",
 #'   one matrix shared by all components (which then differ only by their means), or "full_proportional" or
-#'   "diagonal_proportional", one matrix up to a scale factor per component. Default is "spherical".
+#'   "diagonal_proportional", one matrix up to a scale factor per component (Sigma_k = lambda_k D). Default is
+#'   "diagonal_proportional": a variance per variable, common to the components up to their scale factors, which
+#'   includes the spherical model (D proportional to the identity), the default until version 1.3.2.
 #' @param smoothing The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
 #'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
 #'   components; going backward, after merging two of its components (among the 30 pairs with the closest
@@ -112,7 +114,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 PLNmixture_param <- function(
     backend       = c("builtin", "nlopt", "torch"),
     trace         = 1          ,
-    covariance    = "spherical",
+    covariance    = "diagonal_proportional",
     init_cl       = c("kmeans", "chain"),
     smoothing     = "both"     ,
     config_optim  = list()     ,

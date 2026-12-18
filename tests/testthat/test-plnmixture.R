@@ -18,7 +18,7 @@ models_cov <- map(setNames(covariances, covariances), function(covariance)
   PLNmixture(Abundance ~ 1 + Precipitation + offset(log(Offset)), clusters = 1:3, data = trichoptera,
              control = PLNmixture_param(covariance = covariance, smoothing = "none")))
 mix_wo <- PLNmixture(Abundance ~ 0 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
-                     control = PLNmixture_param(smoothing = "none"))
+                     control = PLNmixture_param(covariance = "spherical", smoothing = "none"))
 
 ## parameters of a component (means and covariance), and class of its covariance matrix
 nb_param_component <- c(spherical = p + 1, diagonal = 2 * p, full = p + p * (p + 1) / 2)
@@ -115,6 +115,7 @@ test_that("PLNmixture: two-level preconditioner of the VE step by default (built
 
 test_that("PLNmixture: covariance matrices tied across the components (shared or proportional)", {
   expect_error(PLNmixture_param(covariance = "shared"))
+  expect_equal(PLNmixture_param()$covariance, "diagonal_proportional")
   expect_error(PLNmixture_param(covariance = "spherical_proportional"))
   nb_param_tied <- c(spherical_shared = 1, diagonal_shared = p, full_shared = p * (p + 1) / 2,
                      diagonal_proportional = p + k - 1, full_proportional = p * (p + 1) / 2 + k - 1)

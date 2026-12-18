@@ -83,6 +83,18 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 
 ### `PLNmixture()`
 
+* **Covariance matrices tied across the components, and a new default**
+  (`covariance = "diagonal_proportional"`, it was `"spherical"`). The components may share
+  one covariance matrix (`"spherical_shared"`, `"diagonal_shared"`, `"full_shared"`) or have
+  proportional ones, Sigma_k = lambda_k D (`"diagonal_proportional"`, `"full_proportional"`),
+  as in the `EEI`/`VEI` models of mclust. The new default, a variance per variable common to
+  the components up to a scale factor, includes the former spherical model (D proportional to
+  the identity). With a spherical covariance, variables of very different latent variances
+  were split into spurious clusters (6 clusters on oaks, for 3 trees); a diagonal covariance
+  per component costs 2p parameters per cluster and underestimated the number of clusters. On
+  simulated mixtures, the new default recovers the clusters best (mean ARI 0.91 against 0.87),
+  in about 1.4 times the time. `covariance = "spherical"` gives the former model. Unknown
+  covariance models are now an error (they fell back to spherical).
 * **The ICL is the classical one** (Biernacki, Celeux and Govaert, 2000, as for the
   stochastic block model of Daudin, Picard and Robin, 2008): the BIC minus the entropy of
   the clustering. Since version 0.11.4 (#71), it also subtracted the entropy of the Gaussian
