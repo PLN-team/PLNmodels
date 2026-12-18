@@ -113,33 +113,48 @@ dealing with a large number of variables. Indeed, the total number of
 parameters to estimate in such unrestricted model can become
 prohibitive.
 
-To reduce the computational burden and avoid over-fitting the data, two
-different, more constrained parametrizations of the covariance matrices
-of each component are currently implemented in the `PLNmodels` package
-(on top of the general form of $\Sigma_k$):
+To reduce the computational burden and avoid over-fitting the data, the
+covariance matrices can be constrained in two ways: by their form
+(spherical, diagonal or full), and by what the components have in common
+(nothing, a matrix shared by all of them, or a matrix shared up to a
+scale factor). The `covariance` argument of `PLNmixture_param()` accepts
+the following models, with the number of parameters of the $K$
+covariance matrices:
 
-```{=tex}
-\begin{equation*}
-\begin{array}{rrcll}
-    \text{diagonal covariances:} & \Sigma_k & = &\mathrm{diag}({d}_k) & \text{($2 K p$ parameters),} \\[1.5ex]
-    \text{spherical covariances:} & \Sigma_k & = &  \sigma_k^2 {I} & \text{($K (p + 1)$ parameters).} 
-\end{array}
-\end{equation*}
-```
-The diagonal structure assumes that, given the group membership of a
-site, all variable abundances are independent. The spherical structure
-further assumes that all species have the same biological variability.
-In particular, in both parametrisations, all observed covariations are
-caused only by the group structure.
+| `covariance` | $\Sigma_k$ | parameters | `mclust` |
+|---|---|---|---|
+| `"spherical"` | $\sigma_k^2 I$ | $K$ | `VII` |
+| `"diagonal"` | $\mathrm{diag}(d_k)$ | $K p$ | `VVI` |
+| `"full"` | $\Sigma_k$ | $K p (p + 1) / 2$ | `VVV` |
+| `"spherical_shared"` | $\sigma^2 I$ | $1$ | `EII` |
+| `"diagonal_shared"` | $\mathrm{diag}(d)$ | $p$ | `EEI` |
+| `"full_shared"` | $\Sigma$ | $p (p + 1) / 2$ | `EEE` |
+| `"diagonal_proportional"` (default) | $\lambda_k \, \mathrm{diag}(d)$ | $p + K - 1$ | `VEI` |
+| `"full_proportional"` | $\lambda_k \Sigma$ | $p (p + 1) / 2 + K - 1$ | `VEE` |
 
-For readers familiar with the `mclust` `R` package [@fraley1999], which
-implements Gaussian mixture models with many variants of covariance
-matrices of each component, the spherical model corresponds to `VII`
-(spherical, unequal volume) and the diagonal model to `VVI` (diagonal,
-varying volume and shape). {Using constrained forms of the covariance
-matrices enables} PLN-mixture to {provide a clustering} even when the
-number of sites $n$ remains of the same order, or smaller, than the
-number of species $p$.
+The `mclust` column gives the corresponding Gaussian mixture models of
+the `mclust` `R` package [@fraley1999]. The diagonal structures assume
+that, given the group membership of a site, all variable abundances are
+independent: all observed covariations are then caused by the group
+structure. The spherical structures further assume that all species
+have the same variability.
+
+The default, `"diagonal_proportional"`, gives each species its own
+variance, common to the components up to a scale factor $\lambda_k$ per
+component. It includes the spherical model of earlier versions ($d$
+proportional to $(1, \dots, 1)$). Species often have latent variances of
+very different orders of magnitude: a spherical covariance then splits
+the samples into spurious clusters, while a diagonal covariance per
+component, at the cost of $2p$ parameters per cluster, tends to select
+too few clusters. Constrained forms of the covariance matrices also
+enable PLN-mixture to provide a clustering even when the number of
+sites $n$ remains of the same order, or smaller, than the number of
+species $p$. A full shared covariance matrix can absorb the differences
+between the group means when $p$ is large, and then favors a single
+cluster: keep it for a small number of species.
+
+Covariance structures can be compared with the BIC, as the number of
+clusters (see below).
 
 #### Optimization by Variational inference
 
@@ -147,7 +162,12 @@ Just like with all models fitted in PLNmodels, we adopt a variational
 strategy to approximate the log-likelihood function and optimize the
 consecutive variational surrogate of the log-likelihood. In this case, it is not too difficult to
 show that PLN-mixture can be obtained by optimizing a collection of
-weighted standard PLN models.
+weighted standard PLN models. When the covariance matrices are tied
+across the components (shared or proportional), the components are
+fitted at fixed covariance, and the tied matrices are updated in closed
+form at each iteration of the EM algorithm of the mixture, from the
+residual covariances of the components weighted by the posterior
+probabilities.
 
 ## Analysis of trichoptera data with a PLN-mixture model
 
@@ -241,6 +261,18 @@ myMix_BIC <- getBestModel(mixture_models, "BIC")
 myMix_2   <- getModel(mixture_models, 2)
 ```
 
+The structure of the covariance matrices can be chosen in the same
+way, by the best BIC of each collection:
+
+```{r covariance structures}
+structures <- c("spherical", "diagonal_shared", "diagonal_proportional")
+sapply(structures, function(covariance) {
+  models <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, clusters = 1:4,
+                       control = PLNmixture_param(covariance = covariance, trace = 0))
+  c(BIC = max(models$criteria$BIC), clusters = models$clusters[which.max(models$criteria$BIC)])
+}) %>% knitr::kable(digits = 1)
+```
+
 #### Structure of `PLNmixturefit`
 
 Object `myMix_BIC` is an `R6Class` object with class `PLNmixturefit`
@@ -276,7 +308,7 @@ myMix_BIC$posteriorProb %>% head() %>% knitr::kable(digits = 3)
 ```
 
 -   a list of $K$ $p \times p$ covariance matrices
-    $\hat{\boldsymbol{\Sigma}}$ (here spherical variances):
+    $\hat{\boldsymbol{\Sigma}}$ (here diagonal, common to the components up to a scale factor):
 
 ```{r vcov}
 sigma(myMix_BIC) %>% purrr::map(as.matrix) %>% purrr::map(diag)
