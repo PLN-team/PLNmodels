@@ -105,6 +105,12 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' * "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 #' * "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
 #'   improves no model. Default is 5.
+#' * "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
+#'   \eqn{-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)}, which shrinks them towards a common
+#'   mean \eqn{\xi} (estimated): \eqn{\mu_k = (n_k \bar{m}_k + \kappa \xi) / (n_k + \kappa)}, with \eqn{n_k} the size of
+#'   cluster k. It gives a finite value to the mean of a species absent from a cluster, which otherwise drifts
+#'   towards \eqn{-\infty} and slows the EM loop down. Default is 0.01 with the builtin backend (the only one
+#'   supporting it), 0 (no penalty) otherwise. The criteria (loglik, BIC, ICL) are computed at the penalized estimate.
 #'
 #' Until version 1.3.2, the EM loop of the mixture was controlled by `ftol_em` and `maxit_em`, which the PLN
 #' components then shared (loose tolerances that stopped the EM loops of the components early).
@@ -134,7 +140,8 @@ PLNmixture_param <- function(
   backend <- match.arg(backend)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5),
+                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5,
+                                                 ridge = if (backend == "builtin") 0.01 else 0),
                                             if (backend == "builtin") list(coarse = TRUE)))
 
   structure(list(

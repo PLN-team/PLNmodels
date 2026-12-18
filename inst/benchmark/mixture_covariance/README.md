@@ -58,3 +58,12 @@ Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent 
   - Coût sur la borne : environ 1 point pour κ = 0,01, 5 à 13 pour κ = 0,1, 25 à 95 pour κ = 1.
   - Effet aléatoire avec κ_j estimé : à rejeter. κ_j va de 0,04 à 10⁵, la borne perd 45 à 257 points et les partitions changent (ARI 0,91 à 0,98). Avec K niveaux seulement, le modèle mixte est mal identifié, et les espèces absentes gonflent les contrastes.
   - La convergence reste lente : μ est fixé pendant l'étape VE, si bien que l'alternance μ ↔ M des échantillons où l'espèce est absente progresse à petits pas. Le vrai test passe par une pénalité ridge sur B profilé dans le Newton C++.
+
+## Pénalité ridge dans le Newton C++ (défaut κ = 0,01)
+
+- Implémentation : `config_optim$ridge_kappa` et `ridge_xi` du moteur builtin (B profilé par ridge, étape M de Ω sur les résidus augmentés), utilisés par `PLNmixture_param(config_optim = list(ridge = ))` ; ξ est mis à jour en R à chaque itération du mélange. Sans pénalité, les résultats sont identiques bit à bit à la version précédente.
+- Diagnostic sur trichoptera : les moyennes des espèces absentes restent finies (min μ −13 au lieu de −22). Le polissage reste pourtant long : la dérive restante est la variance latente commune d'une espèce rare (Cea, 7 comptes), qui tend vers 0. C'est un optimum au bord, que l'EM approche lentement et que la pénalité sur μ ne touche pas.
+- `ridge_bench.R` : défaut `diagonal_proportional`, κ = 0 contre 0,01, sur les 17 jeux de `default_bench.R` (mêmes simulations).
+  - Partitions quasi inchangées : ARI moyen au k du BIC 0,840 contre 0,840 (jeux avec vérité), k = 4 trouvé sur 8 simulations sur 12 dans les deux cas. Seuls changements de k : oaks 5 → 4 (ARI 0,85 → 0,86, pour 3 arbres) et trichoptera 3 → 2 (BIC à égalité).
+  - Plus rapide : temps moyen par jeu 33,5 s → 29,4 s (−12 %), itérations de polissage 83 → 66 en moyenne, modèles arrêtés par `maxit_out` 7 % → 3 %.
+  - Moyenne la plus basse −31 → −23 : finie, mais peu remontée quand la variance latente de l'espèce est grande.

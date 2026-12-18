@@ -35,6 +35,8 @@ PLNmixturefit <-
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
       absent     = NULL, # species x clusters: whether the species has no count in the samples of the cluster
+      ridge      = 0,    # weight kappa of the ridge penalty on the group means
+      xi         = NULL, # common mean towards which the ridge penalty shrinks the group means
       ## covariance models tying the components: one matrix shared by all of them ("_shared"), or
       ## one matrix up to a scale factor per component ("_proportional"), and its structure
       tied       = function() grepl("_(shared|proportional)$", private$covariance),
@@ -55,7 +57,8 @@ PLNmixturefit <-
       },
       ## M step of tied covariance matrices, given the posterior probabilities, the variational
       ## parameters and the group means. With W_k the residual covariance of component k weighted by
-      ## the posterior probabilities (n_k their sum), Sigma_k = lambda_k D maximizes the bound for
+      ## the posterior probabilities (n_k their sum; plus kappa (mu_k - xi)(mu_k - xi)' with the ridge
+      ## penalty), Sigma_k = lambda_k D maximizes the bound for
       ##   D = sum_k W_k / (n lambda_k), constrained to the structure, and lambda_k = tr(D^-1 W_k) / (n_k p),
       ## lambda_k = 1 for a shared matrix. Proportional matrices alternate both updates, which converges
       ## to the maximum (the bound is concave in log lambda and log D).
@@ -66,8 +69,9 @@ PLNmixturefit <-
         W <- lapply(seq_len(self$k), function(k) {
           tau_k <- private$tau[, k]
           comp  <- private$comp[[k]]
-          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p)
-          else      colSums(tau_k * (comp$latent_pos^2 + comp$var_par$S2))
+          dev   <- if (private$ridge > 0) sqrt(private$ridge) * (as.numeric(comp$model_par$B) - private$xi) else rep(0, self$p)
+          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p) + tcrossprod(dev)
+          else      colSums(tau_k * (comp$latent_pos^2 + comp$var_par$S2)) + dev^2
         })
         shape <- function(lambda) {
           D <- Reduce(`+`, Map(`/`, W, lambda)) / self$n
@@ -91,6 +95,35 @@ PLNmixturefit <-
         if (!full) D <- diag(D, self$p)
         dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
         for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = lambda[k] * D, Omega = D_inv / lambda[k])
+      },
+      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): a finite optimum for the
+      ## means of the species absent from a cluster (which otherwise drift towards -Inf, slowing the EM loop down).
+      ## Scaled by Omega_k, it keeps a closed form for mu_k, (n_k mean_k + kappa xi) / (n_k + kappa) without
+      ## covariates, free of Omega_k: the components profile their mean so (builtin backend). It is the MAP under
+      ## the prior mu_k ~ N(xi, Sigma_k / kappa). The common mean xi maximizes it,
+      ## xi = (sum_k Omega_k)^-1 sum_k Omega_k mu_k (the mean of the mu_k weighted by 1 / lambda_k when tied).
+      mu_k = function() do.call(rbind, lapply(private$comp, function(C) as.numeric(C$model_par$B))),
+      ## precision matrix of component k, as a p x p matrix (spherical components store a scalar)
+      Omega_k = function(k) {
+        Omega <- as.matrix(private$comp[[k]]$model_par$Omega)
+        if (length(Omega) == 1) diag(as.numeric(Omega), self$p) else Omega
+      },
+      update_xi = function() {
+        mu <- private$mu_k()
+        Omega <- lapply(seq_len(self$k), private$Omega_k)
+        ## components not fitted yet (no covariance): the plain mean of the mu_k
+        if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, self$p)), self$k)
+        private$xi <- if (private$structure() == "full")
+          as.numeric(solve(Reduce(`+`, Omega), Reduce(`+`, Map(`%*%`, Omega, asplit(mu, 1)))))
+        else {
+          omega <- sapply(Omega, diag)  # p x K
+          rowSums(omega * t(mu)) / rowSums(omega)
+        }
+      },
+      ridge_penalty = function() {
+        if (private$ridge == 0 || is.null(private$xi)) return(0)
+        dev <- sweep(private$mu_k(), 2, private$xi)
+        .5 * private$ridge * sum(map_dbl(seq_len(self$k), function(k) sum(dev[k, ] * (private$Omega_k(k) %*% dev[k, ]))))
       },
       ## number of parameters of the tied covariance matrices
       nb_param_tied = function() {
@@ -147,6 +180,7 @@ PLNmixturefit <-
         private$Theta <- matrix(0, ncol(covariates), ncol(responses))
         private$formula <- formula
         private$covariance <- control$covariance
+        private$ridge <- if (is.null(control$config_optim$ridge)) 0 else control$config_optim$ridge
 
         ## Initializing the mixture components (only intercept of group mean)
         for (k_ in seq.int(ncol(posteriorProb)))
@@ -181,11 +215,17 @@ PLNmixturefit <-
             private$optimize_covariates(responses, covariates, offsets_)
             offsets <- offsets_ + covariates %*% private$Theta
           }
-          ## UPDATE THE TIED COVARIANCES, THEN THE COMPONENTS AT FIXED COVARIANCE
+          ## UPDATE THE COMMON MEAN OF THE RIDGE PENALTY, THE TIED COVARIANCES, THEN THE COMPONENTS
+          ## (AT FIXED COVARIANCE IF TIED)
+          config_k <- config
+          if (private$ridge > 0) {
+            private$update_xi()
+            config_k$ridge_kappa <- private$ridge
+            config_k$ridge_xi    <- matrix(private$xi, 1)
+          }
           if (private$tied()) private$update_tied_covariances()
-          ## UPDATE THE MIXTURE MODEL VIA OPTIMIZATION OF PLNmixture
           for (k in seq.int(self$k))
-            self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
+            self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config_k)
 
           ## ---------------------------------------------------
           ## E - STEP
@@ -198,8 +238,8 @@ PLNmixturefit <-
               t() %>% .check_boundaries()   # bound away probabilities from 0/1
           }
 
-          ## Assess convergence
-          objective[iter]   <- -self$loglik
+          ## Assess convergence (penalized bound)
+          objective[iter]   <- -self$pen_loglik
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
           if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
 
@@ -440,8 +480,8 @@ PLNmixturefit <-
         cat("    print(), coef(), sigma(), fitted(), predict() \n")
         n_absent <- sum(rowSums(self$absent_species) > 0)
         if (n_absent > 0)
-          cat("*", n_absent, "species absent from at least one cluster, where their group means are not bounded below:",
-              "see $absent_species\n")
+          cat("*", n_absent, "species absent from at least one cluster, where their group means are",
+              if (private$ridge > 0) "set by the ridge penalty:" else "not bounded below:", "see $absent_species\n")
       },
       #' @description User friendly print method
       print = function() self$show()
@@ -487,6 +527,9 @@ PLNmixturefit <-
       entropy = function() {self$entropy_latent + self$entropy_clustering},
       #' @field loglik variational lower bound of the loglikelihood
       loglik = function() {sum(self$loglik_vec)},
+      #' @field pen_loglik variational lower bound of the loglikelihood minus the ridge penalty on the group means
+      #' (see [PLNmixture_param()]), the objective maximized
+      pen_loglik = function() {self$loglik - private$ridge_penalty()},
       #' @field loglik_vec element-wise variational lower bound of the loglikelihood
       loglik_vec = function() {
         J_ik <- sapply(private$comp, function(comp_) comp_$loglik_vec)

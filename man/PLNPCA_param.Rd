@@ -142,6 +142,14 @@ Omega). Along these directions the cell-wise step only moves B by a fraction A /
 step, which stalls on small counts. With \code{cg_max = 1}, the step is then this two-level correction of the
 cell-wise step; above 1, it preconditions the conjugate gradients.
 Default is TRUE in \code{\link[=PLN_param]{PLN_param()}}, \code{\link[=PLNLDA_param]{PLNLDA_param()}} and \code{\link[=PLNmixture_param]{PLNmixture_param()}}, FALSE in \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}
+\item "ridge_kappa", "ridge_xi" a ridge penalty on the regression coefficients,
+\eqn{-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi) \Omega)} with \eqn{K = \mathrm{diag}(\kappa)}: "ridge_kappa"
+is \eqn{\kappa}, a weight per covariate (or one for all), "ridge_xi" the d x p matrix \eqn{\xi} towards which B is
+shrunk (zero by default). Scaled by Omega, it keeps a closed form for B profiled out of the objective,
+\eqn{(X^\top W X + K)^{-1} (X^\top W M + K \xi)}, free of Omega; it is the MAP of B under the prior
+\eqn{B_j \sim \mathcal{N}(\xi_j, \Sigma / \kappa_j)}. It gives a finite estimate to the coefficient of a
+species absent from a level of a factor. The bound (loglik) is reported without the penalty. Default is no penalty;
+\code{\link[=PLNmixture_param]{PLNmixture_param()}} uses it on the group means
 }
 
 The list of parameters \code{config_post} controls the post-treatment processing (for most \verb{PLN*()} functions), with the following entries (defaults may vary depending on the specific function, check \verb{config_post_default_*} for defaults values):

@@ -30,6 +30,11 @@
 // (structural zeros, no finite optimum: B -> -inf) keeps the self-limiting cell-wise step
 // in that direction, instead of a Newton step of constant length towards -inf (then 0/0
 // once A underflows).
+// With a ridge penalty on the profiled B (see builtin_optimize_pln_impl), the penalty is no
+// longer flat along the directions of B: E_j gains its curvature Kc diag(Omega)_jj, with
+// Kc = X'WX (X'WX + K)^-1 K (the term of H Z it adds off the coarse space is neglected: the
+// preconditioner stays symmetric positive definite). The step of B then has a finite
+// length where the data term is flat (species absent from a level).
 // ─────────────────────────────────────────────────────────────────────────────
 struct CoarseB {
     const arma::mat * X = nullptr;
@@ -42,7 +47,8 @@ struct CoarseB {
 
     CoarseB() = default;
     CoarseB(const arma::mat & X_, const arma::mat & A, const arma::vec & w,
-            const arma::mat & h_mm, const arma::mat & h_mp, const arma::mat & h_pp) {
+            const arma::mat & h_mm, const arma::mat & h_mp, const arma::mat & h_pp,
+            const arma::mat & Kc = arma::mat()) {
         if (X_.n_cols == 0) return;
         X = &X_;
         const arma::uword n = X_.n_rows, d = X_.n_cols, p = A.n_cols;
@@ -67,9 +73,13 @@ struct CoarseB {
         for (arma::uword k = 0; k < d; k++)
             for (arma::uword l = 0; l < d; l++) XX.col(k * d + l) = X_.col(k) % X_.col(l);
         const arma::mat Eall = XX.t() * wd_damped;
+        // ridge: diag(Omega) = sum_i (h_mm - w A) / sum_i w
+        arma::rowvec omega_diag;
+        if (!Kc.is_empty()) omega_diag = arma::sum(h_mm - A.each_col() % w, 0) / arma::accu(w);
         Einv.set_size(d, d, p); sc.set_size(d, p);
         for (arma::uword j = 0; j < p; j++) {
             arma::mat E = arma::reshape(Eall.col(j), d, d);
+            if (!Kc.is_empty()) E += omega_diag[j] * Kc;
             // equilibrated on its diagonal: the curvature of a species can be tiny in the
             // direction of a level where it is (almost) absent (structural zeros), where the
             // Newton step is nevertheless well defined
@@ -230,7 +240,8 @@ struct CovTraitsBase {
     // relative residual cg_tol. With a non-empty coarse basis Xc (= X, when B is profiled),
     // the preconditioner is two-level (solve_two_level): the directions of B, the slowest
     // ones of the cell-wise step, are solved exactly at no extra product by Omega. Q is the projection of the profiling of B (`project`,
-    // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, for which Q'WQ = WQ). Each iteration
+    // V -> V - X P_X V, with P_X = (X'WX)^{-1} X'W, for which Q'WQ = WQ; (X'WX + K)^{-1} X'W with a ridge
+    // penalty of curvature Kc on the coarse space, for which WQ is still symmetric). Each iteration
     // costs one product by Omega; the step, Q step and Q step Omega are accumulated along
     // the iterations, so that the line search needs no further product.
     // Outputs: the gradient (grad_M, grad_psi), MO = M Omega, the step and its projections.
@@ -242,11 +253,12 @@ struct CovTraitsBase {
         Project && project, const arma::mat & Xc, int cg_max, double cg_tol,
         arma::mat & grad_M, arma::mat & grad_psi, arma::mat & MO,
         arma::mat & step_M, arma::mat & step_psi,
-        arma::mat & Q_step, arma::mat & QstepO)
+        arma::mat & Q_step, arma::mat & QstepO,
+        const arma::mat & Kc = arma::mat())
     {
         arma::mat h_mm, h_mp, h_pp, det;
         joint_blocks(M, s, A, S2, Y, w, grad_M, grad_psi, MO, h_mm, h_mp, h_pp, det);
-        const CoarseB cb(Xc, A, w, h_mm, h_mp, h_pp);
+        const CoarseB cb(Xc, A, w, h_mm, h_mp, h_pp, Kc);
         if (cg_max <= 1) {
             // a single preconditioned step (two-level, or cell-wise), of unit length as the
             // cell-wise Newton step: no conjugate gradient bookkeeping

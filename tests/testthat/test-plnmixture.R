@@ -140,6 +140,11 @@ test_that("PLNmixture: covariance matrices tied across the components (shared or
       comp <- model$components[[k_]]
       unname(crossprod(comp$latent_pos * sqrt(tau[, k_])) + diag(colSums(tau[, k_] * comp$var_par$S2)))
     })
+    ## ridge penalty on the group means (default kappa = 0.01): W_k gains kappa (mu_k - xi)(mu_k - xi)',
+    ## xi being the mean of the mu_k weighted by 1 / lambda_k
+    mu <- t(sapply(model$components, function(comp) as.numeric(comp$model_par$B)))
+    xi <- colSums(mu / lambda) / sum(1 / lambda)
+    W  <- lapply(seq_len(k), function(k_) W[[k_]] + 0.01 * tcrossprod(mu[k_, ] - xi))
     D_hat <- Reduce(`+`, Map(`/`, W, lambda)) / n
     D_hat <- switch(structure, full = D_hat, diagonal = diag(diag(D_hat)), spherical = diag(mean(diag(D_hat)), p))
     expect_equal(D, D_hat, tolerance = 1e-2)
@@ -282,7 +287,10 @@ test_that("the smoothing never degrades the models", {
   set.seed(1)
   smoothed <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:3, data = trichoptera,
                          control = PLNmixture_param(trace = 0))
-  expect_true(all(smoothed$criteria$loglik >= raw$criteria$loglik - 1e-6))
+  ## the smoothing compares the models at the tolerance of the path (ftol_out = 1e-3), before their final polish,
+  ## which can move two models by different amounts: up to that tolerance
+  raw_ <- map_dbl(raw$models, "pen_loglik")
+  expect_true(all(map_dbl(smoothed$models, "pen_loglik") >= raw_ - 1e-3 * abs(raw_)))
 })
 
 test_that("each start is fitted on its own, and the collection keeps the best model of each slot", {
@@ -303,4 +311,32 @@ test_that("each start is fitted on its own, and the collection keeps the best mo
   expect_error(PLNmixture(Abundance ~ 1, clusters = 1:2, data = trichoptera,
                           control = PLNmixture_param(trace = 0, init_cl = "random")), "among")
   expect_equal(PLNmixture_param()$init_cl, c("kmeans", "chain"))
+})
+
+test_that("PLNmixture: ridge penalty on the group means", {
+  expect_equal(PLNmixture_param()$config_optim$ridge, 0.01)
+  expect_equal(PLNmixture_param(backend = "nlopt")$config_optim$ridge, 0)
+  for (covariance in c("diagonal_proportional", "spherical")) {
+    set.seed(1)
+    family <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 3, data = trichoptera,
+                         control = PLNmixture_param(covariance = covariance, trace = 0))
+    model <- getModel(family, 3)
+    ## the group means are the ridge estimates (n_k mean_k + kappa xi) / (n_k + kappa), xi their mean weighted by
+    ## the precisions; the absent species keep finite means
+    tau   <- model$posteriorProb
+    mu    <- t(sapply(model$components, function(comp) as.numeric(comp$model_par$B)))
+    omega <- sapply(model$components, function(comp) rep_len(diag(as.matrix(comp$model_par$Omega)), model$p))
+    xi    <- rowSums(omega * t(mu)) / rowSums(omega)
+    for (k in 1:3) {
+      M_k <- model$components[[k]]$var_par$M
+      expect_equal(mu[k, ], (colSums(tau[, k] * M_k) + 0.01 * xi) / (sum(tau[, k]) + 0.01), tolerance = 1e-3)
+    }
+    expect_true(any(model$absent_species))
+    expect_gt(min(mu), -15)
+    ## the penalized bound increases along the EM loop, and is below the bound
+    objective <- model$optim_par$objective
+    expect_true(all(diff(objective) <= 1e-8 * abs(objective[-1])))
+    expect_equal(-tail(objective, 1), model$pen_loglik)
+    expect_lt(model$pen_loglik, model$loglik)
+  }
 })

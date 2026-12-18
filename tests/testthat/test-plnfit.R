@@ -243,3 +243,38 @@ test_that("PLN fit: Check number of parameters",  {
   expect_equal(model$vcov_model, "fixed")
 
 })
+
+test_that("PLN fit: ridge penalty on the regression coefficients (builtin backend)", {
+  ## a factor with species absent from some of its levels: B -> -Inf without penalty
+  data_ <- trichoptera
+  formula <- Abundance ~ 0 + Group + offset(log(Offset))
+  X  <- model.matrix(~ 0 + Group, data_)
+  expect_gt(sum(crossprod(X, as.matrix(data_$Abundance)) == 0), 0)
+  xi <- matrix(-3, ncol(X), ncol(data_$Abundance))
+  for (covariance in c("diagonal", "full")) {
+    control <- PLN_param(covariance = covariance, trace = 0)
+    free  <- PLN(formula, data = data_, control = control)
+    control$config_optim$ridge_kappa <- 0.5
+    control$config_optim$ridge_xi    <- xi
+    ridge <- PLN(formula, data = data_, control = control)
+    M <- ridge$var_par$M; S2 <- ridge$var_par$S2; B <- ridge$model_par$B; K <- diag(0.5, ncol(X))
+    ## B: ridge regression of M on X, towards xi
+    expect_equal(unname(B), unname(solve(crossprod(X) + K, crossprod(X, M) + K %*% xi)), tolerance = 1e-8)
+    expect_gt(min(B), min(free$model_par$B))
+    ## Sigma: M step of the residuals augmented by sqrt(K) (B - xi)
+    R <- M - X %*% B
+    Sigma <- (crossprod(R) + diag(colSums(S2)) + t(B - xi) %*% K %*% (B - xi)) / nrow(M)
+    if (covariance == "diagonal") Sigma <- diag(diag(Sigma))
+    expect_equal(unname(as.matrix(ridge$model_par$Sigma)), unname(Sigma), tolerance = 1e-8)
+    ## same optimum from another start
+    control$inception <- free
+    expect_equal(PLN(formula, data = data_, control = control)$loglik, ridge$loglik, tolerance = 1e-4)
+  }
+  ## a null penalty is no penalty
+  control <- PLN_param(covariance = "diagonal", trace = 0, config_optim = list(ridge_kappa = 0))
+  expect_identical(PLN(formula, data = data_, control = control)$loglik,
+                   PLN(formula, data = data_, control = PLN_param(covariance = "diagonal", trace = 0))$loglik)
+  ## builtin backend only
+  expect_error(PLN(formula, data = data_, control = PLN_param(backend = "nlopt", trace = 0, config_optim = list(ridge_kappa = 1))),
+               "builtin")
+})

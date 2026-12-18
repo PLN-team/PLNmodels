@@ -43,6 +43,10 @@ struct SolverOptions {
     double cg_tol     = 0.1;
     bool   accelerate = false;
     bool   coarse     = false;   // two-level preconditioner (directions of B), see CoarseB
+    // ridge penalty on the profiled B (builtin_optimize_pln_impl): 1/2 tr((B - Xi)' K (B - Xi) Omega),
+    // K = diag(ridge_kappa) (d), Xi = ridge_xi (d x p); none when ridge_kappa is empty
+    arma::vec ridge_kappa;
+    arma::mat ridge_xi;
 };
 
 struct NewtonConfig {
@@ -65,6 +69,8 @@ struct NewtonConfig {
         if (cfg.containsElementNamed("cg_tol"))     opts.cg_tol     = Rcpp::as<double>(cfg["cg_tol"]);
         if (cfg.containsElementNamed("accelerate")) opts.accelerate = Rcpp::as<bool>(cfg["accelerate"]);
         if (cfg.containsElementNamed("coarse"))     opts.coarse     = Rcpp::as<bool>(cfg["coarse"]);
+        if (cfg.containsElementNamed("ridge_kappa")) opts.ridge_kappa = Rcpp::as<arma::vec>(cfg["ridge_kappa"]);
+        if (cfg.containsElementNamed("ridge_xi"))    opts.ridge_xi    = Rcpp::as<arma::mat>(cfg["ridge_xi"]);
     }
     // tolerance of a VE step solved on its own (prediction, fixed covariance): the final
     // tolerance, the tighter of ftol_in (inner VE steps of the EM loop) and ftol_em

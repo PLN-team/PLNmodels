@@ -156,6 +156,17 @@ cluster: keep it for a small number of species.
 Covariance structures can be compared with the BIC, as the number of
 clusters (see below).
 
+A species absent from all the samples of a cluster has no finite group
+mean there: without constraint, its mean drifts towards $-\infty$ along
+the iterations. The group means are therefore shrunk towards a common
+mean $\xi$ (estimated) by a ridge penalty,
+$-\frac{\kappa}{2} \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)$,
+which gives $\mu_k = (n_k \bar{m}_k + \kappa \xi) / (n_k + \kappa)$ with
+$n_k$ the size of cluster $k$ and $\bar{m}_k$ the mean of its latent
+positions. The weight $\kappa = 0.01$ (default, `config_optim = list(ridge = )`
+in `PLNmixture_param()`) leaves the other means virtually unchanged. The
+species concerned are listed by `$absent_species`.
+
 #### Optimization by Variational inference
 
 Just like with all models fitted in PLNmodels, we adopt a variational

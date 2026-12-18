@@ -34,14 +34,15 @@ PLNmixturefamily <-
       todo     = NULL,
       ## the models of each start (the current collection when there is none left)
       get_starts = function() if (is.null(private$starts)) list(self$models) else private$starts,
-      ## a candidate replaces a model if its bound is larger by more than 1e-4 (relative): smaller
-      ## gains are the noise of the refits, and would trigger smoothing passes that bring nothing
-      better = function(candidate, model) candidate$loglik > model$loglik + 1e-4 * abs(model$loglik),
+      ## a candidate replaces a model if its bound (penalized by the ridge on the group means) is larger by
+      ## more than 1e-4 (relative): smaller gains are the noise of the refits, and would trigger smoothing
+      ## passes that bring nothing
+      better = function(candidate, model) candidate$pen_loglik > model$pen_loglik + 1e-4 * abs(model$pen_loglik),
       ## for each number of clusters, the model with the best bound among the starts
       best_per_slot = function(starts) {
         lapply(seq_along(self$clusters), function(i) {
           models <- lapply(starts, `[[`, i)
-          models[[which.max(map_dbl(models, "loglik"))]]
+          models[[which.max(map_dbl(models, "pen_loglik"))]]
         })
       },
       ## Among candidate models (warm-started from the model they come from), the one with the best
@@ -55,7 +56,7 @@ PLNmixturefamily <-
           model$optimize(self$responses, self$covariates, self$offsets, config_fast)
           model
         }, mc.cores = getOption("mc.cores", 1L))
-        best_one <- trials[[which.max(map_dbl(trials, "loglik"))]]
+        best_one <- trials[[which.max(map_dbl(trials, "pen_loglik"))]]
         best_one$optimize(self$responses, self$covariates, self$offsets, control$config_optim)
         best_one$prune()
       },

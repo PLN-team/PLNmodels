@@ -52,6 +52,9 @@ minus infinity: the bound increases, slowly, as it decreases. \code{NULL} before
 
     \item{\code{loglik}}{variational lower bound of the loglikelihood}
 
+    \item{\code{pen_loglik}}{variational lower bound of the loglikelihood minus the ridge penalty on the group means
+(see \code{\link[=PLNmixture_param]{PLNmixture_param()}}), the objective maximized}
+
     \item{\code{loglik_vec}}{element-wise variational lower bound of the loglikelihood}
 
     \item{\code{BIC}}{variational lower bound of the BIC}

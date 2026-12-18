@@ -63,6 +63,7 @@ PLNfit <- R6Class(
     post_data  = NULL  , # list(Y, X, O, w, config_optim) stored by postTreatment() for
                          # the a posteriori variance estimators (see compute_variance())
     optimizer  = list(), # list of links to the functions doing the optimization
+    backend    = NULL,   # backend of the optimization
     monitoring = list(), # list with optimization monitoring quantities
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -362,6 +363,7 @@ PLNfit <- R6Class(
     ## Set optimizer$main and (optionally) optimizer$vestep according to the backend
     setup_optimizer = function(backend, nlopt_fn, newton_fn,
                                nlopt_vestep_fn = NULL, newton_vestep_fn = NULL) {
+      private$backend <- backend
       private$optimizer$main <- if (backend == "torch") {
         private$torch_optimize
       } else if (backend == "builtin") {
@@ -454,6 +456,7 @@ PLNfit <- R6Class(
     #' @description Call to the NLopt or TORCH optimizer and update of the relevant fields
     optimize = function(responses, covariates, offsets, weights, config) {
       nrm  <- normalize_covariates(covariates)
+      config <- ridge_config(config, nrm, ncol(responses), private$backend)
       args <- list(data   = list(Y = responses, X = nrm$X_sc, O = offsets, w = weights),
                    params = c(list(B = sweep(private$B, 1, nrm$scales, "*"),
                                    M = private$M, S2 = private$S2), private$fixed_params()),

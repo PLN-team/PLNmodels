@@ -95,9 +95,16 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   simulated mixtures, the new default recovers the clusters best (mean ARI 0.91 against 0.87),
   in about 1.4 times the time. `covariance = "spherical"` gives the former model. Unknown
   covariance models are now an error (they fell back to spherical).
+* **Ridge penalty on the group means** (`PLNmixture_param(config_optim = list(ridge = 0.01))`,
+  the default with the builtin backend): the group means are shrunk towards a common mean,
+  estimated, by -kappa/2 sum_k (mu_k - xi)' Sigma_k^-1 (mu_k - xi), the MAP under the prior
+  mu_k ~ N(xi, Sigma_k / kappa). The mean of a species absent from a cluster is then finite
+  instead of drifting towards -Inf. On the benchmark of the covariance models, the partitions
+  are unchanged on average (same ARI), and the fits are 12 % faster. `ridge = 0` gives the
+  former estimates. The models are compared along the path by their penalized bound
+  (`$pen_loglik`); loglik, BIC and ICL are computed at the penalized estimate.
 * `$absent_species` of a `PLNmixturefit` gives the species without any count in the samples of
-  a cluster, whose group means there are not bounded below (the bound increases, slowly, as
-  they decrease); `print()` reports their number.
+  a cluster; `print()` reports their number.
 * **The ICL is the classical one** (Biernacki, Celeux and Govaert, 2000, as for the
   stochastic block model of Daudin, Picard and Robin, 2008): the BIC minus the entropy of
   the clustering. Since version 0.11.4 (#71), it also subtracted the entropy of the Gaussian
@@ -148,6 +155,10 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   means (`latent_floor`; bounded species in `$floored_species`).
 * **New `structural_zeros()`** lists the species absent from all the samples of a level
   of a factor covariate while present elsewhere; `prepare_data()` reports them.
+* The builtin optimizer of `PLN()` accepts a ridge penalty on the regression coefficients,
+  scaled by the precision matrix (`config_optim = list(ridge_kappa = , ridge_xi = )`, see
+  `PLN_param()`): B keeps a closed form, a ridge regression, and the coefficients of a species
+  absent from a level of a factor are finite. `PLNmixture()` uses it on its group means.
 
 ## Other improvements
 
