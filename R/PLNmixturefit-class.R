@@ -34,6 +34,7 @@ PLNmixturefit <-
       tau        = NA, # posterior probabilities of cluster belonging
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
+      absent     = NULL, # species x clusters: whether the species has no count in the samples of the cluster
       ## covariance models tying the components: one matrix shared by all of them ("_shared"), or
       ## one matrix up to a scale factor per component ("_proportional"), and its structure
       tied       = function() grepl("_(shared|proportional)$", private$covariance),
@@ -400,6 +401,12 @@ PLNmixturefit <-
       #' @param config_optim a list for controlling the optimization during the post-treatment computations
       postTreatment = function(responses, covariates, offsets, weights, config_post, config_optim, nullModel) {
 
+        ## species absent from the samples of a cluster (by maximum a posteriori)
+        private$absent <- sapply(seq_len(self$k), function(k_)
+          colSums(responses[self$memberships == k_, , drop = FALSE]) == 0)
+        private$absent <- matrix(private$absent, ncol(responses), self$k,
+                                 dimnames = list(colnames(responses), paste0("group_", seq_len(self$k))))
+
         ## restoring the full design matrix (group means + covariates)
         mu_k <- matrix(1, self$n, ncol = 1); colnames(mu_k) <- 'Intercept'
         offsets <- offsets + covariates %*% private$Theta
@@ -431,6 +438,10 @@ PLNmixturefit <-
         cat("    $component[[i]] (a PLNfit with associated methods and fields)\n")
         cat("* Useful S3 methods\n")
         cat("    print(), coef(), sigma(), fitted(), predict() \n")
+        n_absent <- sum(rowSums(self$absent_species) > 0)
+        if (n_absent > 0)
+          cat("*", n_absent, "species absent from at least one cluster, where their group means are not bounded below:",
+              "see $absent_species\n")
       },
       #' @description User friendly print method
       print = function() self$show()
@@ -452,6 +463,10 @@ PLNmixturefit <-
       latent_pos = function() {private$mix_up('latent_pos')},
       #' @field posteriorProb matrix ofposterior probability for cluster belonging
       posteriorProb = function(value) {if (missing(value)) return(private$tau) else private$tau <- value},
+      #' @field absent_species a logical matrix, species x clusters: whether the species has no count in the samples of
+      #' the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster tends to
+      #' minus infinity: the bound increases, slowly, as it decreases. `NULL` before the post-treatment.
+      absent_species = function() {private$absent},
       #' @field memberships vector for cluster index
       memberships = function(value) {apply(private$tau, 1, which.max)},
       #' @field mixtureParam vector of cluster proportions

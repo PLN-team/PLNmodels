@@ -32,6 +32,10 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{
 
     \item{\code{posteriorProb}}{matrix ofposterior probability for cluster belonging}
 
+    \item{\code{absent_species}}{a logical matrix, species x clusters: whether the species has no count in the samples of
+the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster tends to
+minus infinity: the bound increases, slowly, as it decreases. \code{NULL} before the post-treatment.}
+
     \item{\code{memberships}}{vector for cluster index}
 
     \item{\code{mixtureParam}}{vector of cluster proportions}

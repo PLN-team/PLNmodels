@@ -95,6 +95,9 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
   simulated mixtures, the new default recovers the clusters best (mean ARI 0.91 against 0.87),
   in about 1.4 times the time. `covariance = "spherical"` gives the former model. Unknown
   covariance models are now an error (they fell back to spherical).
+* `$absent_species` of a `PLNmixturefit` gives the species without any count in the samples of
+  a cluster, whose group means there are not bounded below (the bound increases, slowly, as
+  they decrease); `print()` reports their number.
 * **The ICL is the classical one** (Biernacki, Celeux and Govaert, 2000, as for the
   stochastic block model of Daudin, Picard and Robin, 2008): the BIC minus the entropy of
   the clustering. Since version 0.11.4 (#71), it also subtracted the entropy of the Gaussian

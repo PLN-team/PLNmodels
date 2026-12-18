@@ -155,6 +155,18 @@ test_that("PLNmixture: covariance matrices tied across the components (shared or
   }
 })
 
+test_that("PLNmixture: species absent from a cluster are reported", {
+  model <- getModel(models$diagonal, k)
+  absent <- model$absent_species
+  expect_equal(dim(absent), c(p, k))
+  expect_equal(rownames(absent), colnames(trichoptera$Abundance))
+  for (k_ in seq_len(k))
+    expect_equal(unname(absent[, k_]), unname(colSums(trichoptera$Abundance[model$memberships == k_, , drop = FALSE]) == 0))
+  if (any(absent)) expect_output(model$show(), "absent from at least one cluster")
+  ## the group means of absent species are far below the others
+  if (any(absent)) expect_lt(max(as.matrix(model$group_means)[absent]), min(as.matrix(model$group_means)[!absent]))
+})
+
 test_that("PLNmixture: the formula can be passed as a variable", {
   fit_in_function <- function(data) {
     my_formula <- Abundance ~ 1 + offset(log(Offset))
