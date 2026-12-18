@@ -63,7 +63,8 @@ of \code{loglik}), as is done for the stochastic block model (Daudin, Picard and
     \item{\code{model_par}}{a list with the matrices of parameters found in the model (Theta, Sigma, Mu and Pi)}
 
     \item{\code{vcov_model}}{character: the model used for the covariance (either "spherical", "diagonal" or "full",
-possibly with the suffix "_shared" when the components share their covariance matrix)}
+possibly with the suffix "_shared" when the components share their covariance matrix, or "_proportional" when
+their matrices are proportional)}
 
     \item{\code{fitted}}{a matrix: fitted values of the observations (A in the model)}
 

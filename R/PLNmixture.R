@@ -74,7 +74,8 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' @param backend optimization back used, either "builtin", "nlopt" or "torch". Default is "builtin".
 #' @param covariance character setting the model for the covariance matrices of the mixture components. Either "full",
 #'   "diagonal" or "spherical", one matrix per component, or "full_shared", "diagonal_shared" or "spherical_shared",
-#'   one matrix shared by all components (which then differ only by their means). Default is "spherical".
+#'   one matrix shared by all components (which then differ only by their means), or "full_proportional" or
+#'   "diagonal_proportional", one matrix up to a scale factor per component. Default is "spherical".
 #' @param smoothing The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
 #'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
 #'   components; going backward, after merging two of its components (among the 30 pairs with the closest
@@ -119,7 +120,8 @@ PLNmixture_param <- function(
     inception     = NULL # pretrained PLNfit used as initialization
 ) {
   if (!is.null(inception)) stopifnot(isPLNfit(inception))
-  covariance <- match.arg(covariance, c("spherical", "diagonal", "full", "spherical_shared", "diagonal_shared", "full_shared"))
+  covariance <- match.arg(covariance, c("spherical", "diagonal", "full", "spherical_shared", "diagonal_shared", "full_shared",
+                                                 "diagonal_proportional", "full_proportional"))
 
   ## post-treatment config
   config_pst <- config_post_default_PLNmixture

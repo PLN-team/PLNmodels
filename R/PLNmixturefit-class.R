@@ -34,16 +34,17 @@ PLNmixturefit <-
       tau        = NA, # posterior probabilities of cluster belonging
       monitoring = NA, # a list with optimization monitoring quantities
       Theta      = NA, # the model parameters for the covariable
-      Omega      = NULL, # the precision matrix shared by the components (shared covariance models)
-      ## whether the components share their covariance matrix, and its structure
-      shared     = function() endsWith(private$covariance, "_shared"),
-      structure  = function() sub("_shared$", "", private$covariance),
-      ## a component started from scratch on weights w (its own intercept as group mean); with a
-      ## shared covariance, a component with a fixed precision matrix, the current shared one
+      ## covariance models tying the components: one matrix shared by all of them ("_shared"), or
+      ## one matrix up to a scale factor per component ("_proportional"), and its structure
+      tied       = function() grepl("_(shared|proportional)$", private$covariance),
+      structure  = function() sub("_(shared|proportional)$", "", private$covariance),
+      ## a component started from scratch on weights w (its own intercept as group mean); with tied
+      ## covariances, a component with a fixed precision matrix, updated by the mixture at the start
+      ## of each of its EM iterations
       new_component = function(responses, offsets, w, control) {
         mu_k <- setNames(matrix(1, nrow(responses), ncol = 1), 'Intercept')
-        if (private$shared()) {
-          control$Omega <- if (is.null(private$Omega)) diag(1, ncol(responses)) else private$Omega
+        if (private$tied()) {
+          control$Omega <- diag(1, ncol(responses))
           return(PLNfit_fixedcov$new(responses, mu_k, offsets, w, NULL, control))
         }
         switch(private$structure(),
@@ -51,28 +52,50 @@ PLNmixturefit <-
                "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
                "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
       },
-      ## M step of the shared covariance matrix, given the posterior probabilities, the variational
-      ## parameters and the group means: the average of the residual covariances of the components,
-      ## weighted by the posterior probabilities, then constrained to the structure
-      update_shared_covariance = function() {
-        Sigma <- Reduce(`+`, lapply(seq_len(self$k), function(k) {
+      ## M step of tied covariance matrices, given the posterior probabilities, the variational
+      ## parameters and the group means. With W_k the residual covariance of component k weighted by
+      ## the posterior probabilities (n_k their sum), Sigma_k = lambda_k D maximizes the bound for
+      ##   D = sum_k W_k / (n lambda_k), constrained to the structure, and lambda_k = tr(D^-1 W_k) / (n_k p),
+      ## lambda_k = 1 for a shared matrix. Proportional matrices alternate both updates, which converges
+      ## to the maximum (the bound is concave in log lambda and log D).
+      update_tied_covariances = function() {
+        n_k  <- colSums(private$tau)
+        full <- private$structure() == "full"
+        ## residual covariances (only their diagonal if the structure is diagonal or spherical)
+        W <- lapply(seq_len(self$k), function(k) {
           tau_k <- private$tau[, k]
           comp  <- private$comp[[k]]
-          crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p)
-        })) / self$n
-        Sigma <- switch(private$structure(),
-                        "full"      = Sigma,
-                        "diagonal"  = diag(diag(Sigma), self$p),
-                        "spherical" = diag(mean(diag(Sigma)), self$p))
-        dimnames(Sigma) <- list(colnames(private$comp[[1]]$var_par$M), colnames(private$comp[[1]]$var_par$M))
-        private$Omega <- if (private$structure() == "full") solve(Sigma) else diag(1 / diag(Sigma), self$p)
-        dimnames(private$Omega) <- dimnames(Sigma)
-        for (comp in private$comp) comp$update(Sigma = Sigma, Omega = private$Omega)
+          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * comp$var_par$S2), self$p)
+          else      colSums(tau_k * (comp$latent_pos^2 + comp$var_par$S2))
+        })
+        shape <- function(lambda) {
+          D <- Reduce(`+`, Map(`/`, W, lambda)) / self$n
+          if (private$structure() == "spherical") D[] <- mean(D)
+          D
+        }
+        lambda <- rep(1, self$k)
+        D <- shape(lambda)
+        if (endsWith(private$covariance, "_proportional")) {
+          for (i in 1:100) {
+            D_inv  <- if (full) solve(D) else 1 / D
+            lambda_new <- map_dbl(W, function(W_k) sum(D_inv * W_k)) / (n_k * self$p) # tr(D^-1 W_k)
+            D <- shape(lambda_new)
+            done <- max(abs(lambda_new - lambda) / lambda) < 1e-8
+            lambda <- lambda_new
+            if (done) break
+          }
+        }
+        names_ <- colnames(private$comp[[1]]$var_par$M)
+        D_inv  <- if (full) solve(D) else diag(1 / D, self$p)
+        if (!full) D <- diag(D, self$p)
+        dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
+        for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = lambda[k] * D, Omega = D_inv / lambda[k])
       },
-      ## number of parameters of the shared covariance matrix
-      nb_param_shared = function() {
-        if (!private$shared()) return(0L)
-        switch(private$structure(), "full" = self$p * (self$p + 1) / 2, "diagonal" = self$p, "spherical" = 1L)
+      ## number of parameters of the tied covariance matrices
+      nb_param_tied = function() {
+        if (!private$tied()) return(0L)
+        switch(private$structure(), "full" = self$p * (self$p + 1) / 2, "diagonal" = self$p, "spherical" = 1L) +
+          if (endsWith(private$covariance, "_proportional")) self$k - 1L else 0L
       },
       ## the components are R6 objects stored in a list: a deep clone must clone them too
       deep_clone = function(name, value) {
@@ -157,8 +180,8 @@ PLNmixturefit <-
             private$optimize_covariates(responses, covariates, offsets_)
             offsets <- offsets_ + covariates %*% private$Theta
           }
-          ## UPDATE THE SHARED COVARIANCE, THEN THE COMPONENTS AT FIXED COVARIANCE
-          if (private$shared()) private$update_shared_covariance()
+          ## UPDATE THE TIED COVARIANCES, THEN THE COMPONENTS AT FIXED COVARIANCE
+          if (private$tied()) private$update_tied_covariances()
           ## UPDATE THE MIXTURE MODEL VIA OPTIMIZATION OF PLNmixture
           for (k in seq.int(self$k))
             self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
@@ -395,8 +418,10 @@ PLNmixturefit <-
       ## Print methods ---------------------
       #' @description User friendly print method
       show = function() {
-        if (private$shared())
+        if (endsWith(private$covariance, "_shared"))
           cat("Poisson Lognormal mixture model with", self$k, "components and a shared", private$structure(), "covariance.\n")
+        else if (endsWith(private$covariance, "_proportional"))
+          cat("Poisson Lognormal mixture model with", self$k, "components and proportional", private$structure(), "covariances.\n")
         else
           cat("Poisson Lognormal mixture model with",self$k,"components and", self$vcov_model,"covariances.\n")
         cat("* Useful fields\n")
@@ -434,7 +459,7 @@ PLNmixturefit <-
       #' @field optim_par a list with parameters useful for monitoring the optimization
       optim_par  = function() {private$monitoring},
       #' @field nb_param number of parameters in the current PLN model
-      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param')) + private$nb_param_shared()},
+      nb_param  = function() {(self$k-1) + self$p * self$d + sum(map_int(self$components, 'nb_param')) + private$nb_param_tied()},
       #' @field entropy_clustering Entropy of the variational distribution of the cluster (multinomial)
       entropy_clustering = function() {-sum(.xlogx(private$tau))},
       #' @field entropy_latent Entropy of the variational distribution of the latent vector (Gaussian)
@@ -469,7 +494,8 @@ PLNmixturefit <-
                                     Mu = self$group_means,
                                     Pi = self$mixtureParam)},
       #' @field vcov_model character: the model used for the covariance (either "spherical", "diagonal" or "full",
-      #' possibly with the suffix "_shared" when the components share their covariance matrix)
+      #' possibly with the suffix "_shared" when the components share their covariance matrix, or "_proportional" when
+      #' their matrices are proportional)
       vcov_model = function() {private$covariance},
       #' @field fitted a matrix: fitted values of the observations (A in the model)
       fitted = function() {private$mix_up('fitted')},
