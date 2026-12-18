@@ -163,6 +163,10 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * Network fits and `ZIPLN()` compute the constants of the counts (log(Y!)) once per fit
   instead of at each VE step, and the latent floor only updates the cells it bounds:
   `PLNnetwork()` on oaks is 15% faster, with the same results.
+* The builtin optimizer of `PLNPCA()` no longer computes the products of its Hessian with
+  the null half of each direction, nor the quantities of the current point at each
+  product, and its VE step carries the point along: 20 to 25% faster on barents and oaks,
+  with the same results.
 * No more computations of size n² or p² where n or p suffice, with the same results: the
   covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
   means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`
