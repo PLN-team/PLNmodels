@@ -51,6 +51,15 @@ the class
 
   matrix ofposterior probability for cluster belonging
 
+- `absent_species`:
+
+  a logical matrix, species x clusters: whether the species has no count
+  in the samples of the cluster (assigned by maximum a posteriori). The
+  group mean of such a species in such a cluster is only determined by
+  the ridge penalty (see
+  [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)).
+  `NULL` before the post-treatment.
+
 - `memberships`:
 
   vector for cluster index
@@ -85,6 +94,11 @@ the class
 
   variational lower bound of the loglikelihood
 
+- `pen_loglik`:
+
+  variational lower bound of the loglikelihood minus the ridge penalty,
+  the objective maximized
+
 - `loglik_vec`:
 
   element-wise variational lower bound of the loglikelihood
@@ -117,7 +131,9 @@ the class
 - `vcov_model`:
 
   character: the model used for the covariance (either "spherical",
-  "diagonal" or "full")
+  "diagonal" or "full", possibly with the suffix "\_shared" when the
+  components share their covariance matrix, or "\_proportional" when
+  their matrices are proportional)
 
 - `fitted`:
 

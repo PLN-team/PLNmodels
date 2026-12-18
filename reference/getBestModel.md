@@ -11,7 +11,7 @@ getBestModel(Robject, crit = c("ICL", "BIC"), ...)
 getBestModel(Robject, crit, ...)
 
 # S3 method for class 'PLNmixturefamily'
-getBestModel(Robject, crit = c("ICL", "BIC"), ...)
+getBestModel(Robject, crit = c("ICL", "BIC", "loglik"), ...)
 
 # S3 method for class 'Networkfamily'
 getBestModel(Robject, crit = c("BIC", "EBIC", "StARS"), ...)

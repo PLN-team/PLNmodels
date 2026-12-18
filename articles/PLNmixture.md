@@ -103,34 +103,60 @@ when dealing with a large number of variables. Indeed, the total number
 of parameters to estimate in such unrestricted model can become
 prohibitive.
 
-To reduce the computational burden and avoid over-fitting the data, two
-different, more constrained parametrizations of the covariance matrices
-of each component are currently implemented in the `PLNmodels` package
-(on top of the general form of $`\Sigma_k`$):
+To reduce the computational burden and avoid over-fitting the data, the
+covariance matrices can be constrained in two ways: by their form
+(spherical, diagonal or full), and by what the components have in common
+(nothing, a matrix shared by all of them, or a matrix shared up to a
+scale factor). The `covariance` argument of
+[`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)
+accepts the following models, with the number of parameters of the $`K`$
+covariance matrices:
 
-``` math
-\begin{equation*}
-\begin{array}{rrcll}
-    \text{diagonal covariances:} & \Sigma_k & = &\mathrm{diag}({d}_k) & \text{($2 K p$ parameters),} \\[1.5ex]
-    \text{spherical covariances:} & \Sigma_k & = &  \sigma_k^2 {I} & \text{($K (p + 1)$ parameters).} 
-\end{array}
-\end{equation*}
-```
+| `covariance` | $`\Sigma_k`$ | parameters | `mclust` |
+|----|----|----|----|
+| `"spherical"` | $`\sigma_k^2 I`$ | $`K`$ | `VII` |
+| `"diagonal"` | $`\mathrm{diag}(d_k)`$ | $`K p`$ | `VVI` |
+| `"full"` | $`\Sigma_k`$ | $`K p (p + 1) / 2`$ | `VVV` |
+| `"spherical_shared"` | $`\sigma^2 I`$ | $`1`$ | `EII` |
+| `"diagonal_shared"` | $`\mathrm{diag}(d)`$ | $`p`$ | `EEI` |
+| `"full_shared"` | $`\Sigma`$ | $`p (p + 1) / 2`$ | `EEE` |
+| `"diagonal_proportional"` (default) | $`\lambda_k \, \mathrm{diag}(d)`$ | $`p + K - 1`$ | `VEI` |
+| `"full_proportional"` | $`\lambda_k \Sigma`$ | $`p (p + 1) / 2 + K - 1`$ | `VEE` |
 
-The diagonal structure assumes that, given the group membership of a
-site, all variable abundances are independent. The spherical structure
-further assumes that all species have the same biological variability.
-In particular, in both parametrisations, all observed covariations are
-caused only by the group structure.
+The `mclust` column gives the corresponding Gaussian mixture models of
+the `mclust` `R` package ([Fraley and Raftery 1999](#ref-fraley1999)).
+The diagonal structures assume that, given the group membership of a
+site, all variable abundances are independent: all observed covariations
+are then caused by the group structure. The spherical structures further
+assume that all species have the same variability.
 
-For readers familiar with the `mclust` `R` package ([Fraley and Raftery
-1999](#ref-fraley1999)), which implements Gaussian mixture models with
-many variants of covariance matrices of each component, the spherical
-model corresponds to `VII` (spherical, unequal volume) and the diagonal
-model to `VVI` (diagonal, varying volume and shape). {Using constrained
-forms of the covariance matrices enables} PLN-mixture to {provide a
-clustering} even when the number of sites $`n`$ remains of the same
-order, or smaller, than the number of species $`p`$.
+The default, `"diagonal_proportional"`, gives each species its own
+variance, common to the components up to a scale factor $`\lambda_k`$
+per component. It includes the spherical model of earlier versions
+($`d`$ proportional to $`(1, \dots, 1)`$). Species often have latent
+variances of very different orders of magnitude: a spherical covariance
+then splits the samples into spurious clusters, while a diagonal
+covariance per component, at the cost of $`2p`$ parameters per cluster,
+tends to select too few clusters. Constrained forms of the covariance
+matrices also enable PLN-mixture to provide a clustering even when the
+number of sites $`n`$ remains of the same order, or smaller, than the
+number of species $`p`$. A full shared covariance matrix can absorb the
+differences between the group means when $`p`$ is large, and then favors
+a single cluster: keep it for a small number of species.
+
+Covariance structures can be compared with the BIC, as the number of
+clusters (see below).
+
+A species absent from all the samples of a cluster has no finite group
+mean there: without constraint, its mean drifts towards $`-\infty`$
+along the iterations. The group means are therefore shrunk towards a
+common mean $`\xi`$ (estimated) by a ridge penalty,
+$`-\frac{\kappa}{2} \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)`$.
+The weight $`\kappa = 0.01`$ (default, `config_optim = list(ridge = )`
+in
+[`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md))
+leaves the other means virtually unchanged. The species concerned are
+listed by `$absent_species`.
 
 #### Optimization by Variational inference
 
@@ -138,7 +164,12 @@ Just like with all models fitted in PLNmodels, we adopt a variational
 strategy to approximate the log-likelihood function and optimize the
 consecutive variational surrogate of the log-likelihood. In this case,
 it is not too difficult to show that PLN-mixture can be obtained by
-optimizing a collection of weighted standard PLN models.
+optimizing a collection of weighted standard PLN models. When the
+covariance matrices are tied across the components (shared or
+proportional), the components are fitted at fixed covariance, and the
+tied matrices are updated in closed form at each iteration of the EM
+algorithm of the mixture, from the residual covariances of the
+components weighted by the posterior probabilities.
 
 ## Analysis of trichoptera data with a PLN-mixture model
 
@@ -180,7 +211,7 @@ mixture_models <- PLNmixture(
     ##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4   number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 
     ## 
     ##  Smoothing PLN mixture models.
-    ##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward ++                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                    
+    ##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward                                                                                                        Going forward                                                                                                     
     ##  Post-treatments
     ##  DONE!
 
@@ -216,12 +247,12 @@ collection
 mixture_models$criteria %>% knitr::kable()
 ```
 
-| param | nb_param |    loglik |       BIC |       ICL |
-|------:|---------:|----------:|----------:|----------:|
-|     1 |       18 | -1158.438 | -1193.465 | -1193.465 |
-|     2 |       37 | -1104.141 | -1176.139 | -1176.290 |
-|     3 |       56 | -1070.263 | -1179.234 | -1179.245 |
-|     4 |       75 | -1037.810 | -1183.753 | -1185.536 |
+| param | nb_param |     loglik |       BIC |       ICL |
+|------:|---------:|-----------:|----------:|----------:|
+|     1 |       34 | -1109.6981 | -1175.859 | -1175.859 |
+|     2 |       53 | -1057.3984 | -1160.532 | -1160.532 |
+|     3 |       72 | -1021.1079 | -1161.213 | -1161.982 |
+|     4 |       91 |  -999.2293 | -1176.307 | -1180.271 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -233,10 +264,10 @@ mixture_models$convergence  %>% knitr::kable()
 
 |       | param | nb_param | objective | convergence  | outer_iterations |
 |:------|------:|:---------|:----------|:-------------|:-----------------|
-| out   |     1 | 18       | 1158.438  | 2.551588e-15 | 2                |
-| elt   |     2 | 37       | 1104.141  | 1.652384e-09 | 2                |
-| elt.1 |     3 | 56       | 1070.263  | 1.636325e-09 | 2                |
-| elt.2 |     4 | 75       | 1037.81   | 6.067059e-08 | 5                |
+| out   |     1 | 34       | 1109.698  | 1.02651e-06  | 199              |
+| elt   |     2 | 53       | 1058.081  | 9.876114e-07 | 109              |
+| elt.1 |     3 | 72       | 1022.898  | 9.97458e-07  | 135              |
+| elt.2 |     4 | 91       | 1001.627  | 9.924924e-07 | 158              |
 
 A visual representation of the optimization can be obtained be
 representing the objective function
@@ -293,6 +324,24 @@ myMix_BIC <- getBestModel(mixture_models, "BIC")
 myMix_2   <- getModel(mixture_models, 2)
 ```
 
+The structure of the covariance matrices can be chosen in the same way,
+by the best BIC of each collection:
+
+``` r
+
+structures <- c("spherical", "diagonal_shared", "diagonal_proportional")
+sapply(structures, function(covariance) {
+  models <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, clusters = 1:4,
+                       control = PLNmixture_param(covariance = covariance, trace = 0))
+  c(BIC = max(models$criteria$BIC), clusters = models$clusters[which.max(models$criteria$BIC)])
+}) %>% knitr::kable(digits = 1)
+```
+
+|          | spherical | diagonal_shared | diagonal_proportional |
+|:---------|----------:|----------------:|----------------------:|
+| BIC      |   -1176.2 |           -1161 |               -1160.5 |
+| clusters |       2.0 |               2 |                   2.0 |
+
 #### Structure of `PLNmixturefit`
 
 Object `myMix_BIC` is an `R6Class` object with class `PLNmixturefit`
@@ -304,14 +353,15 @@ which in turns has a couple of methods. A good place to start is the
 myMix_BIC
 ```
 
-    ## Poisson Lognormal mixture model with 2 components and spherical covariances.
+    ## Poisson Lognormal mixture model with 2 components and proportional diagonal covariances.
     ## * Useful fields
     ##     $posteriorProb, $memberships, $mixtureParam, $group_means
     ##     $model_par, $latent, $latent_pos, $optim_par
     ##     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria
     ##     $component[[i]] (a PLNfit with associated methods and fields)
     ## * Useful S3 methods
-    ##     print(), coef(), sigma(), fitted(), predict()
+    ##     print(), coef(), sigma(), fitted(), predict() 
+    ## * 2 species absent from at least one cluster, where their group means are set by the ridge penalty: see $absent_species
 
 #### Specific fields
 
@@ -325,8 +375,8 @@ using active binding or `S3` methods:
 myMix_BIC$memberships
 ```
 
-    ##  [1] 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 2 1 1 1 1 1 1 1 2 2 2 2 2 2 2
-    ## [39] 2 2 2 2 2 2 2 2 2 2 1
+    ##  [1] 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 1 1 1 1 1 1 1
+    ## [39] 1 1 1 1 1 1 1 1 1 1 1
 
 - the group proportions:
 
@@ -335,7 +385,7 @@ myMix_BIC$memberships
 myMix_BIC$mixtureParam
 ```
 
-    ## [1] 0.1833589 0.8166411
+    ## [1] 0.95918367 0.04081633
 
 - the posterior probabilities (often close to the boundaries
   $`\{0,1\}`$):
@@ -345,17 +395,18 @@ myMix_BIC$mixtureParam
 myMix_BIC$posteriorProb %>% head() %>% knitr::kable(digits = 3)
 ```
 
-|       |       |
-|------:|------:|
-| 0.003 | 0.997 |
-| 0.000 | 1.000 |
-| 0.000 | 1.000 |
-| 0.000 | 1.000 |
-| 0.000 | 1.000 |
-| 0.000 | 1.000 |
+|     |     |
+|----:|----:|
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
 
 - a list of $`K`$$`p \times p`$ covariance matrices
-  $`\hat{\boldsymbol{\Sigma}}`$ (here spherical variances):
+  $`\hat{\boldsymbol{\Sigma}}`$ (here diagonal, common to the components
+  up to a scale factor):
 
 ``` r
 
@@ -363,20 +414,20 @@ sigma(myMix_BIC) %>% purrr::map(as.matrix) %>% purrr::map(diag)
 ```
 
     ## [[1]]
-    ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 
-    ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 
-    ##       Sta 
-    ## 0.9637028 
+    ##        Che        Hyc        Hym        Hys        Psy        Aga        Glo 
+    ## 1.16571435 0.86379467 0.73657593 1.13684863 0.06986683 0.30786912 0.98792713 
+    ##        Ath        Cea        Ced        Set        All        Han        Hfo 
+    ## 0.94044612 0.67762796 0.70471002 1.77754265 0.86419705 4.57696639 2.30372392 
+    ##        Hsp        Hve        Sta 
+    ## 3.50678694 0.90579628 0.48955344 
     ## 
     ## [[2]]
-    ##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath 
-    ## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 
-    ##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve 
-    ## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 
-    ##       Sta 
-    ## 0.7185062
+    ##         Che         Hyc         Hym         Hys         Psy         Aga 
+    ## 0.152373276 0.112908641 0.096279579 0.148600170 0.009132459 0.040242300 
+    ##         Glo         Ath         Cea         Ced         Set         All 
+    ## 0.129134288 0.122927933 0.088574351 0.092114311 0.232346798 0.112961237 
+    ##         Han         Hfo         Hsp         Hve         Sta 
+    ## 0.598266088 0.301125195 0.458380404 0.118398770 0.063990687
 
 - the regression coefficient matrix and other model of parameters
   (results not shown here, redundant with other fields)
@@ -398,12 +449,12 @@ myMix_BIC$group_means %>% head() %>% knitr::kable(digits = 2)
 
 |     | Intercept | Intercept.1 |
 |:----|----------:|------------:|
-| Che |    -20.17 |       -7.16 |
-| Hyc |     -7.71 |       -8.33 |
-| Hym |     -4.87 |       -2.68 |
-| Hys |     -8.43 |       -6.58 |
-| Psy |     -0.93 |       -0.51 |
-| Aga |     -6.97 |       -3.72 |
+| Che |     -7.45 |      -11.89 |
+| Hyc |     -7.77 |       -8.46 |
+| Hym |     -2.79 |       -6.08 |
+| Hys |     -6.62 |      -11.73 |
+| Psy |     -0.53 |       -0.21 |
+| Aga |     -3.66 |       -7.30 |
 
 In turn, each component of a `PLNmixturefit` is a `PLNfit` object (see
 the corresponding
@@ -414,10 +465,10 @@ the corresponding
 myMix_BIC$components[[1]]
 ```
 
-    ## A multivariate Poisson Lognormal fit with spherical covariance model.
+    ## A multivariate Poisson Lognormal fit with fixed covariance model.
     ## ==================================================================
-    ##  nb_param   loglik      BIC      AIC       ICL
-    ##        18 -252.602 -287.628 -270.602 -1247.899
+    ##  nb_param   loglik      BIC      AIC      ICL
+    ##        17 -957.192 -990.272 -974.192 -1887.64
     ## ==================================================================
     ## * Useful fields
     ##     $model_par, $latent, $latent_pos, $var_par, $optim_par
@@ -470,12 +521,12 @@ predicted.class %>% head() %>% knitr::kable(digits = 2)
 
 |     |     |
 |----:|----:|
-|   0 |   1 |
-|   0 |   1 |
-|   0 |   1 |
-|   0 |   1 |
-|   0 |   1 |
-|   0 |   1 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
+|   1 |   0 |
 
 Setting `type = "response"`, we can predict the most likely cluster
 $`\hat{k} = \arg\max_{k = 1\dots K} \{ \hat{\pi_k}\}`$ instead:
@@ -488,9 +539,9 @@ predicted.class
 ```
 
     ##  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 
-    ##  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1  2  1  1 
+    ##  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 
     ## 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 
-    ##  1  1  1  1  1  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1 
+    ##  1  1  1  2  2  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 
     ## Levels: 1 2
 
 We can assess that the predictions are quite similar to the real group

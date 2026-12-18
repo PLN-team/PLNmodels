@@ -206,12 +206,12 @@ natural direction, on the same scale as the log-likelihood..</p></dd>
 <h3 id="plnmixturefamily-getbestmodel-"><code>PLNmixturefamily$getBestModel()</code><a class="anchor" aria-label="anchor" href="#plnmixturefamily-getbestmodel-"></a></h3>
 <p>Extract best model in the collection</p><div class="section">
 <h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefamily</span><span class="op">$</span><span class="fu">getBestModel</span><span class="op">(</span>crit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"BIC"</span>, <span class="st">"ICL"</span>, <span class="st">"loglik"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNmixturefamily</span><span class="op">$</span><span class="fu">getBestModel</span><span class="op">(</span>crit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"ICL"</span>, <span class="st">"BIC"</span>, <span class="st">"loglik"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>crit</code></dt>
 <dd><p>a character for the criterion used to performed the selection. Either
-"BIC", "ICL" or "loglik". Default is <code>BIC</code></p></dd>
+"ICL", "BIC" or "loglik". Default is <code>ICL</code></p></dd>
 
 
 </dl><p></p></div>

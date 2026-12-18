@@ -198,14 +198,14 @@ Extract best model in the collection
 
 #### Usage
 
-    PLNmixturefamily$getBestModel(crit = c("BIC", "ICL", "loglik"))
+    PLNmixturefamily$getBestModel(crit = c("ICL", "BIC", "loglik"))
 
 #### Arguments
 
 - `crit`:
 
   a character for the criterion used to performed the selection. Either
-  "BIC", "ICL" or "loglik". Default is `BIC`
+  "ICL", "BIC" or "loglik". Default is `ICL`
 
 #### Returns
 

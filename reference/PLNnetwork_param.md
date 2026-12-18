@@ -316,6 +316,15 @@ and
   [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md),
   FALSE in `PLNnetwork_param()`
 
+- "ridge_kappa", "ridge_xi" a ridge penalty on the regression
+  coefficients, \\-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi)
+  \Omega)\\ with \\K = \mathrm{diag}(\kappa)\\: "ridge_kappa" is
+  \\\kappa\\, a weight per covariate (or one for all), "ridge_xi" the d
+  x p matrix \\\xi\\ towards which B is shrunk (zero by default). It
+  gives a finite estimate to the coefficient of a species absent from a
+  level of a factor. The bound (loglik) is reported without the penalty.
+  Builtin backend only; default is no penalty.
+
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries
 (defaults may vary depending on the specific function, check

@@ -458,7 +458,11 @@ the log mixing proportions), and an **M-step** re-fits each component as
 a *weighted* PLN — using the `builtin` (or `nlopt`) optimizer of §3.1
 with observation weights $`\tau_{ik}`$ — and updates the shared
 covariate effects. The mixing proportions are the column means of
-$`\boldsymbol\tau`$.
+$`\boldsymbol\tau`$. When the covariance matrices are tied across the
+components (shared, or proportional as in the default model), the
+components are fitted at fixed covariance, and the tied matrices are
+updated in closed form at the start of each EM iteration; the EM loop
+then needs more iterations, and the final polish below matters more.
 
 The EM loop only reaches a local optimum, which depends on the starting
 clustering.
@@ -470,20 +474,22 @@ on their means completed by a chain of splits from the model with the
 fewest clusters. Each start is then smoothed along the number of
 clusters: the model with $`k`$ clusters is proposed to $`k + 1`$ after
 splitting one of its components (in two, along a 2-means of the latent
-positions of its members), and to $`k - 1`$ after merging two of them
-(among the 30 pairs with the closest means). A candidate keeps the
-parameters of the components left unchanged, starts the new ones from
-scratch, and replaces the model of its slot if its bound is better (by
-more than $`10^{-4}`$, relative). The trials that rank the candidates
-(one EM iteration each) fit the components to a looser tolerance
-(`ftol_em = 1e-5`). Passes go on while they replace a model (at most
-`it_smooth = 5`), and a model is a source of candidates again only after
-it changed. The models kept are finally polished (`ftol_out = 1e-6`):
-the EM loop of the mixture stops early otherwise (`ftol_out = 1e-3`,
-relative to the whole bound). For each number of clusters, the
-collection keeps the model with the best bound of the two starts:
-neither start wins everywhere (the chain of splits is the better start
-up to 6 clusters on `oaks`, the kmeans on the distances beyond).
+positions of its members), and to $`k - 1`$ after merging two of them.
+Only the most promising candidates are fitted (`max_candidates = 5`),
+ranked by the change of the bound they would bring at fixed latent
+positions. A candidate keeps the parameters of the components left
+unchanged, starts the new ones from scratch, and replaces the model of
+its slot if its bound is better (by more than $`10^{-4}`$, relative).
+The trials that rank the candidates (one EM iteration each) fit the
+components to a looser tolerance (`ftol_em = 1e-5`). Passes go on while
+they replace a model (at most `it_smooth = 2`), and a model is a source
+of candidates again only after it changed. The models kept are finally
+polished (`ftol_out = 1e-6`): the EM loop of the mixture stops early
+otherwise (`ftol_out = 1e-3`, relative to the whole bound). For each
+number of clusters, the collection keeps the model with the best bound
+of the two starts: neither start wins everywhere (the chain of splits is
+the better start up to 6 clusters on `oaks`, the kmeans on the distances
+beyond).
 
 ## 4 Parallel computing
 

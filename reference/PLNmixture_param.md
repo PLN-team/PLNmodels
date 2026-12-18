@@ -9,7 +9,7 @@ arguments have defaults.
 PLNmixture_param(
   backend = c("builtin", "nlopt", "torch"),
   trace = 1,
-  covariance = "spherical",
+  covariance = "diagonal_proportional",
   init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
@@ -32,8 +32,15 @@ PLNmixture_param(
 - covariance:
 
   character setting the model for the covariance matrices of the mixture
-  components. Either "full", "diagonal" or "spherical". Default is
-  "spherical".
+  components. Either "full", "diagonal" or "spherical", one matrix per
+  component, or "full_shared", "diagonal_shared" or "spherical_shared",
+  one matrix shared by all components (which then differ only by their
+  means), or "full_proportional" or "diagonal_proportional", one matrix
+  up to a scale factor per component (Sigma_k = lambda_k D). Default is
+  "diagonal_proportional": a variance per variable, common to the
+  components up to their scale factors, which includes the spherical
+  model (D proportional to the identity), the default until version
+  1.3.2.
 
 - init_cl:
 
@@ -221,6 +228,15 @@ and
   and `PLNmixture_param()`, FALSE in
   [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md)
 
+- "ridge_kappa", "ridge_xi" a ridge penalty on the regression
+  coefficients, \\-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi)
+  \Omega)\\ with \\K = \mathrm{diag}(\kappa)\\: "ridge_kappa" is
+  \\\kappa\\, a weight per covariate (or one for all), "ridge_xi" the d
+  x p matrix \\\xi\\ towards which B is shrunk (zero by default). It
+  gives a finite estimate to the coefficient of a species absent from a
+  level of a factor. The bound (loglik) is reported without the penalty.
+  Builtin backend only; default is no penalty.
+
 The list of parameters `config_post` controls the post-treatment
 processing (for most `PLN*()` functions), with the following entries
 (defaults may vary depending on the specific function, check
@@ -268,7 +284,18 @@ components, with the defaults of
   exceeds maxit_out. Default is 50
 
 - "it_smooth" maximal number of passes of the smoothing procedure, which
-  stops as soon as a pass improves no model. Default is 5.
+  stops as soon as a pass improves no model. Default is 2.
+
+- "max_candidates" number of candidates (splits or merges) tried by the
+  smoothing for each model and direction, the most promising ones
+  according to a cheap score. Default is 5 (`Inf` tries them all).
+
+- "ridge" weight \\\kappa\\ of a ridge penalty on the group means,
+  \\-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)\\,
+  which shrinks them towards a common mean \\\xi\\ (estimated). It keeps
+  finite the mean of a species absent from a cluster. Default is 0.01
+  with the builtin backend (the only one supporting it), 0 (no penalty)
+  otherwise.
 
 Until version 1.3.2, the EM loop of the mixture was controlled by
 `ftol_em` and `maxit_em`, which the PLN components then shared (loose

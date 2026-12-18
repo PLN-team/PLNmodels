@@ -186,31 +186,124 @@ with no special restriction, especially when dealing with a large number
 of variables. Indeed, the total number of parameters to estimate in such
 unrestricted model can become prohibitive.</p>
 <p>To reduce the computational burden and avoid over-fitting the data,
-two different, more constrained parametrizations of the covariance
-matrices of each component are currently implemented in the
-<code>PLNmodels</code> package (on top of the general form of
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\Sigma_k</annotation></semantics></math>):</p>
-<math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mtext mathvariant="normal">diagonal covariances:</mtext></mtd><mtd columnalign="right" style="text-align: right"><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(</mtext><mrow><mn>2</mn><mi>K</mi><mi>p</mi></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> parameters),</mtext></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mtext mathvariant="normal">spherical covariances:</mtext></mtd><mtd columnalign="right" style="text-align: right"><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub></mtd><mtd columnalign="center" style="text-align: center"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>σ</mi><mi>k</mi><mn>2</mn></msubsup><mi>I</mi></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">(</mtext><mrow><mi>K</mi><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> parameters).</mtext></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{equation*}
-\begin{array}{rrcll}
-    \text{diagonal covariances:} &amp; \Sigma_k &amp; = &amp;\mathrm{diag}({d}_k) &amp; \text{($2 K p$ parameters),} \\[1.5ex]
-    \text{spherical covariances:} &amp; \Sigma_k &amp; = &amp;  \sigma_k^2 {I} &amp; \text{($K (p + 1)$ parameters).} 
-\end{array}
-\end{equation*}</annotation></semantics></math><p>The diagonal structure assumes that, given the group membership of a
-site, all variable abundances are independent. The spherical structure
-further assumes that all species have the same biological variability.
-In particular, in both parametrisations, all observed covariations are
-caused only by the group structure.</p>
-<p>For readers familiar with the <code>mclust</code> <code>R</code>
-package <span class="citation">(<a href="#ref-fraley1999">Fraley and
-Raftery 1999</a>)</span>, which implements Gaussian mixture models with
-many variants of covariance matrices of each component, the spherical
-model corresponds to <code>VII</code> (spherical, unequal volume) and
-the diagonal model to <code>VVI</code> (diagonal, varying volume and
-shape). {Using constrained forms of the covariance matrices enables}
-PLN-mixture to {provide a clustering} even when the number of sites
+the covariance matrices can be constrained in two ways: by their form
+(spherical, diagonal or full), and by what the components have in common
+(nothing, a matrix shared by all of them, or a matrix shared up to a
+scale factor). The <code>covariance</code> argument of
+<code><a href="../reference/PLNmixture_param.html">PLNmixture_param()</a></code> accepts the following models, with the
+number of parameters of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+covariance matrices:</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr class="header">
+<th><code>covariance</code></th>
+<th><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\Sigma_k</annotation></semantics></math></th>
+<th>parameters</th>
+<th><code>mclust</code></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>"spherical"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>k</mi><mn>2</mn></msubsup><mi>I</mi></mrow><annotation encoding="application/x-tex">\sigma_k^2 I</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math></td>
+<td><code>VII</code></td>
+</tr>
+<tr class="even">
+<td><code>"diagonal"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mo stretchy="false" form="prefix">(</mo><msub><mi>d</mi><mi>k</mi></msub><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{diag}(d_k)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">K p</annotation></semantics></math></td>
+<td><code>VVI</code></td>
+</tr>
+<tr class="odd">
+<td><code>"full"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi mathvariant="normal">Σ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\Sigma_k</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">K p (p + 1) / 2</annotation></semantics></math></td>
+<td><code>VVV</code></td>
+</tr>
+<tr class="even">
+<td><code>"spherical_shared"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup><mi>I</mi></mrow><annotation encoding="application/x-tex">\sigma^2 I</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math></td>
+<td><code>EII</code></td>
+</tr>
+<tr class="odd">
+<td><code>"diagonal_shared"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\mathrm{diag}(d)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math></td>
+<td><code>EEI</code></td>
+</tr>
+<tr class="even">
+<td><code>"full_shared"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">Σ</mi><annotation encoding="application/x-tex">\Sigma</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">p (p + 1) / 2</annotation></semantics></math></td>
+<td><code>EEE</code></td>
+</tr>
+<tr class="odd">
+<td>
+<code>"diagonal_proportional"</code> (default)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">g</mi></mrow><mo stretchy="false" form="prefix">(</mo><mi>d</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\lambda_k \, \mathrm{diag}(d)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>+</mo><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">p + K - 1</annotation></semantics></math></td>
+<td><code>VEI</code></td>
+</tr>
+<tr class="even">
+<td><code>"full_proportional"</code></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>k</mi></msub><mi mathvariant="normal">Σ</mi></mrow><annotation encoding="application/x-tex">\lambda_k \Sigma</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo stretchy="false" form="prefix">(</mo><mi>p</mi><mo>+</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo><mi>/</mi><mn>2</mn><mo>+</mo><mi>K</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">p (p + 1) / 2 + K - 1</annotation></semantics></math></td>
+<td><code>VEE</code></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>mclust</code> column gives the corresponding Gaussian
+mixture models of the <code>mclust</code> <code>R</code> package <span class="citation">(<a href="#ref-fraley1999">Fraley and Raftery
+1999</a>)</span>. The diagonal structures assume that, given the group
+membership of a site, all variable abundances are independent: all
+observed covariations are then caused by the group structure. The
+spherical structures further assume that all species have the same
+variability.</p>
+<p>The default, <code>"diagonal_proportional"</code>, gives each species
+its own variance, common to the components up to a scale factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\lambda_k</annotation></semantics></math>
+per component. It includes the spherical model of earlier versions
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1, \dots, 1)</annotation></semantics></math>).
+Species often have latent variances of very different orders of
+magnitude: a spherical covariance then splits the samples into spurious
+clusters, while a diagonal covariance per component, at the cost of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi></mrow><annotation encoding="application/x-tex">2p</annotation></semantics></math>
+parameters per cluster, tends to select too few clusters. Constrained
+forms of the covariance matrices also enable PLN-mixture to provide a
+clustering even when the number of sites
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
 remains of the same order, or smaller, than the number of species
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.</p>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>.
+A full shared covariance matrix can absorb the differences between the
+group means when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+is large, and then favors a single cluster: keep it for a small number
+of species.</p>
+<p>Covariance structures can be compared with the BIC, as the number of
+clusters (see below).</p>
+<p>A species absent from all the samples of a cluster has no finite
+group mean there: without constraint, its mean drifts towards
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>∞</mi></mrow><annotation encoding="application/x-tex">-\infty</annotation></semantics></math>
+along the iterations. The group means are therefore shrunk towards a
+common mean
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+(estimated) by a ridge penalty,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mfrac><mi>κ</mi><mn>2</mn></mfrac><msub><mo>∑</mo><mi>k</mi></msub><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>−</mo><mi>ξ</mi><msup><mo stretchy="false" form="postfix">)</mo><mi>⊤</mi></msup><msubsup><mi mathvariant="normal">Σ</mi><mi>k</mi><mrow><mi>−</mi><mn>1</mn></mrow></msubsup><mo stretchy="false" form="prefix">(</mo><msub><mi>μ</mi><mi>k</mi></msub><mo>−</mo><mi>ξ</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">-\frac{\kappa}{2} \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)</annotation></semantics></math>.
+The weight
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>0.01</mn></mrow><annotation encoding="application/x-tex">\kappa = 0.01</annotation></semantics></math>
+(default, <code>config_optim = list(ridge = )</code> in
+<code><a href="../reference/PLNmixture_param.html">PLNmixture_param()</a></code>) leaves the other means virtually
+unchanged. The species concerned are listed by
+<code>$absent_species</code>.</p>
 </div>
 <div class="section level4">
 <h4 id="optimization-by-variational-inference">Optimization by Variational inference<a class="anchor" aria-label="anchor" href="#optimization-by-variational-inference"></a>
@@ -219,7 +312,12 @@ remains of the same order, or smaller, than the number of species
 strategy to approximate the log-likelihood function and optimize the
 consecutive variational surrogate of the log-likelihood. In this case,
 it is not too difficult to show that PLN-mixture can be obtained by
-optimizing a collection of weighted standard PLN models.</p>
+optimizing a collection of weighted standard PLN models. When the
+covariance matrices are tied across the components (shared or
+proportional), the components are fitted at fixed covariance, and the
+tied matrices are updated in closed form at each iteration of the EM
+algorithm of the mixture, from the residual covariances of the
+components weighted by the posterior probabilities.</p>
 </div>
 </div>
 </div>
@@ -263,7 +361,7 @@ number of clusters, the model with the best bound is kept (see
 <span><span class="co">##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4   number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  Smoothing PLN mixture models.</span></span>
-<span><span class="co">##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward ++                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                    </span></span>
+<span><span class="co">##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward                                                                                                        Going forward                                                                                                     </span></span>
 <span><span class="co">##  Post-treatments</span></span>
 <span><span class="co">##  DONE!</span></span></code></pre>
 <p>Note the use of the <code>formula</code> object to specify the model,
@@ -301,31 +399,31 @@ the collection</p>
 <tbody>
 <tr class="odd">
 <td align="right">1</td>
-<td align="right">18</td>
-<td align="right">-1158.438</td>
-<td align="right">-1193.465</td>
-<td align="right">-1193.465</td>
+<td align="right">34</td>
+<td align="right">-1109.6981</td>
+<td align="right">-1175.859</td>
+<td align="right">-1175.859</td>
 </tr>
 <tr class="even">
 <td align="right">2</td>
-<td align="right">37</td>
-<td align="right">-1104.141</td>
-<td align="right">-1176.139</td>
-<td align="right">-1176.290</td>
+<td align="right">53</td>
+<td align="right">-1057.3984</td>
+<td align="right">-1160.532</td>
+<td align="right">-1160.532</td>
 </tr>
 <tr class="odd">
 <td align="right">3</td>
-<td align="right">56</td>
-<td align="right">-1070.263</td>
-<td align="right">-1179.234</td>
-<td align="right">-1179.245</td>
+<td align="right">72</td>
+<td align="right">-1021.1079</td>
+<td align="right">-1161.213</td>
+<td align="right">-1161.982</td>
 </tr>
 <tr class="even">
 <td align="right">4</td>
-<td align="right">75</td>
-<td align="right">-1037.810</td>
-<td align="right">-1183.753</td>
-<td align="right">-1185.536</td>
+<td align="right">91</td>
+<td align="right">-999.2293</td>
+<td align="right">-1176.307</td>
+<td align="right">-1180.271</td>
 </tr>
 </tbody>
 </table>
@@ -346,34 +444,34 @@ the collection</p>
 <tr class="odd">
 <td align="left">out</td>
 <td align="right">1</td>
-<td align="left">18</td>
-<td align="left">1158.438</td>
-<td align="left">2.551588e-15</td>
-<td align="left">2</td>
+<td align="left">34</td>
+<td align="left">1109.698</td>
+<td align="left">1.02651e-06</td>
+<td align="left">199</td>
 </tr>
 <tr class="even">
 <td align="left">elt</td>
 <td align="right">2</td>
-<td align="left">37</td>
-<td align="left">1104.141</td>
-<td align="left">1.652384e-09</td>
-<td align="left">2</td>
+<td align="left">53</td>
+<td align="left">1058.081</td>
+<td align="left">9.876114e-07</td>
+<td align="left">109</td>
 </tr>
 <tr class="odd">
 <td align="left">elt.1</td>
 <td align="right">3</td>
-<td align="left">56</td>
-<td align="left">1070.263</td>
-<td align="left">1.636325e-09</td>
-<td align="left">2</td>
+<td align="left">72</td>
+<td align="left">1022.898</td>
+<td align="left">9.97458e-07</td>
+<td align="left">135</td>
 </tr>
 <tr class="even">
 <td align="left">elt.2</td>
 <td align="right">4</td>
-<td align="left">75</td>
-<td align="left">1037.81</td>
-<td align="left">6.067059e-08</td>
-<td align="left">5</td>
+<td align="left">91</td>
+<td align="left">1001.627</td>
+<td align="left">9.924924e-07</td>
+<td align="left">158</td>
 </tr>
 </tbody>
 </table>
@@ -411,6 +509,37 @@ specific number of clusters can also be extracted with the
 <div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getBestModel.html">getBestModel</a></span><span class="op">(</span><span class="va">mixture_models</span>, <span class="st">"BIC"</span><span class="op">)</span></span>
 <span><span class="va">myMix_2</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getModel.html">getModel</a></span><span class="op">(</span><span class="va">mixture_models</span>, <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<p>The structure of the covariance matrices can be chosen in the same
+way, by the best BIC of each collection:</p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">structures</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"spherical"</span>, <span class="st">"diagonal_shared"</span>, <span class="st">"diagonal_proportional"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">structures</span>, <span class="kw">function</span><span class="op">(</span><span class="va">covariance</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">models</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/PLNmixture.html">PLNmixture</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">trichoptera</span>, clusters <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>,</span>
+<span>                       control <span class="op">=</span> <span class="fu"><a href="../reference/PLNmixture_param.html">PLNmixture_param</a></span><span class="op">(</span>covariance <span class="op">=</span> <span class="va">covariance</span>, trace <span class="op">=</span> <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>BIC <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">models</span><span class="op">$</span><span class="va">criteria</span><span class="op">$</span><span class="va">BIC</span><span class="op">)</span>, clusters <span class="op">=</span> <span class="va">models</span><span class="op">$</span><span class="va">clusters</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/which.min.html" class="external-link">which.max</a></span><span class="op">(</span><span class="va">models</span><span class="op">$</span><span class="va">criteria</span><span class="op">$</span><span class="va">BIC</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<thead><tr class="header">
+<th align="left"></th>
+<th align="right">spherical</th>
+<th align="right">diagonal_shared</th>
+<th align="right">diagonal_proportional</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">BIC</td>
+<td align="right">-1176.2</td>
+<td align="right">-1161</td>
+<td align="right">-1160.5</td>
+</tr>
+<tr class="even">
+<td align="left">clusters</td>
+<td align="right">2.0</td>
+<td align="right">2</td>
+<td align="right">2.0</td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="section level4">
 <h4 id="structure-of-plnmixturefit">Structure of <code>PLNmixturefit</code><a class="anchor" aria-label="anchor" href="#structure-of-plnmixturefit"></a>
@@ -418,16 +547,17 @@ specific number of clusters can also be extracted with the
 <p>Object <code>myMix_BIC</code> is an <code>R6Class</code> object with
 class <code>PLNmixturefit</code> which in turns has a couple of methods.
 A good place to start is the <code>show/print</code> method:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span></span></code></pre></div>
-<pre><code><span><span class="co">## Poisson Lognormal mixture model with 2 components and spherical covariances.</span></span>
+<pre><code><span><span class="co">## Poisson Lognormal mixture model with 2 components and proportional diagonal covariances.</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $posteriorProb, $memberships, $mixtureParam, $group_means</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $optim_par</span></span>
 <span><span class="co">##     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria</span></span>
 <span><span class="co">##     $component[[i]] (a PLNfit with associated methods and fields)</span></span>
 <span><span class="co">## * Useful S3 methods</span></span>
-<span><span class="co">##     print(), coef(), sigma(), fitted(), predict()</span></span></code></pre>
+<span><span class="co">##     print(), coef(), sigma(), fitted(), predict() </span></span>
+<span><span class="co">## * 2 species absent from at least one cluster, where their group means are set by the ridge penalty: see $absent_species</span></span></code></pre>
 </div>
 <div class="section level4">
 <h4 id="specific-fields">Specific fields<a class="anchor" aria-label="anchor" href="#specific-fields"></a>
@@ -438,46 +568,46 @@ A good place to start is the <code>show/print</code> method:</p>
 <ul>
 <li>the vector of group memberships:</li>
 </ul>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">memberships</span></span></code></pre></div>
-<pre><code><span><span class="co">##  [1] 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 2 1 1 1 1 1 1 1 2 2 2 2 2 2 2</span></span>
-<span><span class="co">## [39] 2 2 2 2 2 2 2 2 2 2 1</span></span></code></pre>
+<pre><code><span><span class="co">##  [1] 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 1 1 1 1 1 1 1</span></span>
+<span><span class="co">## [39] 1 1 1 1 1 1 1 1 1 1 1</span></span></code></pre>
 <ul>
 <li>the group proportions:</li>
 </ul>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">mixtureParam</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0.1833589 0.8166411</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 0.95918367 0.04081633</span></span></code></pre>
 <ul>
 <li>the posterior probabilities (often close to the boundaries
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{0,1\}</annotation></semantics></math>):</li>
 </ul>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">posteriorProb</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><tbody>
 <tr class="odd">
-<td align="right">0.003</td>
-<td align="right">0.997</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0.000</td>
-<td align="right">1.000</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
-<td align="right">0.000</td>
-<td align="right">1.000</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0.000</td>
-<td align="right">1.000</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
-<td align="right">0.000</td>
-<td align="right">1.000</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0.000</td>
-<td align="right">1.000</td>
+<td align="right">1</td>
+<td align="right">0</td>
 </tr>
 </tbody></table>
 <ul>
@@ -485,30 +615,30 @@ A good place to start is the <code>show/print</code> method:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>×</mo><mi>p</mi></mrow><annotation encoding="application/x-tex">p \times p</annotation></semantics></math>
 covariance matrices
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>𝚺</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{\boldsymbol{\Sigma}}</annotation></semantics></math>
-(here spherical variances):</li>
+(here diagonal, common to the components up to a scale factor):</li>
 </ul>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">myMix_BIC</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">as.matrix</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">diag</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [[1]]</span></span>
-<span><span class="co">##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath </span></span>
-<span><span class="co">## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 </span></span>
-<span><span class="co">##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve </span></span>
-<span><span class="co">## 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 0.9637028 </span></span>
-<span><span class="co">##       Sta </span></span>
-<span><span class="co">## 0.9637028 </span></span>
+<span><span class="co">##        Che        Hyc        Hym        Hys        Psy        Aga        Glo </span></span>
+<span><span class="co">## 1.16571435 0.86379467 0.73657593 1.13684863 0.06986683 0.30786912 0.98792713 </span></span>
+<span><span class="co">##        Ath        Cea        Ced        Set        All        Han        Hfo </span></span>
+<span><span class="co">## 0.94044612 0.67762796 0.70471002 1.77754265 0.86419705 4.57696639 2.30372392 </span></span>
+<span><span class="co">##        Hsp        Hve        Sta </span></span>
+<span><span class="co">## 3.50678694 0.90579628 0.48955344 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## [[2]]</span></span>
-<span><span class="co">##       Che       Hyc       Hym       Hys       Psy       Aga       Glo       Ath </span></span>
-<span><span class="co">## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 </span></span>
-<span><span class="co">##       Cea       Ced       Set       All       Han       Hfo       Hsp       Hve </span></span>
-<span><span class="co">## 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 0.7185062 </span></span>
-<span><span class="co">##       Sta </span></span>
-<span><span class="co">## 0.7185062</span></span></code></pre>
+<span><span class="co">##         Che         Hyc         Hym         Hys         Psy         Aga </span></span>
+<span><span class="co">## 0.152373276 0.112908641 0.096279579 0.148600170 0.009132459 0.040242300 </span></span>
+<span><span class="co">##         Glo         Ath         Cea         Ced         Set         All </span></span>
+<span><span class="co">## 0.129134288 0.122927933 0.088574351 0.092114311 0.232346798 0.112961237 </span></span>
+<span><span class="co">##         Han         Hfo         Hsp         Hve         Sta </span></span>
+<span><span class="co">## 0.598266088 0.301125195 0.458380404 0.118398770 0.063990687</span></span></code></pre>
 <ul>
 <li>the regression coefficient matrix and other model of parameters
 (results not shown here, redundant with other fields)</li>
 </ul>
-<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, <span class="st">'main'</span><span class="op">)</span>       <span class="co"># equivalent to myMix_BIC$model_par$Theta</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, <span class="st">'mixture'</span><span class="op">)</span>    <span class="co"># equivalent to myMix_BIC$model_par$Pi, myMix_BIC$mixtureParam</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, <span class="st">'means'</span><span class="op">)</span>      <span class="co"># equivalent to myMix_BIC$model_par$Mu, myMix_BIC$group_means</span></span>
@@ -520,7 +650,7 @@ matrix of group means
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐌</mi><annotation encoding="application/x-tex">\mathbf{M}</annotation></semantics></math>
 </li>
 </ul>
-<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">group_means</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <table class="table">
 <thead><tr class="header">
@@ -531,44 +661,44 @@ matrix of group means
 <tbody>
 <tr class="odd">
 <td align="left">Che</td>
-<td align="right">-20.17</td>
-<td align="right">-7.16</td>
+<td align="right">-7.45</td>
+<td align="right">-11.89</td>
 </tr>
 <tr class="even">
 <td align="left">Hyc</td>
-<td align="right">-7.71</td>
-<td align="right">-8.33</td>
+<td align="right">-7.77</td>
+<td align="right">-8.46</td>
 </tr>
 <tr class="odd">
 <td align="left">Hym</td>
-<td align="right">-4.87</td>
-<td align="right">-2.68</td>
+<td align="right">-2.79</td>
+<td align="right">-6.08</td>
 </tr>
 <tr class="even">
 <td align="left">Hys</td>
-<td align="right">-8.43</td>
-<td align="right">-6.58</td>
+<td align="right">-6.62</td>
+<td align="right">-11.73</td>
 </tr>
 <tr class="odd">
 <td align="left">Psy</td>
-<td align="right">-0.93</td>
-<td align="right">-0.51</td>
+<td align="right">-0.53</td>
+<td align="right">-0.21</td>
 </tr>
 <tr class="even">
 <td align="left">Aga</td>
-<td align="right">-6.97</td>
-<td align="right">-3.72</td>
+<td align="right">-3.66</td>
+<td align="right">-7.30</td>
 </tr>
 </tbody>
 </table>
 <p>In turn, each component of a <code>PLNmixturefit</code> is a
 <code>PLNfit</code> object (see the corresponding <a href="PLN.html">vignette</a>)</p>
-<div class="sourceCode" id="cb25"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">components</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
-<pre><code><span><span class="co">## A multivariate Poisson Lognormal fit with spherical covariance model.</span></span>
+<pre><code><span><span class="co">## A multivariate Poisson Lognormal fit with fixed covariance model.</span></span>
 <span><span class="co">## ==================================================================</span></span>
-<span><span class="co">##  nb_param   loglik      BIC      AIC       ICL</span></span>
-<span><span class="co">##        18 -252.602 -287.628 -270.602 -1247.899</span></span>
+<span><span class="co">##  nb_param   loglik      BIC      AIC      ICL</span></span>
+<span><span class="co">##        17 -957.192 -990.272 -974.192 -1887.64</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $var_par, $optim_par</span></span>
@@ -585,13 +715,13 @@ methods: <code>plot</code> and <code>predict</code>.</p>
 </h4>
 <p>We can visualize the clustered latent position by performing a PCA on
 the latent layer:</p>
-<div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, <span class="st">"pca"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="PLNmixture_files/figure-html/plot%20clustering-1.png" class="r-plt" alt="" width="700"></p>
 <p>We can also plot the data matrix with samples reordered by clusters
 to check whether it exhibits strong pattern or not. The limits between
 clusters are highlighted by grey lines.</p>
-<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, <span class="st">"matrix"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="PLNmixture_files/figure-html/plot%20reordered%20data-1.png" class="r-plt" alt="" width="700"></p>
 </div>
@@ -605,49 +735,49 @@ membership based on observed newly <em>species counts</em>.</p>
 <code>type = "posterior"</code> to output the matrix of posterior
 probabilities
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>π</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat{\pi}_k</annotation></semantics></math></p>
-<div class="sourceCode" id="cb29"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predicted.class</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, newdata <span class="op">=</span> <span class="va">trichoptera</span><span class="op">)</span></span>
 <span><span class="co">## equivalent to </span></span>
 <span><span class="co">## predicted.class &lt;- predict(myMIX_BIC, newdata = trichoptera,  type = "posterior")</span></span>
 <span><span class="va">predicted.class</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><tbody>
 <tr class="odd">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="odd">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 <tr class="even">
-<td align="right">0</td>
 <td align="right">1</td>
+<td align="right">0</td>
 </tr>
 </tbody></table>
 <p>Setting <code>type = "response"</code>, we can predict the most
 likely cluster
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>k</mi><mo accent="true">̂</mo></mover><mo>=</mo><mrow><mi mathvariant="normal">arg</mi><mo>⁡</mo></mrow><msub><mrow><mi mathvariant="normal">max</mi><mo>⁡</mo></mrow><mrow><mi>k</mi><mo>=</mo><mn>1</mn><mi>…</mi><mi>K</mi></mrow></msub><mo stretchy="false" form="prefix">{</mo><mover><msub><mi>π</mi><mi>k</mi></msub><mo accent="true">̂</mo></mover><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\hat{k} = \arg\max_{k = 1\dots K} \{ \hat{\pi_k}\}</annotation></semantics></math>
 instead:</p>
-<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb31"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predicted.class</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, newdata <span class="op">=</span> <span class="va">trichoptera</span>, </span>
 <span>                           prior <span class="op">=</span> <span class="va">myMix_BIC</span><span class="op">$</span><span class="va">posteriorProb</span>,  type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
 <span><span class="va">predicted.class</span></span></code></pre></div>
 <pre><code><span><span class="co">##  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 </span></span>
-<span><span class="co">##  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1  2  1  1 </span></span>
+<span><span class="co">##  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 </span></span>
 <span><span class="co">## 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 </span></span>
-<span><span class="co">##  1  1  1  1  1  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1 </span></span>
+<span><span class="co">##  1  1  1  2  2  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 </span></span>
 <span><span class="co">## Levels: 1 2</span></span></code></pre>
 <p>We can assess that the predictions are quite similar to the real
 group (<em>this is not a proper validation of the method as we used data
@@ -663,7 +793,7 @@ and weighting them with the
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>π</mi><mo accent="true">̂</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\hat{\pi}_k</annotation></semantics></math>.
 Some samples, have compositions that put them very far from their group
 mean.</p>
-<div class="sourceCode" id="cb32"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">predicted.position</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">myMix_BIC</span>, newdata <span class="op">=</span> <span class="va">trichoptera</span>, </span>
 <span>                              prior <span class="op">=</span> <span class="va">myMix_BIC</span><span class="op">$</span><span class="va">posteriorProb</span>, type <span class="op">=</span> <span class="st">"position"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/prcomp.html" class="external-link">prcomp</a></span><span class="op">(</span><span class="va">predicted.position</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> </span>
@@ -671,7 +801,7 @@ mean.</p>
 <p><img src="PLNmixture_files/figure-html/predicted_position-1.png" class="r-plt" alt="" width="672"></p>
 <p>When you are done, do not forget to get back to the default
 (sequential) behavior.</p>
-<div class="sourceCode" id="cb33"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb34"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>

@@ -196,6 +196,11 @@ Omega). Along these directions the cell-wise step only moves B by a fraction A /
 step, which stalls on small counts. With <code>cg_max = 1</code>, the step is then this two-level correction of the
 cell-wise step; above 1, it preconditions the conjugate gradients.
 Default is TRUE in <code><a href="PLN_param.html">PLN_param()</a></code>, <code><a href="PLNLDA_param.html">PLNLDA_param()</a></code> and <code><a href="PLNmixture_param.html">PLNmixture_param()</a></code>, FALSE in <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code></p></li>
+<li><p>"ridge_kappa", "ridge_xi" a ridge penalty on the regression coefficients,
+\(-\frac12 \mathrm{tr}((B - \xi)^\top K (B - \xi) \Omega)\) with \(K = \mathrm{diag}(\kappa)\): "ridge_kappa"
+is \(\kappa\), a weight per covariate (or one for all), "ridge_xi" the d x p matrix \(\xi\) towards which B is
+shrunk (zero by default). It gives a finite estimate to the coefficient of a species absent from a level of a
+factor. The bound (loglik) is reported without the penalty. Builtin backend only; default is no penalty.</p></li>
 </ul><p>The list of parameters <code>config_post</code> controls the post-treatment processing (for most <code>PLN*()</code> functions), with the following entries (defaults may vary depending on the specific function, check <code>config_post_default_*</code> for defaults values):</p><ul><li><p>jackknife boolean indicating whether jackknife should be performed to evaluate bias and variance of the model parameters. Default is FALSE.</p></li>
 <li><p>bootstrap integer indicating the number of bootstrap resamples generated to evaluate the variance of the model parameters. Default is 0 (inactivated).</p></li>
 <li><p>variational_var boolean indicating whether the variational Fisher information matrix should be computed to estimate the variance of the model parameters. Deprecated: it severely underestimates the variance of B (use <code>sandwich_var</code>). Default is FALSE.</p></li>

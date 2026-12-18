@@ -97,6 +97,12 @@ See the documentation for ...</p>
 <dd><p>matrix ofposterior probability for cluster belonging</p></dd>
 
 
+    <dt><code>absent_species</code></dt>
+<dd><p>a logical matrix, species x clusters: whether the species has no count in the samples of
+the cluster (assigned by maximum a posteriori). The group mean of such a species in such a cluster is only
+determined by the ridge penalty (see <code><a href="PLNmixture_param.html">PLNmixture_param()</a></code>). <code>NULL</code> before the post-treatment.</p></dd>
+
+
     <dt><code>memberships</code></dt>
 <dd><p>vector for cluster index</p></dd>
 
@@ -129,6 +135,10 @@ See the documentation for ...</p>
 <dd><p>variational lower bound of the loglikelihood</p></dd>
 
 
+    <dt><code>pen_loglik</code></dt>
+<dd><p>variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized</p></dd>
+
+
     <dt><code>loglik_vec</code></dt>
 <dd><p>element-wise variational lower bound of the loglikelihood</p></dd>
 
@@ -156,7 +166,9 @@ of <code>loglik</code>), as is done for the stochastic block model (Daudin, Pica
 
 
     <dt><code>vcov_model</code></dt>
-<dd><p>character: the model used for the covariance (either "spherical", "diagonal" or "full")</p></dd>
+<dd><p>character: the model used for the covariance (either "spherical", "diagonal" or "full",
+possibly with the suffix "_shared" when the components share their covariance matrix, or "_proportional" when
+their matrices are proportional)</p></dd>
 
 
     <dt><code>fitted</code></dt>
