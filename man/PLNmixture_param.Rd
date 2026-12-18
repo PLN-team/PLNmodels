@@ -151,6 +151,10 @@ The models kept are finally polished with a tolerance of 1e-6
 \item "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 \item "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
 improves no model. Default is 5.
+\item "max_candidates" number of candidates tried by the smoothing for each model and direction: the
+splits and merges are ranked by the change of the bound they would bring at fixed latent positions
+(Ward criterion in the metric of the latent variances, and proportions), and only the best ones are
+fitted. Default is 5 (\code{Inf} tries them all).
 \item "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
 \eqn{-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)}, which shrinks them towards a common
 mean \eqn{\xi} (estimated): \eqn{\mu_k = (n_k \bar{m}_k + \kappa \xi) / (n_k + \kappa)}, with \eqn{n_k} the size of

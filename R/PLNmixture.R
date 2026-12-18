@@ -105,6 +105,10 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #' * "maxit_out" EM loop of the mixture stops when the number of iterations exceeds maxit_out. Default is 50
 #' * "it_smooth" maximal number of passes of the smoothing procedure, which stops as soon as a pass
 #'   improves no model. Default is 5.
+#' * "max_candidates" number of candidates tried by the smoothing for each model and direction: the
+#'   splits and merges are ranked by the change of the bound they would bring at fixed latent positions
+#'   (Ward criterion in the metric of the latent variances, and proportions), and only the best ones are
+#'   fitted. Default is 5 (`Inf` tries them all).
 #' * "ridge" weight \eqn{\kappa} of a ridge penalty on the group means,
 #'   \eqn{-\kappa/2 \sum_k (\mu_k - \xi)^\top \Sigma_k^{-1} (\mu_k - \xi)}, which shrinks them towards a common
 #'   mean \eqn{\xi} (estimated): \eqn{\mu_k = (n_k \bar{m}_k + \kappa \xi) / (n_k + \kappa)}, with \eqn{n_k} the size of
@@ -140,7 +144,7 @@ PLNmixture_param <- function(
   backend <- match.arg(backend)
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_builtin_pln,
-                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5,
+                                  extra = c(list(ftol_out = 1e-3, maxit_out = 50, it_smooth = 5, max_candidates = 5,
                                                  ridge = if (backend == "builtin") 0.01 else 0),
                                             if (backend == "builtin") list(coarse = TRUE)))
 

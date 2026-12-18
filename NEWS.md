@@ -129,6 +129,13 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
     model is a source of candidates again only after it changed. The trials of the candidates
     fit the components to a looser tolerance (`ftol_em = 1e-5`), and the models kept are
     polished at the end (`ftol_out = 1e-6`).
+  - Only the most promising candidates are fitted (`max_candidates = 5` per model and
+    direction): splits and merges are ranked by the change of the bound they would bring at
+    fixed latent positions (a Ward criterion in the metric of the latent variances, as in
+    hierarchical model-based clustering), instead of trying all merges (up to 30, ranked by the
+    Euclidean distance between the means). On the benchmark of the covariance models (17 data
+    sets), the smoothing is about twice as fast (mean time 24.5 s to 13.6 s per data set), with
+    the same selected models.
   - On the benchmark data sets (trichoptera, barents, oaks, `clusters = 1:6` and `1:10`), the
     bounds are better (by up to 80 per number of clusters, on oaks) and, up to 6 clusters, no
     longer depend on the random seed, for a similar total time.

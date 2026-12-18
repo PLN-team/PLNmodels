@@ -315,6 +315,7 @@ test_that("each start is fitted on its own, and the collection keeps the best mo
 
 test_that("PLNmixture: ridge penalty on the group means", {
   expect_equal(PLNmixture_param()$config_optim$ridge, 0.01)
+  expect_equal(PLNmixture_param()$config_optim$max_candidates, 5)
   expect_equal(PLNmixture_param(backend = "nlopt")$config_optim$ridge, 0)
   for (covariance in c("diagonal_proportional", "spherical")) {
     set.seed(1)
@@ -339,4 +340,18 @@ test_that("PLNmixture: ridge penalty on the group means", {
     expect_equal(-tail(objective, 1), model$pen_loglik)
     expect_lt(model$pen_loglik, model$loglik)
   }
+})
+
+test_that("PLNmixture: the smoothing tries the best candidates only", {
+  ## a single candidate per model and direction: still a valid collection, no better than trying them all
+  set.seed(1)
+  one <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
+                    control = PLNmixture_param(trace = 0, config_optim = list(max_candidates = 1)))
+  set.seed(1)
+  all <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
+                    control = PLNmixture_param(trace = 0, config_optim = list(max_candidates = Inf)))
+  expect_equal(one$clusters, 1:4)
+  expect_true(all(map_dbl(one$models, "k") == 1:4))
+  pen_all <- map_dbl(all$models, "pen_loglik")
+  expect_true(all(map_dbl(one$models, "pen_loglik") <= pen_all + 1e-3 * abs(pen_all)))
 })

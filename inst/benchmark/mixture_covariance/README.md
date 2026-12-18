@@ -67,3 +67,13 @@ Les valeurs `*_shared` imposent Σ_k = D, les valeurs `*_proportional` imposent 
   - Partitions quasi inchangées : ARI moyen au k du BIC 0,840 contre 0,840 (jeux avec vérité), k = 4 trouvé sur 8 simulations sur 12 dans les deux cas. Seuls changements de k : oaks 5 → 4 (ARI 0,85 → 0,86, pour 3 arbres) et trichoptera 3 → 2 (BIC à égalité).
   - Plus rapide : temps moyen par jeu 33,5 s → 29,4 s (−12 %), itérations de polissage 83 → 66 en moyenne, modèles arrêtés par `maxit_out` 7 % → 3 %.
   - Moyenne la plus basse −31 → −23 : finie, mais peu remontée quand la variance latente de l'espèce est grande.
+
+## Coût de PLNmixture : profilage et présélection des candidats du lissage
+
+- Profilage (oaks, barents, `clusters = 1:8`, build -O2) : le lissage fait 82 à 93 % du temps, surtout les essais de candidats ; le polissage final est négligeable. Sur barents (p = 30), le C++ ne fait que 30 % : clones R6 des candidats (35 %) et `$p` de `PLNmixturefit`, qui reconstruisait tout `$model_par` à chaque appel (corrigé, fcba86b8 : −25 % sur barents, −10 % sur oaks, résultats identiques).
+- Tolérance des composantes relâchée (`maxeval` 2 ou 5, `ftol` 1e-5) : aucun gain, parfois de moins bons ajustements. Les composantes, reparties à chaud, convergent en peu de pas de Newton : le coût est le nombre d'ajustements, pas leur précision.
+- `screen_bench.R` : les candidats (découpages et fusions) sont classés par la variation de la borne à positions latentes fixées (critère de Ward dans la métrique des variances latentes, plus le terme des proportions), et seuls les `max_candidates` meilleurs sont ajustés.
+  - Rang du gagnant quand tous les candidats sont essayés (1083 essais) : premier 54 %, dans les 3 premiers 83 %, dans les 5 premiers 93 %.
+  - Temps moyen par jeu : 24,5 s (tous) → 13,6 s (5) → 10,6 s (3).
+  - Modèles choisis par le BIC identiques sur les 17 jeux (même k, même ARI moyen 0,840) ; meilleur BIC modifié d'au plus 0,36 (5) ou 1,94 (3). Bornes moins bonnes de plus d'un point sur 25 cases sur 136 (5), jamais au k choisi.
+  - Défaut retenu : `max_candidates = 5`.
