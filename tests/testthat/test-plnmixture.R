@@ -113,6 +113,20 @@ test_that("PLNmixture: two-level preconditioner of the VE step by default (built
   expect_false(PLNmixture_param(config_optim = list(coarse = FALSE))$config_optim$coarse)
 })
 
+test_that("PLNmixture: the formula can be passed as a variable", {
+  fit_in_function <- function(data) {
+    my_formula <- Abundance ~ 1 + offset(log(Offset))
+    PLNmixture(my_formula, clusters = 2, data = data, control = PLNmixture_param(trace = 0))
+  }
+  set.seed(1)
+  fit <- fit_in_function(trichoptera)
+  set.seed(1)
+  ref <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 2, data = trichoptera,
+                    control = PLNmixture_param(trace = 0))
+  expect_equal(getModel(fit, 2)$loglik, getModel(ref, 2)$loglik)
+  expect_equal(dim(predict(getModel(fit, 2), newdata = trichoptera)), c(n, 2))
+})
+
 test_that("PLNmixture starts from user-defined clusterings", {
   cl <- list(rep(1:2, length.out = n), rep(1:3, length.out = n))
   fit <- PLNmixture(Abundance ~ 1, clusters = 2:3, data = trichoptera,

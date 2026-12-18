@@ -37,9 +37,10 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
     stop("We now use the function PLNmixture_param() to generate the list of parameters that controls the fit:
     replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLNmixture_param().")
 
-  # remove the intercept term if any (will be used to deal with group means)
+  # remove the intercept term if any (will be used to deal with group means); the argument
+  # formula, not the symbol in the call: the formula may be stored in a variable
   the_call <- match.call(expand.dots = FALSE)
-  the_call$formula <- update.formula(formula(the_call), ~ . -1)
+  the_call$formula <- update.formula(formula, ~ . -1)
 
   ## extract the data matrices and weights
   args <- extract_model(the_call, parent.frame())

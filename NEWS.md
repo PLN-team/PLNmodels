@@ -163,7 +163,7 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 * The variational variance of the off-diagonal entries of `Omega` was wrong.
 * `PLNmixture()` failed when given its initial clusterings (`init_cl`).
 * `predict()` of a `PLNmixturefit` ignored the effect of the covariates when there was only
-  one.
+  one. `PLNmixture()` failed with a formula stored in a variable, e.g. inside a function.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 
