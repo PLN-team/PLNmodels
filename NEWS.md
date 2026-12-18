@@ -160,6 +160,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   resampled parameters (no longer Omega for `PLNnetwork()` and fixed covariances).
 * The builtin VE steps no longer recompute the point accepted by their line search (5 to
   20% faster, bit-identical results).
+* Network fits and `ZIPLN()` compute the constants of the counts (log(Y!)) once per fit
+  instead of at each VE step, and the latent floor only updates the cells it bounds:
+  `PLNnetwork()` on oaks is 15% faster, with the same results.
 * No more computations of size n² or p² where n or p suffice, with the same results: the
   covariate effects of `PLNmixture()` (7 times faster per evaluation at n = 1000), the group
   means of `PLNLDA()` with covariates (no n × n projector), the starting SVD of `PLNPCA()`

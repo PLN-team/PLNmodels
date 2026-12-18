@@ -64,7 +64,7 @@ Rcpp::List builtin_vestep_zipln_impl(
     // than it reads. The Newton-CG step tests convergence on the objective shifted back by
     // this constant (the cell-wise step keeps its historical test).
     const bool use_cg = (cg_max > 1) || coarse;
-    const double f_shift = use_cg ? arma::accu(arma::lgamma(d.Y + 1.0)) : 0.0;
+    const double f_shift = use_cg ? arma::accu(d.lgamma_Y1()) : 0.0;
 
     arma::mat R(arma::size(A), arma::fill::zeros);
     std::vector<double> objective_vec;

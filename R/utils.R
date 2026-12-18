@@ -230,12 +230,12 @@ explicit_penalties_on_correlation_scale <- function(penalties, S = NULL, call = 
 }
 
 ## Variational lower bound of each sample of a PLN model with precision matrix
-## Omega (as DenseOmegaImpl::final_loglik in src/covariance_pln.h)
-elbo_fixed_precision <- function(Y, X, O, B, M, S2, Omega, log_factorial = .logfactorial(Y)) {
+## Omega (as DenseOmegaImpl::final_loglik in src/covariance_pln.h); Z = O + M,
+## A = exp(Z + S2 / 2) and R = M - X B can be given when already at hand
+elbo_fixed_precision <- function(Y, X, O, B, M, S2, Omega, log_factorial = .logfactorial(Y),
+                                 Z = O + M, A = exp(Z + .5 * S2), R = M - X %*% B) {
   Omega <- as.matrix(Omega)
-  Z <- O + M
-  R <- M - X %*% B
-  rowSums(Y * Z - exp(Z + .5 * S2) + .5 * log(S2) - log_factorial) +
+  rowSums(Y * Z - A + .5 * log(S2) - log_factorial) +
     .5 * as.numeric(determinant(Omega, logarithm = TRUE)$modulus) -
     .5 * rowSums((R %*% Omega) * R) - .5 * as.vector(S2 %*% diag(Omega)) + .5 * ncol(Y)
 }
@@ -261,29 +261,35 @@ optimal_variational_variance <- function(z, omega, weight = 1) {
 ## Projection of the output of a VE step (`optim_out`, from the optimizer of a
 ## PLNfit_fixedcov) on the constraint M >= log(floor) - O, for the species
 ## flagged in `species`: the means below the bound are set to it, their
-## variational variance to its optimum given M, and B, Sigma and the lower bound
-## are updated accordingly. `log_factorial` (log(Y!), cell by cell) can be given
-## to avoid computing it at each call.
+## variational variance to its optimum given M, and B, Z, A and the lower bound
+## are updated accordingly. Sigma is dropped from the output when the bound is
+## active (the caller takes it from the graphical Lasso). `log_factorial` (log(Y!),
+## cell by cell) can be given to avoid computing it at each call.
 project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TRUE, ncol(data$Y)),
                                  log_factorial = .logfactorial(data$Y)) {
-  bound   <- log(floor) - data$O
-  bound[, !species] <- -Inf
-  clipped <- optim_out$M < bound
-  optim_out$n_floor <- sum(clipped)
-  optim_out$M[clipped] <- bound[clipped]
-  if (optim_out$n_floor > 0) {
-    ## at the bound O + M = log(floor): the optimal variance only depends on the species
-    s2 <- optimal_variational_variance(rep(log(floor), ncol(clipped)), diag(as.matrix(Omega)))
-    optim_out$S2[clipped] <- s2[col(clipped)[clipped]]
-    w <- data$w
-    optim_out$B <- solve(crossprod(data$X, w * data$X), crossprod(data$X, w * optim_out$M))
-    R <- optim_out$M - data$X %*% optim_out$B
-    optim_out$Sigma <- (crossprod(R, w * R) + diag(colSums(w * optim_out$S2), ncol(R))) / sum(w)
-    optim_out$Z <- data$O + optim_out$M
-    optim_out$A <- exp(optim_out$Z + .5 * optim_out$S2)
-    optim_out$Ji <- elbo_fixed_precision(data$Y, data$X, data$O, optim_out$B, optim_out$M, optim_out$S2, Omega,
-                                         log_factorial)
-  }
+  optim_out$n_floor <- 0L
+  cols <- which(species)
+  if (length(cols) == 0L) return(optim_out)
+  bound <- log(floor) - data$O[, cols, drop = FALSE]
+  below <- which(optim_out$M[, cols, drop = FALSE] < bound)
+  optim_out$n_floor <- length(below)
+  if (length(below) == 0L) return(optim_out)
+  ## species and linear index, in the n x p matrices, of the cells below the bound
+  n <- nrow(data$Y)
+  j <- cols[(below - 1L) %/% n + 1L]
+  cells <- (below - 1L) %% n + 1L + (j - 1L) * n
+  optim_out$M[cells] <- bound[below]
+  ## at the bound O + M = log(floor): the optimal variance only depends on the species
+  s2 <- optimal_variational_variance(rep(log(floor), ncol(data$Y)), diag(as.matrix(Omega)))
+  optim_out$S2[cells] <- s2[j]
+  w <- data$w
+  optim_out$B <- solve(crossprod(data$X, w * data$X), crossprod(data$X, w * optim_out$M))
+  optim_out$Z[cells] <- data$O[cells] + optim_out$M[cells]
+  optim_out$A[cells] <- exp(optim_out$Z[cells] + .5 * optim_out$S2[cells])
+  optim_out$Ji <- elbo_fixed_precision(data$Y, data$X, data$O, optim_out$B, optim_out$M, optim_out$S2, Omega,
+                                       log_factorial, Z = optim_out$Z, A = optim_out$A,
+                                       R = optim_out$M - data$X %*% optim_out$B)
+  optim_out$Sigma <- NULL
   optim_out
 }
 

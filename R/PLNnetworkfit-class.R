@@ -64,7 +64,10 @@ PLNnetworkfit <- R6Class(
         if (config$backend == "builtin") inner_config$maxeval <- as.integer(config$maxit_ve)
         else                             inner_config$maxeval <- as.integer(config$maxit_ve) * 10L
       }
-      ve_data <- list(Y = data$Y, X = nrm$X_sc, O = data$O, w = data$w)
+      ## the constants of Y are computed once for all the VE steps
+      consts  <- pln_constants(data$Y)
+      ve_data <- list(Y = data$Y, X = nrm$X_sc, O = data$O, w = data$w,
+                      lgamma_Y1 = consts$lgamma_Y1, ki_Y = consts$ki_Y)
       w <- data$w; w_pos <- w > .Machine$double.eps
       XtWX <- crossprod(nrm$X_sc, w * nrm$X_sc)
       if (!is.null(private$floor)) log_factorial <- .logfactorial(data$Y)

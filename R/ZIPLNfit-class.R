@@ -124,8 +124,10 @@ ZIPLNfit <- R6Class(
     optimize = function(data, control) {
       nrm    <- normalize_covariates(data$X)
       data$X <- nrm$X_sc
-      ## ZIPLN has no observation weights: unit ones for the C++ VE step
-      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, nrow(data$Y)))
+      ## ZIPLN has no observation weights: unit ones for the C++ VE step; the constants
+      ## of Y are computed once for all the iterations
+      consts  <- pln_constants(data$Y)
+      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, nrow(data$Y)), lgamma_Y1 = consts$lgamma_Y1)
       ## maxit_ve caps the Newton iterations of the builtin VE step
       ve_config <- control
       if (control$backend == "builtin" && !is.null(control$maxit_ve))
@@ -170,7 +172,7 @@ ZIPLNfit <- R6Class(
           new_B <- private$optimizer$B(M = new_M, X = data$X)
 
         vloglik <- zipln_vloglik(
-          data$Y, data$X, data$O, new_Pi, new_Omega, new_B, new_R, new_M, new_S2
+          data$Y, data$X, data$O, new_Pi, new_Omega, new_B, new_R, new_M, new_S2, consts$logfact_Y
         )
         list(
           parameters = list(Omega = new_Omega, B = new_B, B0 = new_B0, Pi = new_Pi,
@@ -317,7 +319,8 @@ ZIPLNfit <- R6Class(
                                Omega = self$model_par$Omega,
                                control = ZIPLN_param(backend = "nlopt")$config_optim) {
       n <- nrow(data$Y)
-      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, n))
+      consts  <- pln_constants(data$Y)
+      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, n), lgamma_Y1 = consts$lgamma_Y1)
       ve_config <- control
       if (control$backend == "builtin" && !is.null(control$maxit_ve))
         ve_config$maxeval <- as.integer(control$maxit_ve)
@@ -357,7 +360,7 @@ ZIPLNfit <- R6Class(
         nb_iter <- nb_iter + 1
 
         vloglik <- zipln_vloglik(
-          data$Y, data$X, data$O, Pi, Omega, B, new_R, new_M, new_S2
+          data$Y, data$X, data$O, Pi, Omega, B, new_R, new_M, new_S2, consts$logfact_Y
         )
 
         criterion[nb_iter] <- new_objective <- -sum(vloglik)

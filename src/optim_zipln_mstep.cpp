@@ -18,7 +18,8 @@ arma::vec zipln_vloglik(
     const arma::mat & B,      // (d,p)
     const arma::mat & R,      // (n,p)
     const arma::mat & M,      // (n,p)
-    const arma::mat & S2      // (n,p) variational variance
+    const arma::mat & S2,     // (n,p) variational variance
+    const arma::mat & logfact_Y // (n,p) log(Y!) cell by cell, logfact_mat(Y) (see pln_constants())
 ) {
     const arma::uword p = Y.n_cols;
 
@@ -28,7 +29,7 @@ arma::vec zipln_vloglik(
     return (
         0.5 * real(log_det(Omega)) + 0.5 * double(p)
         + sum(
-            (1 - R) % ( Y % (O + M) - A - logfact_mat(Y) )
+            (1 - R) % ( Y % (O + M) - A - logfact_Y )
             + R % mu0 - trunc_log( 1 + exp(mu0) )
             + 0.5 * trunc_log(S2) - 0.5 * ((M_mu * Omega) % M_mu + S2.each_row() % diagvec(Omega).t())
             - R % trunc_log(R) - (1 - R) % trunc_log(1-R), 1)

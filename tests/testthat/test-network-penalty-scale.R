@@ -185,6 +185,7 @@ test_that("the projection on the floor sets the variance of the bounded cells to
   data <- list(Y = matrix(rpois(n * p, 2), n, p), X = matrix(1, n, 1), O = matrix(0, n, p), w = rep(1, n))
   Omega <- diag(runif(p, 0.5, 2))
   out <- list(M = matrix(rnorm(n * p, -3, 2), n, p), S2 = matrix(0.5, n, p), B = matrix(0, 1, p))
+  out$Z <- data$O + out$M; out$A <- exp(out$Z + out$S2 / 2); out$Sigma <- diag(p)
   floor <- 0.05
   below <- out$M < log(floor)
   proj <- PLNmodels:::project_latent_floor(out, data, Omega, floor)
@@ -195,10 +196,11 @@ test_that("the projection on the floor sets the variance of the bounded cells to
   ## 1 / S2 = Omega_jj + exp(O + M + S2 / 2) on the bounded cells
   om <- matrix(diag(Omega), n, p, byrow = TRUE)
   expect_equal(1 / proj$S2[below], (om + exp(proj$M + proj$S2 / 2))[below], tolerance = 1e-8)
-  ## B, Sigma and the bound are those of the projected parameters
+  ## B, Z, A and the bound are those of the projected parameters; Sigma is dropped
   expect_equal(as.vector(proj$B), colMeans(proj$M))
-  R <- sweep(proj$M, 2, colMeans(proj$M))
-  expect_equal(proj$Sigma, crossprod(R) / n + diag(colMeans(proj$S2)))
+  expect_equal(proj$Z, data$O + proj$M)
+  expect_equal(proj$A, exp(proj$Z + proj$S2 / 2))
+  expect_null(proj$Sigma)
   expect_equal(proj$Ji, PLNmodels:::elbo_fixed_precision(data$Y, data$X, data$O, proj$B, proj$M, proj$S2, Omega))
 
   ## restricted to some species, the others are left as they are

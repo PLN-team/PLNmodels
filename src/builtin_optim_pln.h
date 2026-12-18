@@ -245,7 +245,7 @@ Rcpp::List builtin_optimize_pln_impl(
     B = P_X * M;  // only needed for the returned value — computed once here
     if (ridge) B += B_off;
 
-    arma::vec loglik = Traits::final_loglik(d.Y, Z, A, M_res, psi, state);
+    arma::vec loglik = Traits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, psi, state);
     Rcpp::List cov_out = Traits::output_cov(M_res, S2, d.w, w_bar, state);
     return make_pln_result(B, M, S2, Z, A, cov_out, loglik, last_status, "newton", objective_vec, (int)objective_vec.size());
 }
@@ -322,7 +322,7 @@ Rcpp::List builtin_vestep_pln_impl(
         obj_prev = obj;
     }
 
-    arma::vec loglik = Traits::final_loglik(d.Y, Z, A, M_res, psi, state);
+    arma::vec loglik = Traits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, psi, state);
 
     return make_vestep_result(M, S2, loglik, 3, "newton", objective_vec, total_iter);
 }
