@@ -176,3 +176,42 @@ test_that("ZIPLN fit: check sparse output and plot",  {
   expect_true(inherits(plot(myPLNfit, output = "corrplot", plot = FALSE), "Matrix"))
 
 })
+
+test_that("the M step of Omega of a clone works on the clone, not on the original", {
+  ## sparse: the graphical Lasso writes its penalty in the fit it belongs to
+  fit <- ZIPLN(Abundance ~ 1, data = trichoptera,
+               control = ZIPLN_param(penalty = 0.3, penalty_scale = "covariance", trace = 0))
+  cl  <- fit$clone()
+  po  <- fit$.__enclos_env__$private
+  pc  <- cl$.__enclos_env__$private
+  rho0 <- po$rho_glasso
+  pc$rho_glasso <- NULL
+  pc$lambda     <- 0.9
+  X <- matrix(1, fit$n, 1)
+  pc$optimizer_fn("Omega")(M = pc$M, X = X, B = pc$B, S2 = pc$S2)
+  expect_identical(po$rho_glasso, rho0)
+  expect_false(isTRUE(all.equal(pc$rho_glasso, rho0)))
+
+  ## fixed: the clone returns its own Omega
+  p <- ncol(trichoptera$Abundance)
+  fit <- ZIPLN(Abundance ~ 1, data = trichoptera,
+               control = ZIPLN_param(Omega = diag(p), trace = 0))
+  cl  <- fit$clone()
+  pc  <- cl$.__enclos_env__$private
+  pc$Omega <- 2 * diag(p)
+  expect_equal(pc$optimizer_fn("Omega")(M = pc$M, X = X, B = pc$B, S2 = pc$S2), 2 * diag(p))
+  expect_equal(unname(as.matrix(fit$.__enclos_env__$private$optimizer_fn("Omega")(M = pc$M, X = X, B = pc$B, S2 = pc$S2))), diag(p))
+})
+
+test_that("the optimizer of the zero-inflation parameters does not keep the initialization alive", {
+  ## its environment holds the dimensions only, evaluated: not the data, nor the control
+  ## list and its inception fit
+  fits <- list(single = ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single", control = ZIPLN_param(trace = 0)),
+               col    = ZIPLN(Abundance ~ 1, data = trichoptera, zi = "col", control = ZIPLN_param(trace = 0)),
+               covar  = ZIPLN(Abundance ~ 1 | 1, data = trichoptera, control = ZIPLN_param(trace = 0)))
+  for (fit in fits) {
+    env <- environment(fit$.__enclos_env__$private$optimizer$zi)
+    expect_setequal(ls(env), c("ziparam", "p", "d0", "backend"))
+    expect_lt(length(serialize(as.list(env), NULL)), 2000)
+  }
+})

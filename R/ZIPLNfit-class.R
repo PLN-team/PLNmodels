@@ -1,3 +1,22 @@
+## Optimizer of the zero-inflation parameters of a ZIPLN fit. Built outside of
+## ZIPLNfit$initialize(): a function created there would keep its frame (the data, the
+## starting point, the control list and its inception fit) alive with the fit.
+zipln_zi_optimizer <- function(ziparam, p, d0, backend) {
+  ## forced: an unevaluated argument would keep the frame of the caller alive
+  force(p); force(d0); force(backend)
+  switch(
+    ziparam,
+    "single" = function(R, ...) list(Pi = matrix(    mean(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "row"    = function(R, ...) list(Pi = matrix(rowMeans(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "col"    = function(R, ...) list(Pi = matrix(colMeans(R), nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
+    "covar"  = function(R, init_B0, X0, config) {
+      # optim_zipln_zipar_covar is always nlopt-based
+      if (backend == "builtin") config <- config_default_nlopt
+      optim_zipln_zipar_covar(R, init_B0, X0, config)
+    }
+  )
+}
+
 ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 ## CLASS ZIPLNfit -----
 ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -102,18 +121,8 @@ ZIPLNfit <- R6Class(
       private$zeros <- 1 * (data$Y == 0)
 
       ## Link to functions performing the optimization
-      private$optimizer$B     <- function(M, X) optim_zipln_B_dense(M, X)
-      private$optimizer$zi    <- switch(
-        control$ziparam,
-        "single" = function(R, ...) list(Pi = matrix(    mean(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-        "row"    = function(R, ...) list(Pi = matrix(rowMeans(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-        "col"    = function(R, ...) list(Pi = matrix(colMeans(R), nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
-        "covar"  = function(R, init_B0, X0, config) {
-          # optim_zipln_zipar_covar is always nlopt-based
-          if (control$backend == "builtin") config <- config_default_nlopt
-          optim_zipln_zipar_covar(R, init_B0, X0, config)
-        }
-      )
+      private$optimizer$B     <- optim_zipln_B_dense
+      private$optimizer$zi    <- zipln_zi_optimizer(control$ziparam, p, d0, control$backend)
       private$optimizer$Omega <- optim_zipln_Omega_full
       private$setup_MS_optimizer(control$backend, "full")
 
@@ -124,8 +133,10 @@ ZIPLNfit <- R6Class(
     optimize = function(data, control) {
       nrm    <- normalize_covariates(data$X)
       data$X <- nrm$X_sc
-      ## ZIPLN has no observation weights: unit ones for the C++ VE step
-      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, nrow(data$Y)))
+      ## ZIPLN has no observation weights: unit ones for the C++ VE step; the constants
+      ## of Y are computed once for all the iterations
+      consts  <- pln_constants(data$Y)
+      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, nrow(data$Y)), lgamma_Y1 = consts$lgamma_Y1)
       ## maxit_ve caps the Newton iterations of the builtin VE step
       ve_config <- control
       if (control$backend == "builtin" && !is.null(control$maxit_ve))
@@ -141,7 +152,7 @@ ZIPLNfit <- R6Class(
         ### M Step
         # PLN part: B = P_X M is optimal whatever Omega, which is then computed with it
         new_B <- private$optimizer$B(M = parameters$M, X = data$X)
-        new_Omega <- private$optimizer$Omega(
+        new_Omega <- private$optimizer_fn("Omega")(
           M = parameters$M, X = data$X, B = new_B, S2 = parameters$S2
         )
         # ZI part
@@ -170,7 +181,7 @@ ZIPLNfit <- R6Class(
           new_B <- private$optimizer$B(M = new_M, X = data$X)
 
         vloglik <- zipln_vloglik(
-          data$Y, data$X, data$O, new_Pi, new_Omega, new_B, new_R, new_M, new_S2
+          data$Y, data$X, data$O, new_Pi, new_Omega, new_B, new_R, new_M, new_S2, consts$logfact_Y
         )
         list(
           parameters = list(Omega = new_Omega, B = new_B, B0 = new_B0, Pi = new_Pi,
@@ -317,7 +328,8 @@ ZIPLNfit <- R6Class(
                                Omega = self$model_par$Omega,
                                control = ZIPLN_param(backend = "nlopt")$config_optim) {
       n <- nrow(data$Y)
-      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, n))
+      consts  <- pln_constants(data$Y)
+      ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, n), lgamma_Y1 = consts$lgamma_Y1)
       ve_config <- control
       if (control$backend == "builtin" && !is.null(control$maxit_ve))
         ve_config$maxeval <- as.integer(control$maxit_ve)
@@ -357,7 +369,7 @@ ZIPLNfit <- R6Class(
         nb_iter <- nb_iter + 1
 
         vloglik <- zipln_vloglik(
-          data$Y, data$X, data$O, Pi, Omega, B, new_R, new_M, new_S2
+          data$Y, data$X, data$O, Pi, Omega, B, new_R, new_M, new_S2, consts$logfact_Y
         )
 
         criterion[nb_iter] <- new_objective <- -sum(vloglik)
@@ -539,6 +551,13 @@ ZIPLNfit <- R6Class(
     ## Set optimizer$MS to the C++ VE step of the backend and covariance structure
     setup_MS_optimizer = function(backend, suffix) {
       private$optimizer$MS <- zipln_MS_fn(backend, suffix)
+    },
+
+    ## The function of the optimizer `which`: a method of the object is stored by its name, as a
+    ## function stored in a field keeps the environment of the original object after a clone
+    optimizer_fn = function(which) {
+      fn <- private$optimizer[[which]]
+      if (is.character(fn)) private[[fn]] else fn
     },
 
     ## Penalty added to the negative ELBO in the objective minimized by optimize():
@@ -744,6 +763,9 @@ ZIPLNfit_spherical <- R6Class(
 ZIPLNfit_fixed <- R6Class(
   classname = "ZIPLNfit_fixed",
   inherit = ZIPLNfit,
+  private = list(
+    fixed_Omega = function(M, X, B, S2) {private$Omega}
+  ),
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ## PUBLIC MEMBERS
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -752,7 +774,7 @@ ZIPLNfit_fixed <- R6Class(
     initialize = function(data, control) {
       super$initialize(data, control)
       private$Omega <- control$Omega
-      private$optimizer$Omega <- function(M, X, B, S2) {private$Omega}
+      private$optimizer$Omega <- "fixed_Omega"
       private$setup_MS_optimizer(control$backend, "fixed")
     }
   ),
@@ -812,6 +834,21 @@ ZIPLNfit_sparse <- R6Class(
     objective_penalty = function(Omega, n) {
       .5 * n * sum(abs(private$rho_glasso * Omega))
     },
+    ## M step of Omega: graphical Lasso on the residual covariance
+    glasso_Omega = function(M, X, B, S2) {
+      S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
+      ## penalty on the scale of the starting point (bounded below with scale_ratchet,
+      ## see Networkfamily$optimize), fixed along the fit (#203)
+      if (is.null(private$rho_glasso)) {
+        private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
+        if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)
+      }
+      out <- graphical_lasso(S, rho = private$rho_glasso)
+      private$glasso_status <- out$status
+      if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
+      if (isTRUE(out$shift > 0)) private$glasso_indef <- private$glasso_indef + 1L
+      out$wi
+    },
     floor   = NULL, # lower bound on exp(O + M) for the degenerate species, if any
     floored = NULL, # species bounded by the floor so far (logical)
     newly_floored = FALSE, # did the last projection bound a new species?
@@ -865,21 +902,7 @@ ZIPLNfit_sparse <- R6Class(
       private$rho    <- check_penalty_weights(control$penalty_weights, self$p, control$penalize_diagonal)
       if (!is.null(control$penalty_scale)) private$scale <- control$penalty_scale
       private$floor <- control$latent_floor
-      private$optimizer$Omega <-
-        function(M, X, B, S2) {
-          S <- crossprod(M - X %*% B)/self$n + diag(colMeans(S2), self$p, self$p)
-          ## penalty on the scale of the starting point (bounded below with scale_ratchet,
-          ## see Networkfamily$optimize), fixed along the fit (#203)
-          if (is.null(private$rho_glasso)) {
-            private$rho_glasso <- glasso_penalty(private$lambda, private$rho, S, private$scale, private$scale_min)
-            if (identical(private$scale, "correlation")) private$pen_scale <- penalty_scale_of(S, private$scale_min)
-          }
-          out <- graphical_lasso(S, rho = private$rho_glasso)
-          private$glasso_status <- out$status
-          if (!out$converged) private$glasso_nonconv <- private$glasso_nonconv + 1L
-          if (isTRUE(out$shift > 0)) private$glasso_indef <- private$glasso_indef + 1L
-          out$wi
-        }
+      private$optimizer$Omega <- "glasso_Omega"
     },
 
     #' @description Call to the optimizer and update of the relevant fields.

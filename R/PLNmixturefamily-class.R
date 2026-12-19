@@ -50,10 +50,11 @@ PLNmixturefamily <-
         config_fast <- control$config_optim
         config_fast$maxit_out <- 2
         config_fast$ftol_em   <- max(config_fast$ftol_em, 1e-5)
-        trials <- parallel::mclapply(candidates, function(model) {
+        ## sequential: these trials take a few ms, less than a fork (the starts are smoothed in parallel)
+        trials <- lapply(candidates, function(model) {
           model$optimize(self$responses, self$covariates, self$offsets, config_fast)
           model
-        }, mc.cores = getOption("mc.cores", 1L))
+        })
         best_one <- trials[[which.max(map_dbl(trials, "pen_loglik"))]]
         best_one$optimize(self$responses, self$covariates, self$offsets, control$config_optim)
         best_one$prune()
@@ -217,7 +218,8 @@ PLNmixturefamily <-
       optimize = function(config) {
         starts <- private$get_starts()
         ## the models of all starts at once
-        models <- parallel::mclapply(unlist(starts, recursive = FALSE, use.names = FALSE), function(model) {
+        models <- unlist(starts, recursive = FALSE, use.names = FALSE)
+        models <- optimize_in_parallel(models, function(model) {
           if (config$trace == 1) {
             cat("\tnumber of cluster =", model$k, "\r")
             flush.console()
@@ -227,8 +229,7 @@ PLNmixturefamily <-
             cat("\r                                                                                    \r")
             flush.console()
           }
-          model
-        }, mc.cores = getOption("mc.cores", 1L))
+        }, cost = map_int(models, "k"))
         starts <- setNames(split(models, rep(seq_along(starts), lengths(starts))), names(starts))
         ## the start "chain" proposes a chain of splits from its first model to each of its slots
         ## (the steps of the smoothing work on self$models)
@@ -253,7 +254,9 @@ PLNmixturefamily <-
         private$starts <- NULL
         directions <- switch(control$smoothing, both = c("backward", "forward"), none = character(0), control$smoothing)
         if (length(directions) > 0) {
-          starts <- lapply(starts, function(models) {
+          ## the starts are smoothed in parallel (a worker sends back its models), each with its own
+          ## seed (the splits use kmeans), whatever the number of workers
+          starts <- parallel_lapply(seeds = TRUE, starts, function(models) {
             self$models <- models
             private$todo <- matrix(TRUE, 2, length(models), dimnames = list(c("forward", "backward"), NULL))
             ## passes until none of them replaces a model, at most it_smooth of them
@@ -270,10 +273,8 @@ PLNmixturefamily <-
         config <- control$config_optim
         config$ftol_out  <- min(config$ftol_out, 1e-6)
         config$maxit_out <- max(config$maxit_out, 200)
-        self$models <- parallel::mclapply(self$models, function(model) {
-          model$optimize(self$responses, self$covariates, self$offsets, config)
-          model
-        }, mc.cores = getOption("mc.cores", 1L))
+        self$models <- optimize_in_parallel(self$models, function(model)
+          model$optimize(self$responses, self$covariates, self$offsets, config), cost = map_int(self$models, "k"))
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       ## Graphical methods -------------

@@ -13,7 +13,8 @@
 // (Schur-complement) Hessian
 //     H_red = L_θθ − L_θφ L_φφ⁻¹ L_φθ ,   θ = (B,C),  φ = (M,ψ)
 // is applied matrix-free: L_φφ is block-diagonal per observation (2q×2q), the
-// other terms come from `hess_dir`, the directional Hessian of the joint objective.
+// other terms come from `hess_theta` and `hess_phi`, directional Hessians of the
+// joint objective.
 // ─────────────────────────────────────────────────────────────────────────────
 
 namespace builtin {
@@ -27,6 +28,12 @@ inline double ve_obj(const PlnData & d, const arma::mat & XB, const arma::mat & 
     return arma::accu(d.w.t() * (A - d.Y % Z)) + 0.5 * arma::accu(d.w.t() * (M % M + S2 - psi - 1.));
 }
 
+// Same objective from Z = O + XB + M Cᵀ, A and S2 = exp(ψ) already at hand.
+inline double ve_obj_at(const PlnData & d, const arma::mat & Z, const arma::mat & A,
+                        const arma::mat & M, const arma::mat & S2, const arma::mat & psi) {
+    return arma::accu(d.w.t() * (A - d.Y % Z)) + 0.5 * arma::accu(d.w.t() * (M % M + S2 - psi - 1.));
+}
+
 // Same objective, per observation, with Z = O + XB + M Cᵀ given.
 inline arma::vec ve_obj_rows(const PlnData & d, const arma::mat & Z, const arma::mat & C2,
                              const arma::mat & M, const arma::mat & psi) {
@@ -35,26 +42,36 @@ inline arma::vec ve_obj_rows(const PlnData & d, const arma::mat & Z, const arma:
     return d.w % (arma::sum(A - d.Y % Z, 1) + 0.5 * arma::sum(M % M + S2 - psi - 1., 1));
 }
 
+// Same, with A and S2 = exp(ψ) also given.
+inline arma::vec ve_obj_rows_at(const PlnData & d, const arma::mat & Z, const arma::mat & A,
+                                const arma::mat & M, const arma::mat & S2, const arma::mat & psi) {
+    return d.w % (arma::sum(A - d.Y % Z, 1) + 0.5 * arma::sum(M % M + S2 - psi - 1., 1));
+}
+
 // VE-step: minimise over (M, ψ) at fixed (B, C). Per-observation Newton on M
 // (q×q solve, concave block) + safeguarded fixed point for S² = exp(ψ). Modifies M, ψ.
+// f_start: the objective at the starting point, if the caller has it (NaN otherwise).
+// Z, A and S2 are carried along: the point of the last evaluation of the line search
+// on M is the next current point.
 inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat & C,
                        const arma::mat & C2, arma::mat & M, arma::mat & psi,
-                       int maxit = 50, double tol = 1e-10, int * iterations = nullptr) {
+                       int maxit = 50, double tol = 1e-10, int * iterations = nullptr,
+                       double f_start = arma::datum::nan) {
     const arma::uword n = d.Y.n_rows, q = C.n_cols;
     const arma::mat Iq = arma::eye(q, q);
-    double f0 = ve_obj(d, XB, C, C2, M, psi);
+    double f0 = std::isnan(f_start) ? ve_obj(d, XB, C, C2, M, psi) : f_start;
     if (!std::isfinite(f0)) { M.zeros(); psi.fill(std::log(0.1)); f0 = ve_obj(d, XB, C, C2, M, psi); }
+    arma::mat S2 = arma::exp(psi);
+    arma::mat Z  = d.O + XB + M * C.t();
+    arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
     for (int it = 0; it < maxit; ++it) {
-        arma::mat S2 = arma::exp(psi);
-        const arma::mat Z = d.O + XB + M * C.t();
-        arma::mat A = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
         // fixed-point for S² given M (∂/∂ψ = 0 at fixed A). A depends on S², so it is not
         // exact and may increase the objective: the step is halved, then undone, per
         // observation (the objective is separable). Otherwise ve_solve could end above its
         // starting point: the profiled objective would not be continuous, and the trust
         // region would collapse on vanishing steps (mollusk).
         const arma::mat dpsi = arma::log(1.0 / (1.0 + A * C2)) - psi;
-        const arma::vec fr0  = ve_obj_rows(d, Z, C2, M, psi);
+        const arma::vec fr0  = ve_obj_rows_at(d, Z, A, M, S2, psi);
         arma::vec tp = arma::ones(n);
         arma::mat trial = psi + dpsi;
         arma::vec fr = ve_obj_rows(d, Z, C2, M, trial);
@@ -70,8 +87,9 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
         tp.elem(still).zeros();
         psi += dpsi.each_col() % tp;
         S2  = arma::exp(psi);
-        A   = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
-        f0  = ve_obj(d, XB, C, C2, M, psi);
+        const arma::mat H = 0.5 * S2 * C2.t();      // fixed along the line search on M
+        A   = arma::exp(arma::clamp(Z + H, -arma::datum::inf, 30.0));
+        f0  = ve_obj_at(d, Z, A, M, S2, psi);
         // Newton step on M, per observation (weights cancel in the step)
         const arma::mat gM = (A - d.Y) * C + M;      // gradient of the (min) objective
         arma::mat dM(n, q);
@@ -85,8 +103,14 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
                 step = arma::zeros(q);
             dM.row(i) = step.t();
         }
-        double t = 1.0, f1 = ve_obj(d, XB, C, C2, M - t * dM, psi);
-        while ((!std::isfinite(f1) || f1 > f0 + 1e-12) && t > 1e-6) { t *= 0.5; f1 = ve_obj(d, XB, C, C2, M - t * dM, psi); }
+        // objective at M - t dM, ψ fixed; Z and A of the evaluated point are kept
+        auto eval_M = [&](double t) {
+            Z = d.O + XB + (M - t * dM) * C.t();
+            A = arma::exp(arma::clamp(Z + H, -arma::datum::inf, 30.0));
+            return ve_obj_at(d, Z, A, M - t * dM, S2, psi);
+        };
+        double t = 1.0, f1 = eval_M(t);
+        while ((!std::isfinite(f1) || f1 > f0 + 1e-12) && t > 1e-6) { t *= 0.5; f1 = eval_M(t); }
         M -= t * dM;
         if (std::isfinite(f1) && std::abs(f1 - f0) <= tol * std::abs(f1)) { f0 = f1; if (iterations) *iterations += it + 1; return f0; }
         f0 = f1;
@@ -100,12 +124,10 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
 //   H_MM = Cᵀdiag(A_i)C + I
 //   H_Mψ = ½ (Cᵀdiag(A_i)C²)·diag(S²)
 //   H_ψψ = ½ diag(S²(1+G)) + ¼ diag(S²)(C²ᵀdiag(A_i)C²)diag(S²),  G = C²ᵀA_i
-inline arma::cube inner_blocks_inv(const PlnData & d, const arma::mat & XB, const arma::mat & C,
-                                   const arma::mat & C2, const arma::mat & M, const arma::mat & psi) {
+// A and S2 are the values at the current point.
+inline arma::cube inner_blocks_inv(const PlnData & d, const arma::mat & C, const arma::mat & C2,
+                                   const arma::mat & A, const arma::mat & S2) {
     const arma::uword n = d.Y.n_rows, q = C.n_cols;
-    const arma::mat S2 = arma::exp(psi);
-    const arma::mat Z  = d.O + XB + M * C.t();
-    const arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
     const arma::mat Iq = arma::eye(q, q), I2 = arma::eye(2 * q, 2 * q);
     arma::cube Hinv(2 * q, 2 * q, n);
     for (arma::uword i = 0; i < n; ++i) {
@@ -137,33 +159,55 @@ inline arma::cube inner_blocks_inv(const PlnData & d, const arma::mat & XB, cons
 }
 
 // Hessian of the joint objective (as in `rank_obj_grad`) applied to a direction
-// (dB,dC,dM,dψ): the induced change of every gradient block. A, S2 are the
-// values at the current (B,C,M,ψ).
-inline void hess_dir(const PlnData & d, const arma::mat & Xw,
-                     const arma::mat & C, const arma::mat & C2, const arma::mat & M,
-                     const arma::mat & A, const arma::mat & S2,
-                     const arma::mat & dB, const arma::mat & dC,
-                     const arma::mat & dM, const arma::mat & dpsi,
-                     arma::mat & dgB, arma::mat & dgC, arma::mat & dgM, arma::mat & dgPS) {
+// (dB,dC,dM,dψ): the induced change of every gradient block. The reduced Hessian only
+// applies it to directions in θ = (B,C) (dM = dψ = 0, `hess_theta`) or in φ = (M,ψ)
+// (dB = dC = 0, `hess_phi`, of which only the θ blocks are used): the terms of the
+// null half of the direction are left out, and the quantities that only depend on
+// the current point (A, S2 its values) are computed once in `HessPoint`.
+struct HessPoint {
+    arma::mat A, S2, AmY, AmYw, S2w, AtS2w;   // A − Y, (A − Y) and S2 weighted, Aᵀ S2w
+    HessPoint() = default;
+    HessPoint(const PlnData & d, const arma::mat & A_, const arma::mat & S2_)
+        : A(A_), S2(S2_), AmY(A_ - d.Y) {
+        AmYw = AmY; AmYw.each_col() %= d.w;
+        S2w  = S2;  S2w.each_col()  %= d.w;
+        AtS2w = A.t() * S2w;
+    }
+};
+
+// Direction (dB, dC) in θ: the blocks of all the gradients.
+inline void hess_theta(const PlnData & d, const arma::mat & Xw, const HessPoint & h,
+                       const arma::mat & C, const arma::mat & C2, const arma::mat & M,
+                       const arma::mat & dB, const arma::mat & dC,
+                       arma::mat & dgB, arma::mat & dgC, arma::mat & dgM, arma::mat & dgPS) {
     const arma::vec & w = d.w;
-    const arma::mat dS2  = S2 % dpsi;           // n×q
     const arma::mat dC2  = 2.0 * (C % dC);      // p×q
-    const arma::mat deta = d.X * dB + dM * C.t() + M * dC.t()
-                         + 0.5 * (dS2 * C2.t() + S2 * dC2.t());   // n×p
-    const arma::mat dA   = A % deta;
-    const arma::mat AmY  = A - d.Y;
+    const arma::mat SdC2 = h.S2 * dC2.t();
+    const arma::mat deta = d.X * dB + M * dC.t() + 0.5 * SdC2;   // n×p
+    const arma::mat dA   = h.A % deta;
 
     dgB  = Xw.t() * dA;                                                   // Xwᵀ dA
-    dgM  = dA * C + AmY * dC + dM;                       dgM.each_col()  %= w;
-    dgPS = 0.5 * (dS2 % (1.0 + A * C2) + S2 % (dA * C2 + A * dC2));
-                                                        dgPS.each_col() %= w;
-    arma::mat AmYw = AmY; AmYw.each_col() %= w;
+    dgM  = dA * C + h.AmY * dC;                          dgM.each_col()  %= w;
+    dgPS = 0.5 * (h.S2 % (dA * C2 + h.A * dC2));        dgPS.each_col() %= w;
     arma::mat dAw  = dA;  dAw.each_col()  %= w;
-    arma::mat S2w  = S2;  S2w.each_col()  %= w;
+    dgC  = dAw.t() * M + (dA.t() * h.S2w) % C + h.AtS2w % dC;
+}
+
+// Direction (dM, dψ) in φ: the θ blocks of the gradients only.
+inline void hess_phi(const PlnData & d, const arma::mat & Xw, const HessPoint & h,
+                     const arma::mat & C, const arma::mat & C2, const arma::mat & M,
+                     const arma::mat & dM, const arma::mat & dpsi,
+                     arma::mat & dgB, arma::mat & dgC) {
+    const arma::vec & w = d.w;
+    const arma::mat dS2  = h.S2 % dpsi;         // n×q
+    const arma::mat dSC2 = dS2 * C2.t();
+    const arma::mat deta = dM * C.t() + 0.5 * dSC2;              // n×p
+    const arma::mat dA   = h.A % deta;
+
+    dgB  = Xw.t() * dA;                                                   // Xwᵀ dA
+    arma::mat dAw  = dA;  dAw.each_col()  %= w;
     arma::mat dS2w = dS2; dS2w.each_col() %= w;
-    dgC  = dAw.t() * M + AmYw.t() * dM
-         + (dA.t() * S2w + A.t() * dS2w) % C
-         + (A.t() * S2w) % dC;
+    dgC  = dAw.t() * M + h.AmYw.t() * dM + (dA.t() * h.S2w + h.A.t() * dS2w) % C;
 }
 
 // Diagonal of the outer-block Hessian L_θθ (strictly positive), the Jacobi

@@ -88,54 +88,69 @@ Rcpp::List builtin_optimize_pln_impl(
     // when the VE step is the whole optimization (fixed covariance)
     double ve_tol = Traits::has_em ? ftol : std::min(ftol, em_tol);
 
+    // Current point: (M, M_res, psi) and the quantities derived from them, S2 = exp(psi),
+    // Z = O + M and A = exp(Z + S2/2), carried along instead of recomputed: the point accepted
+    // by the line search becomes the current point as is.
+    struct Point { arma::mat M, M_res, psi, S2, Z, A; };
+    auto make_point = [&](arma::mat M_, arma::mat M_res_, arma::mat psi_, arma::mat S2_) -> Point {
+        Point pt;
+        pt.M = std::move(M_); pt.M_res = std::move(M_res_); pt.psi = std::move(psi_); pt.S2 = std::move(S2_);
+        pt.Z = d.O + pt.M;
+        pt.A = arma::exp(pt.Z + 0.5 * pt.S2);
+        return pt;
+    };
+
     // ── VE step: optimize (M, ψ) at the current Omega/state, to ftol (relative change of
     // the objective, shifted by f_shift). M_res = M - X*B is carried along: B is implicitly
     // re-profiled from the new M at every step (envelope theorem).
-    // S2 = exp(psi) is passed along (not recomputed) to keep the cell-wise path bit-exact.
-    auto ve_step = [&](arma::mat & M, arma::mat & M_res, arma::mat & psi, arma::mat & S2) {
-        arma::mat Z  = d.O + M;
-        arma::mat A  = arma::exp(Z + 0.5 * S2);
+    auto ve_step = [&](Point & pt) {
         double inner_prev = arma::datum::inf;
         for (int it = 0; it < maxiter; it++) {
             arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
             // Newton step (cell-wise, two-level or Newton-CG, see newton_cg_step), which also
             // returns MO = M_res * Omega and the step times Omega, for a line search free of
             // products by Omega
-            Traits::newton_cg_step(M_res, state, A, S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
+            Traits::newton_cg_step(pt.M_res, state, pt.A, pt.S2, d.Y, d.w, project, opts.coarse ? d.X : arma::mat(),
                                    std::max(1, opts.cg_max), opts.cg_tol,
                                    grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO, Kc);
             // exact directional derivative (W M_res Omega is orthogonal to (I - Q) step)
             double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
             if (slope >= 0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
-            const double f0 = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A) + penalty(M_res);
+            const double f0 = Traits::objective(pt.M_res, pt.Z, pt.S2, pt.psi, MresO, state, d.Y, d.w, pt.A) + penalty(pt.M_res);
             // overflowed starting point (e.g. extrapolated by SQUAREM, which then rejects it):
             // no descent is possible, and the convergence test would never pass
             if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }
-            double alpha = 1.0;
+            // Line search. M_res -= alpha*Q_step and MresO -= alpha*QstepO follow from the
+            // envelope theorem (B is implicitly re-profiled from the new M), so they're carried
+            // forward without ever recomputing B = P_X*M or X*B inside this loop.
+            double alpha = 1.0, obj = 0.0;
+            bool accepted = false;
+            Point t;
             for (int ls = 0; ls < 20; ls++) {
-                const arma::mat MresT  = M_res - alpha * Q_step;
-                const arma::mat MresOt = MresO - alpha * QstepO;
-                const arma::mat psit   = psi   - alpha * step_psi;
-                const arma::mat S2t    = arma::exp(psit);
-                const arma::mat Zt     = Z     - alpha * step_M;
-                const arma::mat At     = arma::exp(Zt + 0.5 * S2t);
-                if (Traits::objective(MresT, Zt, S2t, psit, MresOt, state, d.Y, d.w, At) + penalty(MresT)
-                    <= f0 + c1 * alpha * slope) break;
+                t.M_res = pt.M_res - alpha * Q_step;
+                t.psi   = pt.psi   - alpha * step_psi;
+                t.S2    = arma::exp(t.psi);
+                t.M     = pt.M     - alpha * step_M;
+                t.Z     = d.O + t.M;
+                t.A     = arma::exp(t.Z + 0.5 * t.S2);
+                obj = Traits::objective(t.M_res, t.Z, t.S2, t.psi, MresO - alpha * QstepO, state, d.Y, d.w, t.A)
+                      + penalty(t.M_res);
+                if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
                 alpha *= 0.5;
             }
-
-            // Post-step update: M_res -= alpha*Q_step and MresO -= alpha*QstepO follow from
-            // the envelope theorem (B is implicitly re-profiled from the new M), so they're
-            // carried forward without ever recomputing B = P_X*M or X*B inside this loop.
-            M_res -= alpha * Q_step;
-            MresO -= alpha * QstepO;
-            M     -= alpha * step_M;
-            psi   -= alpha * step_psi;
-            S2     = arma::exp(psi);
-            Z      = d.O + M;
-            A      = arma::exp(Z + 0.5 * S2);
-
-            const double obj = Traits::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A) + penalty(M_res);
+            if (accepted) {
+                pt = std::move(t);
+            } else {
+                // no sufficient decrease within 20 halvings: the last (halved) step, evaluated
+                pt.M_res -= alpha * Q_step;
+                MresO    -= alpha * QstepO;
+                pt.M     -= alpha * step_M;
+                pt.psi   -= alpha * step_psi;
+                pt.S2     = arma::exp(pt.psi);
+                pt.Z      = d.O + pt.M;
+                pt.A      = arma::exp(pt.Z + 0.5 * pt.S2);
+                obj = Traits::objective(pt.M_res, pt.Z, pt.S2, pt.psi, MresO, state, d.Y, d.w, pt.A) + penalty(pt.M_res);
+            }
             objective_vec.push_back(obj);
             if (it > 0 && converged(obj + f_shift, inner_prev + f_shift, ve_tol)) break;
             inner_prev = obj;
@@ -144,72 +159,76 @@ Rcpp::List builtin_optimize_pln_impl(
 
     // ── Outer ELBO (Omega profiled after the M step), minus the ridge penalty, without the
     // constant f_shift
-    auto bound = [&](const arma::mat & M, const arma::mat & M_res, const arma::mat & psi) -> double {
-        const arma::mat Z = d.O + M;
-        const arma::mat A = arma::exp(Z + 0.5 * arma::exp(psi));   // = A of the last Newton step
-        return arma::accu(d.w.t() * (d.Y % Z - A + 0.5 * psi)) + Traits::elbo_cov(state, w_bar, p) - penalty(M_res);
+    auto bound = [&](const Point & pt) -> double {
+        return arma::accu(d.w.t() * (d.Y % pt.Z - pt.A + 0.5 * pt.psi)) + Traits::elbo_cov(state, w_bar, p) - penalty(pt.M_res);
     };
 
-    arma::mat psi   = arma::log(S2);
+    arma::mat psi = arma::log(S2);
     // M_res = M - X*B with B = P_X*M; carried across iterations from here on (see above),
     // so B itself only needs to be recomputed once, at the very end for the returned value.
-    arma::mat M_res = residual(M);
+    Point cur;
 
     if (!Traits::has_em) {
-        ve_step(M, M_res, psi, S2);
+        // S2 is used as given (not exp(log(S2))), to keep the cell-wise path bit-exact
+        cur = make_point(M, residual(M), psi, S2);
+        ve_step(cur);
         last_status = 3;   // fixed covariance: inner loop already converged
     } else if (!opts.accelerate) {
+        cur = make_point(M, residual(M), psi, S2);
         double elbo_prev = -arma::datum::inf;
         for (int em_iter = 0; em_iter < std::max(1, max_em); em_iter++) {
-            ve_step(M, M_res, psi, S2);
-            mstep(M_res, S2);
-            const double elbo = bound(M, M_res, psi);
+            ve_step(cur);
+            mstep(cur.M_res, cur.S2);
+            const double elbo = bound(cur);
             if (em_iter > 0 && converged(elbo - f_shift, elbo_prev - f_shift, em_tol)) { last_status = 3; break; }
             elbo_prev = elbo;
         }
     } else {
         // SQUAREM. The state (Omega) is the M step of the current point on entry of each
         // map evaluation, and of the point returned on exit.
-        auto em_map = [&](arma::mat & M, arma::mat & M_res, arma::mat & psi) -> double {
-            arma::mat S2_ = arma::exp(psi);
-            ve_step(M, M_res, psi, S2_);
-            mstep(M_res, S2_);
-            return bound(M, M_res, psi);
+        auto em_map = [&](Point & pt) -> double {
+            ve_step(pt);
+            mstep(pt.M_res, pt.S2);
+            return bound(pt);
         };
-        double elbo = em_map(M, M_res, psi);
+        cur = make_point(M, residual(M), psi, arma::exp(psi));
+        double elbo = em_map(cur);
         int n_em = 1;
         double step_max = 1.0;
         while (n_em < max_em) {
-            arma::mat M1 = M, R1 = M_res, P1 = psi;
-            const double e1 = em_map(M1, R1, P1);
-            arma::mat M2 = M1, R2 = R1, P2 = P1;
-            double e_new = em_map(M2, R2, P2);
+            Point P1 = cur;
+            const double e1 = em_map(P1);
+            Point P2 = P1;
+            double e_new = em_map(P2);
             n_em += 2;
-            const arma::mat rM = M1 - M,  rP = P1 - psi;
-            const arma::mat vM = M2 - M1 - rM, vP = P2 - P1 - rP;
+            const arma::mat rM = P1.M - cur.M,  rP = P1.psi - cur.psi;
+            const arma::mat vM = P2.M - P1.M - rM, vP = P2.psi - P1.psi - rP;
             const double nr = arma::accu(arma::square(rM)) + arma::accu(arma::square(rP));
             const double nv = arma::accu(arma::square(vM)) + arma::accu(arma::square(vP));
             const double alpha = (nv > 0.0) ? std::max(1.0, std::min(step_max, std::sqrt(nr / nv))) : 1.0;
             bool keep_2 = true;
             if (alpha > 1.0 && n_em < max_em) {
-                arma::mat Mc = M + 2.0 * alpha * rM + alpha * alpha * vM;
-                arma::mat Pc = psi + 2.0 * alpha * rP + alpha * alpha * vP;
-                arma::mat Rc = residual(Mc);
+                arma::mat Mc = cur.M   + 2.0 * alpha * rM + alpha * alpha * vM;
+                arma::mat Pc = cur.psi + 2.0 * alpha * rP + alpha * alpha * vP;
                 double ec = -arma::datum::inf;
+                Point Pt;
                 if (Pc.is_finite() && Mc.is_finite()) {
-                    mstep(Rc, arma::exp(Pc));
-                    ec = em_map(Mc, Rc, Pc);
+                    arma::mat Rc = residual(Mc);
+                    arma::mat S2c = arma::exp(Pc);
+                    Pt = make_point(std::move(Mc), std::move(Rc), std::move(Pc), std::move(S2c));
+                    mstep(Pt.M_res, Pt.S2);
+                    ec = em_map(Pt);
                     n_em++;
                 }
                 if (std::isfinite(ec) && ec >= e_new) {
-                    M = Mc; M_res = Rc; psi = Pc; e_new = ec; keep_2 = false;
+                    cur = std::move(Pt); e_new = ec; keep_2 = false;
                     if (alpha == step_max) step_max *= 4.0;
                 } else {
                     step_max = std::max(1.0, step_max / 4.0);
-                    mstep(R2, arma::exp(P2));   // back to the M step of point 2
+                    mstep(P2.M_res, P2.S2);   // back to the M step of point 2
                 }
             } else if (alpha == step_max) step_max *= 4.0;
-            if (keep_2) { M = M2; M_res = R2; psi = P2; }
+            if (keep_2) cur = std::move(P2);
             (void) e1;
             const bool done = converged(e_new - f_shift, elbo - f_shift, em_tol);
             elbo = e_new;
@@ -217,13 +236,16 @@ Rcpp::List builtin_optimize_pln_impl(
         }
     }
 
-    S2 = arma::exp(psi);
-    const arma::mat Z = d.O + M;
-    const arma::mat A = arma::exp(Z + 0.5 * S2);
+    M = std::move(cur.M);
+    const arma::mat M_res = std::move(cur.M_res);
+    psi = std::move(cur.psi);
+    S2 = std::move(cur.S2);
+    const arma::mat Z = std::move(cur.Z);
+    const arma::mat A = std::move(cur.A);
     B = P_X * M;  // only needed for the returned value — computed once here
     if (ridge) B += B_off;
 
-    arma::vec loglik = Traits::final_loglik(d.Y, Z, A, M_res, psi, state);
+    arma::vec loglik = Traits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, psi, state);
     Rcpp::List cov_out = Traits::output_cov(M_res, S2, d.w, w_bar, state);
     return make_pln_result(B, M, S2, Z, A, cov_out, loglik, last_status, "newton", objective_vec, (int)objective_vec.size());
 }
@@ -261,30 +283,38 @@ Rcpp::List builtin_vestep_pln_impl(
                                arma::mat(), opts.cg_max, opts.cg_tol, grad_M, grad_psi, MO, step_M, step_psi, step_copy, dMO);
         double f0    = Traits::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, A);
         double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
-        double alpha = 1.0;
+        // Line search. M_res and MO move by the same alpha*step increments as M (B/XB fixed
+        // here, so no re-profiling needed); the accepted trial point (and its objective)
+        // becomes the current point as is.
+        double alpha = 1.0, obj = 0.0;
+        bool accepted = false;
+        arma::mat MresT, MOt, psit, S2t, Mt, Zt, At;
         for (int ls = 0; ls < 20; ls++) {
-            const arma::mat MresT = M_res - alpha * step_M;
-            const arma::mat MOt   = MO    - alpha * dMO;
-            const arma::mat psit  = psi   - alpha * step_psi;
-            const arma::mat S2t   = arma::exp(psit);
-            const arma::mat Zt    = Z     - alpha * step_M;
-            const arma::mat At    = arma::exp(Zt + 0.5 * S2t);
-            if (Traits::objective(MresT, Zt, S2t, psit, MOt, state, d.Y, d.w, At) <= f0 + c1 * alpha * slope) break;
+            MresT = M_res - alpha * step_M;
+            MOt   = MO    - alpha * dMO;
+            psit  = psi   - alpha * step_psi;
+            S2t   = arma::exp(psit);
+            Mt    = M     - alpha * step_M;
+            Zt    = d.O + Mt;
+            At    = arma::exp(Zt + 0.5 * S2t);
+            obj = Traits::objective(MresT, Zt, S2t, psit, MOt, state, d.Y, d.w, At);
+            if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
             alpha *= 0.5;
         }
-
-        // Post-step update: M_res and MO move by the same alpha*step increments as M
-        // (B/XB fixed here, so no re-profiling needed) — carried forward to the next
-        // iteration instead of recomputing M - XB from scratch.
-        M_res -= alpha * step_M;
-        MO    -= alpha * dMO;
-        M     -= alpha * step_M;
-        psi   -= alpha * step_psi;
-        S2     = arma::exp(psi);
-        Z      = d.O + M;
-        A      = arma::exp(Z + 0.5 * S2);
-
-        double obj = Traits::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, A);
+        if (accepted) {
+            M_res = std::move(MresT); MO = std::move(MOt); M = std::move(Mt); psi = std::move(psit);
+            S2 = std::move(S2t); Z = std::move(Zt); A = std::move(At);
+        } else {
+            // no sufficient decrease within 20 halvings: the last (halved) step, evaluated
+            M_res -= alpha * step_M;
+            MO    -= alpha * dMO;
+            M     -= alpha * step_M;
+            psi   -= alpha * step_psi;
+            S2     = arma::exp(psi);
+            Z      = d.O + M;
+            A      = arma::exp(Z + 0.5 * S2);
+            obj = Traits::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, A);
+        }
         objective_vec.push_back(obj);
         total_iter++;
 
@@ -292,7 +322,7 @@ Rcpp::List builtin_vestep_pln_impl(
         obj_prev = obj;
     }
 
-    arma::vec loglik = Traits::final_loglik(d.Y, Z, A, M_res, psi, state);
+    arma::vec loglik = Traits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, psi, state);
 
     return make_vestep_result(M, S2, loglik, 3, "newton", objective_vec, total_iter);
 }

@@ -1,6 +1,98 @@
 available_algorithms_nlopt <- c("CCSAQ", "MMA", "LBFGS", "VAR1", "VAR2")
 available_algorithms_torch <- c("RPROP", "RMSPROP", "ADAM", "ADAGRAD")
 
+## lapply() on getOption("mc.cores") workers (parallel::mclapply), the tasks dispatched one by one
+## (they have very different costs), in the order given; sequential with a single task or worker.
+## A worker runs its task sequentially (no nested forks), and its errors are raised. With
+## `seeds = TRUE`, each task draws its random numbers from its own seed, drawn beforehand: the
+## results do not depend on the number of workers (the random state of the session is restored
+## after each task when sequential).
+parallel_lapply <- function(X, FUN, seeds = FALSE) {
+  cores <- getOption("mc.cores", 1L)
+  if (seeds) {
+    task_seeds <- sample.int(.Machine$integer.max, length(X))
+    FUN_ <- FUN
+    FUN <- function(x, i) {
+      ## (a forked worker has no .Random.seed: parallel removes it)
+      old_seed <- get0(".Random.seed", envir = globalenv(), inherits = FALSE)
+      if (!is.null(old_seed)) on.exit(assign(".Random.seed", old_seed, envir = globalenv()))
+      set.seed(task_seeds[i])
+      FUN_(x)
+    }
+  } else {
+    FUN_ <- FUN
+    FUN <- function(x, i) FUN_(x)
+  }
+  if (length(X) < 2 || cores < 2) return(Map(FUN, X, seq_along(X)))
+  out <- parallel::mclapply(seq_along(X), function(i) {
+    options(mc.cores = 1L)
+    FUN(X[[i]], i)
+  }, mc.cores = min(cores, length(X)), mc.preschedule = FALSE)
+  names(out) <- names(X)
+  failed <- vapply(out, inherits, TRUE, "try-error")
+  if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
+  out
+}
+
+## Parallel optimization of R6 fits, the most expensive first. A worker sends back the fields of
+## its fit (its data), not the R6 object, whose methods weigh much more than the data of a small
+## fit (about 170 KB per object, several per mixture); the parent copies them into its object.
+optimize_in_parallel <- function(models, optimize_one, cost = rep(1, length(models))) {
+  if (length(models) < 2 || getOption("mc.cores", 1L) < 2) {
+    lapply(models, optimize_one)
+    return(models)
+  }
+  ord <- order(cost, decreasing = TRUE)
+  fields <- parallel_lapply(models[ord], function(model) {
+    optimize_one(model)
+    r6_fields(model)
+  })
+  Map(r6_set_fields, models[ord], fields)
+  models
+}
+
+## The fields (non-function, non-active bindings) of an R6 object, public and private, those of
+## the R6 objects it holds (directly or in a list) included
+r6_fields <- function(object) {
+  pack <- function(value) {
+    if (inherits(value, "R6")) list(.r6_fields = r6_fields(value))
+    else if (holds_r6(value)) lapply(value, pack)
+    else value
+  }
+  lapply(r6_envs(object), function(env) {
+    names_ <- setdiff(ls(env, all.names = TRUE), ".__enclos_env__")
+    names_ <- names_[!vapply(names_, bindingIsActive, TRUE, env)]
+    values <- mget(names_, envir = env)
+    lapply(values[!vapply(values, is.function, TRUE)], pack)
+  })
+}
+
+## Copy fields given by r6_fields() into an R6 object with the same structure
+r6_set_fields <- function(object, fields) {
+  unpack <- function(old, new) {
+    if (is.list(new) && identical(names(new), ".r6_fields")) r6_set_fields(old, new$.r6_fields)
+    else if (holds_r6(old)) Map(unpack, old, new)
+    else new
+  }
+  envs <- r6_envs(object)
+  for (e in names(fields))
+    for (name in names(fields[[e]]))
+      assign(name, unpack(get(name, envs[[e]]), fields[[e]][[name]]), envir = envs[[e]])
+  invisible(object)
+}
+
+r6_envs <- function(object) {
+  Filter(Negate(is.null), list(self = object, private = object$.__enclos_env__$private))
+}
+
+## Private fields of an R6 fit, for reads inside the package where an active binding
+## would compute more than needed (var_par also computes sqrt(S2))
+r6_private <- function(object) object$.__enclos_env__$private
+
+holds_r6 <- function(value) {
+  is.list(value) && !is.object(value) && length(value) > 0 && any(vapply(value, inherits, TRUE, "R6"))
+}
+
 ## Scale the columns of X to (at most) unit norm, for the conditioning of the
 ## optimizers: X_sc %*% (scales * B) = X %*% B, so the model is unchanged
 normalize_covariates <- function(X) {
@@ -142,12 +234,12 @@ explicit_penalties_on_correlation_scale <- function(penalties, S = NULL, call = 
 }
 
 ## Variational lower bound of each sample of a PLN model with precision matrix
-## Omega (as DenseOmegaImpl::final_loglik in src/covariance_pln.h)
-elbo_fixed_precision <- function(Y, X, O, B, M, S2, Omega, log_factorial = .logfactorial(Y)) {
+## Omega (as DenseOmegaImpl::final_loglik in src/covariance_pln.h); Z = O + M,
+## A = exp(Z + S2 / 2) and R = M - X B can be given when already at hand
+elbo_fixed_precision <- function(Y, X, O, B, M, S2, Omega, log_factorial = .logfactorial(Y),
+                                 Z = O + M, A = exp(Z + .5 * S2), R = M - X %*% B) {
   Omega <- as.matrix(Omega)
-  Z <- O + M
-  R <- M - X %*% B
-  rowSums(Y * Z - exp(Z + .5 * S2) + .5 * log(S2) - log_factorial) +
+  rowSums(Y * Z - A + .5 * log(S2) - log_factorial) +
     .5 * as.numeric(determinant(Omega, logarithm = TRUE)$modulus) -
     .5 * rowSums((R %*% Omega) * R) - .5 * as.vector(S2 %*% diag(Omega)) + .5 * ncol(Y)
 }
@@ -173,29 +265,35 @@ optimal_variational_variance <- function(z, omega, weight = 1) {
 ## Projection of the output of a VE step (`optim_out`, from the optimizer of a
 ## PLNfit_fixedcov) on the constraint M >= log(floor) - O, for the species
 ## flagged in `species`: the means below the bound are set to it, their
-## variational variance to its optimum given M, and B, Sigma and the lower bound
-## are updated accordingly. `log_factorial` (log(Y!), cell by cell) can be given
-## to avoid computing it at each call.
+## variational variance to its optimum given M, and B, Z, A and the lower bound
+## are updated accordingly. Sigma is dropped from the output when the bound is
+## active (the caller takes it from the graphical Lasso). `log_factorial` (log(Y!),
+## cell by cell) can be given to avoid computing it at each call.
 project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TRUE, ncol(data$Y)),
                                  log_factorial = .logfactorial(data$Y)) {
-  bound   <- log(floor) - data$O
-  bound[, !species] <- -Inf
-  clipped <- optim_out$M < bound
-  optim_out$n_floor <- sum(clipped)
-  optim_out$M[clipped] <- bound[clipped]
-  if (optim_out$n_floor > 0) {
-    ## at the bound O + M = log(floor): the optimal variance only depends on the species
-    s2 <- optimal_variational_variance(rep(log(floor), ncol(clipped)), diag(as.matrix(Omega)))
-    optim_out$S2[clipped] <- s2[col(clipped)[clipped]]
-    w <- data$w
-    optim_out$B <- solve(crossprod(data$X, w * data$X), crossprod(data$X, w * optim_out$M))
-    R <- optim_out$M - data$X %*% optim_out$B
-    optim_out$Sigma <- (crossprod(R, w * R) + diag(colSums(w * optim_out$S2), ncol(R))) / sum(w)
-    optim_out$Z <- data$O + optim_out$M
-    optim_out$A <- exp(optim_out$Z + .5 * optim_out$S2)
-    optim_out$Ji <- elbo_fixed_precision(data$Y, data$X, data$O, optim_out$B, optim_out$M, optim_out$S2, Omega,
-                                         log_factorial)
-  }
+  optim_out$n_floor <- 0L
+  cols <- which(species)
+  if (length(cols) == 0L) return(optim_out)
+  bound <- log(floor) - data$O[, cols, drop = FALSE]
+  below <- which(optim_out$M[, cols, drop = FALSE] < bound)
+  optim_out$n_floor <- length(below)
+  if (length(below) == 0L) return(optim_out)
+  ## species and linear index, in the n x p matrices, of the cells below the bound
+  n <- nrow(data$Y)
+  j <- cols[(below - 1L) %/% n + 1L]
+  cells <- (below - 1L) %% n + 1L + (j - 1L) * n
+  optim_out$M[cells] <- bound[below]
+  ## at the bound O + M = log(floor): the optimal variance only depends on the species
+  s2 <- optimal_variational_variance(rep(log(floor), ncol(data$Y)), diag(as.matrix(Omega)))
+  optim_out$S2[cells] <- s2[j]
+  w <- data$w
+  optim_out$B <- solve(crossprod(data$X, w * data$X), crossprod(data$X, w * optim_out$M))
+  optim_out$Z[cells] <- data$O[cells] + optim_out$M[cells]
+  optim_out$A[cells] <- exp(optim_out$Z[cells] + .5 * optim_out$S2[cells])
+  optim_out$Ji <- elbo_fixed_precision(data$Y, data$X, data$O, optim_out$B, optim_out$M, optim_out$S2, Omega,
+                                       log_factorial, Z = optim_out$Z, A = optim_out$A,
+                                       R = optim_out$M - data$X %*% optim_out$B)
+  optim_out$Sigma <- NULL
   optim_out
 }
 

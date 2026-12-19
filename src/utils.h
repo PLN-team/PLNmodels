@@ -79,14 +79,26 @@ struct NewtonConfig {
 
 // ---- PLN data extraction: Y, X, O, w from the R-side `data` list ----
 // Centralises the Rcpp::as<...> pattern replicated across all PLN optimizers (builtin and nlopt).
+// The constants of Y below can be given in `data` (see pln_constants()) by the R loops
+// that call an optimizer at each of their iterations on the same counts (network and
+// ZIPLN fits); they are computed at each call otherwise.
 struct PlnData {
     arma::mat Y, X, O;
     arma::vec w;
+    arma::mat lgamma_Y1_given;  // lgamma(Y + 1), empty if not given
+    arma::vec ki_Y_given;       // ki(Y), empty if not given
     explicit PlnData(const Rcpp::List & data) :
         Y(Rcpp::as<arma::mat>(data["Y"])),
         X(Rcpp::as<arma::mat>(data["X"])),
         O(Rcpp::as<arma::mat>(data["O"])),
-        w(Rcpp::as<arma::vec>(data["w"])) {}
+        w(Rcpp::as<arma::vec>(data["w"])) {
+        if (data.containsElementNamed("lgamma_Y1")) lgamma_Y1_given = Rcpp::as<arma::mat>(data["lgamma_Y1"]);
+        if (data.containsElementNamed("ki_Y"))      ki_Y_given      = Rcpp::as<arma::vec>(data["ki_Y"]);
+    }
+    arma::mat lgamma_Y1() const {
+        return lgamma_Y1_given.n_elem > 0 ? lgamma_Y1_given : arma::mat(arma::lgamma(Y + 1.0));
+    }
+    arma::vec ki_Y() const { return ki_Y_given.n_elem > 0 ? ki_Y_given : ki(Y); }
 };
 
 // ---- Constant omitted by the PLN objectives ----
@@ -95,7 +107,7 @@ struct PlnData {
 // config$objective_constant = TRUE, the tests are made on the objective shifted back by it
 // (the values returned are unchanged).
 inline double objective_shift(bool objective_constant, const PlnData & d) {
-    return objective_constant ? arma::accu(d.w.t() * arma::lgamma(d.Y + 1.0)) : 0.0;
+    return objective_constant ? arma::accu(d.w.t() * d.lgamma_Y1()) : 0.0;
 }
 inline double objective_shift(const Rcpp::List & cfg, const PlnData & d) {
     return objective_shift(cfg.containsElementNamed("objective_constant") && Rcpp::as<bool>(cfg["objective_constant"]), d);

@@ -58,6 +58,7 @@ PLNfit <- R6Class(
     A          = NA    , # matrix of expected counts (under variational approximation)
     Ji         = NA    , # element-wise approximated loglikelihood
     R2         = NA    , # approximated goodness of fit criterion
+    R2_pending = FALSE , # R2 requested by the post-treatment, computed at its first access
     w          = NULL  , # observation weights, stored at initialization
     X          = NULL  , # design matrix, stored at initialization for latent_pos
     post_data  = NULL  , # list(Y, X, O, w, config_optim) stored by postTreatment() for
@@ -238,9 +239,9 @@ PLNfit <- R6Class(
         param_ests_for_col = do.call(rbind, param_ests_for_col)
         scale * cov(param_ests_for_col)
       })
-      vcov_B = Matrix::bdiag(vcov_B) %>% as.matrix()
-      rownames(vcov_B) <- colnames(vcov_B) <- private$coef_names()
-      methods::as(vcov_B, "dgCMatrix")
+      vcov_B <- methods::as(Matrix::bdiag(vcov_B), "generalMatrix")
+      dimnames(vcov_B) <- rep(list(private$coef_names()), 2)
+      vcov_B
     },
 
     ## Structure of Omega seen by the sandwich estimator: "full", "diagonal",
@@ -317,7 +318,8 @@ PLNfit <- R6Class(
         args <- list(data = data,
                      params = c(start, private$fixed_params()),
                      config = config)
-        do.call(private$optimizer$main, args)[c("B", "Omega")]
+        ## only the resampled parameters are sent back (Omega is p x p)
+        do.call(private$optimizer_fn("main"), args)[private$resampled_params]
       }, mc.cores = getOption("mc.cores", 1L))
     },
 
@@ -360,12 +362,14 @@ PLNfit <- R6Class(
       private$R2 <- (loglik - lmin) / (lmax - lmin)
     },
 
-    ## Set optimizer$main and (optionally) optimizer$vestep according to the backend
+    ## Set optimizer$main and (optionally) optimizer$vestep according to the backend. A method of
+    ## the object is stored by its name, resolved by optimizer_fn(): a function stored in a field
+    ## keeps the environment of the original object after a clone
     setup_optimizer = function(backend, nlopt_fn, newton_fn,
                                nlopt_vestep_fn = NULL, newton_vestep_fn = NULL) {
       private$backend <- backend
       private$optimizer$main <- if (backend == "torch") {
-        private$torch_optimize
+        "torch_optimize"
       } else if (backend == "builtin") {
         newton_fn
       } else {
@@ -374,6 +378,12 @@ PLNfit <- R6Class(
       if (!is.null(nlopt_vestep_fn))
         private$optimizer$vestep <-
           if (backend == "builtin") newton_vestep_fn else nlopt_vestep_fn
+    },
+
+    ## The function of the optimizer `which` (a method of the object if stored by its name)
+    optimizer_fn = function(which = "main") {
+      fn <- private$optimizer[[which]]
+      if (is.character(fn)) private[[fn]] else fn
     }
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -445,7 +455,7 @@ PLNfit <- R6Class(
       if (!identical(Z,          NA)) private$Z          <- Z
       if (!identical(A,          NA)) private$A          <- A
       if (!identical(Ji,         NA)) private$Ji         <- Ji
-      if (!identical(R2,         NA)) private$R2         <- R2
+      if (!identical(R2,         NA)) { private$R2 <- R2; private$R2_pending <- FALSE }
       if (!identical(monitoring, NA)) private$monitoring <- monitoring
     },
 
@@ -461,7 +471,7 @@ PLNfit <- R6Class(
                    params = c(list(B = sweep(private$B, 1, nrm$scales, "*"),
                                    M = private$M, S2 = private$S2), private$fixed_params()),
                    config = config)
-      optim_out <- do.call(private$optimizer$main, args)
+      optim_out <- do.call(private$optimizer_fn("main"), args)
       optim_out$B <- sweep(optim_out$B, 1, nrm$scales, "/")
       do.call(self$update, optim_out)
     },
@@ -482,7 +492,7 @@ PLNfit <- R6Class(
       if ((p != self$p) || (n != self$n)) {
         params0 <- list(M = covariates %*% B, S2 = matrix(.01, n, p))
       } else {
-        params0 <- list(M = self$var_par$M, S2 = self$var_par$S2)
+        params0 <- list(M = private$M, S2 = private$S2)
       }
       ## B, Omega are fixed and passed alongside the variational parameters
       params0$B     <- as.matrix(B)
@@ -522,10 +532,13 @@ PLNfit <- R6Class(
       }
 
       ## OPTIONAL POST-TREATMENT (potentially costly)
-      ## 1. compute and store approximated R2 with Poisson-based deviance
-      if (config_post$rsquared) {
-        if(config_post$trace > 1) cat("\n\tComputing approximate R^2...")
-        private$approx_r2(responses, covariates, offsets, weights, nullModel)
+      ## 1. approximated R2 with Poisson-based deviance. Without a null model (given by the
+      ##    collections), the one GLM per species it needs is only fitted at the first access
+      ##    to R_squared, from the data stored below
+      private$R2_pending <- FALSE
+      if (isTRUE(config_post$rsquared)) {
+        if (is.null(nullModel)) private$R2_pending <- TRUE
+        else private$approx_r2(responses, covariates, offsets, weights, nullModel)
       }
       ## 2. data kept for the variance estimators, computed now if requested or
       ##    later on demand (compute_variance(), standard_error(), vcov(), ...)
@@ -767,11 +780,18 @@ PLNfit <- R6Class(
     #' @field BIC variational lower bound of the BIC
     BIC        = function() {self$loglik - .5 * log(self$n) * self$nb_param},
     #' @field entropy Entropy of the variational distribution
-    entropy    = function() {.5 * (self$n * self$q * log(2*pi*exp(1)) + sum(log(self$var_par$S2)))},
+    entropy    = function() {.5 * (self$n * self$q * log(2*pi*exp(1)) + sum(log(private$S2)))},
     #' @field ICL variational lower bound of the ICL
     ICL        = function() {self$BIC - self$entropy},
     #' @field R_squared approximated goodness-of-fit criterion
-    R_squared  = function() {private$R2},
+    R_squared  = function() {
+      if (private$R2_pending) {
+        dat <- private$post_data
+        private$approx_r2(dat$Y, dat$X, dat$O, dat$w)
+        private$R2_pending <- FALSE
+      }
+      private$R2
+    },
     #' @field criteria a vector with loglik, BIC, ICL and number of parameters
     criteria    = function() {data.frame(
         nb_param = self$nb_param, loglik = self$loglik,

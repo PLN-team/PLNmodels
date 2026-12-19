@@ -13,8 +13,8 @@ nlopt_optimize_genetic_modeling <- function(init_parameters, Y, X, O, w, C, conf
     .Call('_PLNmodels_nlopt_optimize_genetic_modeling', PACKAGE = 'PLNmodels', init_parameters, Y, X, O, w, C, configuration)
 }
 
-zipln_vloglik <- function(Y, X, O, Pi, Omega, B, R, M, S2) {
-    .Call('_PLNmodels_zipln_vloglik', PACKAGE = 'PLNmodels', Y, X, O, Pi, Omega, B, R, M, S2)
+zipln_vloglik <- function(Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y) {
+    .Call('_PLNmodels_zipln_vloglik', PACKAGE = 'PLNmodels', Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y)
 }
 
 optim_zipln_Omega_full <- function(M, X, B, S2) {
@@ -43,6 +43,10 @@ cpp_test_packing <- function() {
 
 sandwich_variance_B <- function(Y, X, A, W, S2, Omega, wt, covariance, Edir, H2, tol = 1e-8, maxit = 200L, block_size = 128L) {
     .Call('_PLNmodels_sandwich_variance_B', PACKAGE = 'PLNmodels', Y, X, A, W, S2, Omega, wt, covariance, Edir, H2, tol, maxit, block_size)
+}
+
+pln_constants <- function(Y) {
+    .Call('_PLNmodels_pln_constants', PACKAGE = 'PLNmodels', Y)
 }
 
 builtin_optimize_full <- function(data, params, config) {

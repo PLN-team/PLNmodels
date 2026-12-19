@@ -350,3 +350,14 @@ Rcpp::List sandwich_variance_B(
     Rcpp::Named("singular") = sandwich_singular
   ) ;
 }
+
+// Constants of the counts Y used by the optimizers, computed once by the R loops that
+// call them at each of their iterations (see PlnData): lgamma(Y + 1), ki(Y) and the
+// cell-wise log(Y!) of Ramanujan's formula (zipln_vloglik)
+// [[Rcpp::export]]
+Rcpp::List pln_constants(const arma::mat & Y) {
+  return Rcpp::List::create(
+    Rcpp::Named("lgamma_Y1") = arma::mat(arma::lgamma(Y + 1.0)),
+    Rcpp::Named("ki_Y")      = ki(Y),
+    Rcpp::Named("logfact_Y") = logfact_mat(Y)) ;
+}

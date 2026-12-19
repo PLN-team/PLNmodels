@@ -150,6 +150,11 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   and bootstrap), and the recommended setting, a single BLAS thread with
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
+* Faster fits with the same results: `PLN()` with a full covariance, `PLNnetwork()`,
+  `PLNPCA()` and `PLNmixture()` take 10 to 40% less time on oaks, and `PLNmixture()` now
+  gains from parallel workers (`options(mc.cores = )`). The approximate R² of a single fit
+  is only computed when `$R_squared` is accessed. Saved `ZIPLN()` fits are lighter. The PCA
+  displays of a `PLNPCAfit` may flip the signs of the axes.
 
 ## Bug fixes
 
@@ -166,6 +171,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   one. `PLNmixture()` failed with a formula stored in a variable, e.g. inside a function.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
+* A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from
+  `getModel()`) still used the M step of the original: optimizing the copy changed the
+  original. The same held for the copies of fits with the `"torch"` backend.
 
 # PLNmodels 1.3.2
 

@@ -338,12 +338,12 @@ struct DenseOmegaImpl {
         return 0.5 * arma::dot(s.diag_Omega, (w.t() * S2).t());
     }
 
-    static arma::vec final_loglik(const arma::mat & Y, const arma::mat & Z, const arma::mat & A,
+    static arma::vec final_loglik(const arma::mat & Y, const arma::vec & kY, const arma::mat & Z, const arma::mat & A,
                                    const arma::mat & M, const arma::mat & psi, const State & s) {
         const arma::mat S2 = arma::exp(psi);
         return arma::sum(Y % Z - A + 0.5 * psi
                        - 0.5 * ((M * s.Omega) % M + S2 * arma::diagmat(s.Omega)), 1)
-             + 0.5 * std::real(arma::log_det(s.Omega)) + ki(Y);
+             + 0.5 * std::real(arma::log_det(s.Omega)) + kY;
     }
 };
 
@@ -366,8 +366,12 @@ struct FullCovTraits : DenseOmegaImpl, CovTraitsBase<FullCovTraits> {
             Sigma      = (1./w_bar) * (M.t() * (M.each_col() % w) + arma::diagmat(w.t() * S2));
             Omega      = arma::inv_sympd(Sigma);
             diag_Omega = arma::diagvec(Omega);
-            double sign;
-            arma::log_det(log_det_Sigma, sign, Sigma);
+            // log det by a Cholesky factorization, half the cost of an LU (a single Cholesky
+            // for both is slower for large p: R⁻¹ R⁻ᵀ is a general product, unlike potri)
+            if (!arma::log_det_sympd(log_det_Sigma, Sigma)) {
+                double sign;
+                arma::log_det(log_det_Sigma, sign, Sigma);
+            }
         }
     };
 
@@ -431,13 +435,13 @@ struct DiagonalCovTraits : CovTraitsBase<DiagonalCovTraits> {
         return -0.5 * w_bar * arma::accu(arma::log(s.sigma2));
     }
 
-    static arma::vec final_loglik(const arma::mat & Y, const arma::mat & Z, const arma::mat & A,
+    static arma::vec final_loglik(const arma::mat & Y, const arma::vec & kY, const arma::mat & Z, const arma::mat & A,
                                    const arma::mat & M, const arma::mat & psi, const State & s) {
         const arma::mat S2    = arma::exp(psi);
         const arma::vec omega2_v = s.omega2.t();
         return arma::sum(Y % Z - A + 0.5 * psi, 1)
              - 0.5 * (M % M + S2) * omega2_v
-             + 0.5 * arma::accu(arma::log(omega2_v)) + ki(Y);
+             + 0.5 * arma::accu(arma::log(omega2_v)) + kY;
     }
 
     static Rcpp::List output_cov(const arma::mat & /*M*/, const arma::mat & /*S2*/,
@@ -490,11 +494,11 @@ struct SphericalCovTraits : CovTraitsBase<SphericalCovTraits> {
         return -0.5 * w_bar * double(p) * std::log(s.sigma2);
     }
 
-    static arma::vec final_loglik(const arma::mat & Y, const arma::mat & Z, const arma::mat & A,
+    static arma::vec final_loglik(const arma::mat & Y, const arma::vec & kY, const arma::mat & Z, const arma::mat & A,
                                    const arma::mat & M, const arma::mat & psi, const State & s) {
         const arma::mat S2 = arma::exp(psi);
         return arma::sum(Y % Z - A - 0.5 * (M % M + S2) / s.sigma2 + 0.5 * (psi - std::log(s.sigma2)), 1)
-             + ki(Y);
+             + kY;
     }
 
     static Rcpp::List output_cov(const arma::mat & M, const arma::mat & /*S2*/,

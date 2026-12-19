@@ -57,8 +57,9 @@ Rcpp::List builtin_optimize_rank(
     const int    trace     = config.containsElementNamed("trace")     ? Rcpp::as<int>(config["trace"]) : 0;
     const std::string precond = config.containsElementNamed("precond") ? Rcpp::as<std::string>(config["precond"]) : "block";
     if (precond != "block" && precond != "jacobi") Rcpp::stop("precond must be \"block\" or \"jacobi\".");
-    auto ve = [&](const mat & XB_, const mat & C_, const mat & C2_, mat & M_, mat & psi_, int * its) {
-        return builtin::ve_solve(d, XB_, C_, C2_, M_, psi_, 50, 1e-10, its); };
+    auto ve = [&](const mat & XB_, const mat & C_, const mat & C2_, mat & M_, mat & psi_, int * its,
+                  double f_start = arma::datum::nan) {
+        return builtin::ve_solve(d, XB_, C_, C2_, M_, psi_, 50, 1e-10, its, f_start); };
     const double f_shift   = objective_shift(config, d);   // tests on the bound with its constants (option)
 
     const arma::uword n = d.Y.n_rows, q = C.n_cols;
@@ -72,25 +73,22 @@ Rcpp::List builtin_optimize_rank(
 
     // base gradients at (B,C,M,psi); envelope grad = (gB0,gC0)
     mat gB0, gC0, gM0, gPS0;
-    const mat zB = arma::zeros(B.n_rows, B.n_cols), zC = arma::zeros(C.n_rows, C.n_cols);
-    const mat zMq = arma::zeros(n, q);
-
     // Schur reduced Hessian-vector product H_red·v = L_θθ v − L_θφ L_φφ⁻¹ L_φθ v.
-    // All blocks computed ANALYTICALLY via `hess_dir`: one call with the θ-direction v
-    // yields L_θθ v (θ part) and L_φθ v (φ part); one call with the φ-direction w=L_φφ⁻¹(…)
-    // yields L_θφ w (θ part). A, S2 are current values (recomputed once per outer iter).
-    auto hessvec = [&](const Th & v, const cube & Hinv, const mat & A, const mat & S2,
+    // All blocks computed ANALYTICALLY: `hess_theta` with the θ-direction v yields
+    // L_θθ v (θ part) and L_φθ v (φ part); `hess_phi` with the φ-direction w=L_φφ⁻¹(…)
+    // yields L_θφ w (θ part). hp holds the current values (recomputed once per outer iter).
+    auto hessvec = [&](const Th & v, const cube & Hinv, const builtin::HessPoint & hp,
                        mat * wM_out = nullptr, mat * wP_out = nullptr) -> Th {
         mat Ltt_B, Ltt_C, Lft_M, Lft_P;
-        builtin::hess_dir(d, Xw, C, C2, M, A, S2, v.B, v.C, zMq, zMq, Ltt_B, Ltt_C, Lft_M, Lft_P);
+        builtin::hess_theta(d, Xw, hp, C, C2, M, v.B, v.C, Ltt_B, Ltt_C, Lft_M, Lft_P);
         mat wM(n, q), wP(n, q);
         for (arma::uword i = 0; i < n; ++i) {          // w = L_φφ⁻¹ (L_φθ v), per observation
             vec x = Hinv.slice(i) * arma::join_cols(Lft_M.row(i).t(), Lft_P.row(i).t());
             wM.row(i) = x.head(q).t();
             wP.row(i) = x.tail(q).t();
         }
-        mat Ltf_B, Ltf_C, dummyM, dummyP;
-        builtin::hess_dir(d, Xw, C, C2, M, A, S2, zB, zC, wM, wP, Ltf_B, Ltf_C, dummyM, dummyP);
+        mat Ltf_B, Ltf_C;
+        builtin::hess_phi(d, Xw, hp, C, C2, M, wM, wP, Ltf_B, Ltf_C);
         if (wM_out) *wM_out = wM;
         if (wP_out) *wP_out = wP;
         return { Ltt_B - Ltf_B, Ltt_C - Ltf_C };
@@ -101,7 +99,7 @@ Rcpp::List builtin_optimize_rank(
     // P-metric absorbs the B-vs-C scale disparity, cutting the CG iteration count.
     int cg_it_out = 0, cg_exit_out = 0; double cg_res_out = 0.0;  // CG diagnostics (trace)
     int cg_total = 0; std::vector<int> cg_exits(4, 0);
-    auto steihaug = [&](const Th & g, const cube & Hinv, const mat & A, const mat & S2, const Precond & p) -> Th {
+    auto steihaug = [&](const Th & g, const cube & Hinv, const builtin::HessPoint & hp, const Precond & p) -> Th {
         Th z{ arma::zeros(B.n_rows, B.n_cols), arma::zeros(C.n_rows, C.n_cols) };
         Th r = g;                       // ∇m at z=0
         Th y = Pinv(r, p);
@@ -117,7 +115,7 @@ Rcpp::List builtin_optimize_rank(
         for (; j < cg_maxit; ++j) {
             cg_res_out = std::sqrt(std::abs(ry)) / (r0 + 1e-300);
             if (std::sqrt(std::abs(ry)) <= tol) { cg_it_out = j; cg_exit_out = 0; return z; }  // converged
-            Th Hd = hessvec(dvec, Hinv, A, S2);
+            Th Hd = hessvec(dvec, Hinv, hp);
             double dHd = dot(dvec, Hd);
             if (dHd <= 0) { cg_it_out = j; cg_exit_out = 1; return to_boundary(z, dvec); }      // neg curvature
             double alpha = ry / dHd;
@@ -140,7 +138,7 @@ Rcpp::List builtin_optimize_rank(
 
     int it = 0;
     double g0norm = 0.0, gnorm = 0.0;   // ‖∇g‖ (current and at start) for a scale-invariant stop
-    Th g; Precond pcond; pcond.block = (precond == "block"); cube Hinv; mat Acur, S2cur;
+    Th g; Precond pcond; pcond.block = (precond == "block"); cube Hinv; builtin::HessPoint hp;
     bool recompute = true;              // only the gradient/Hessian/preconditioner (point-dependent)
                                         // are refreshed on ACCEPT; a rejected step leaves the point
                                         // unchanged, so the expensive quantities are reused.
@@ -152,32 +150,36 @@ Rcpp::List builtin_optimize_rank(
             if (it == 0) g0norm = gnorm;
             // relative tolerance: absolute ‖g‖ scales with n and the counts.
             if (gnorm <= gtol * std::max(g0norm, 1.0)) { status = 3; break; }
-            S2cur = arma::exp(psi);
-            Acur  = arma::exp(arma::clamp(d.O + XB + M * C.t() + 0.5 * S2cur * C2.t(),
-                                          -arma::datum::inf, 30.0));
-            Hinv  = builtin::inner_blocks_inv(d, XB, C, C2, M, psi);
-            if (pcond.block) builtin::precond_block(d, C, M, Acur, S2cur, pcond.P, pcond.Pinv);
-            else             builtin::precond_diag(d, XX, C, C2, M, Acur, S2cur, pcond.diag.B, pcond.diag.C);
+            {
+                const mat S2cur = arma::exp(psi);
+                hp = builtin::HessPoint(d, arma::exp(arma::clamp(d.O + XB + M * C.t() + 0.5 * S2cur * C2.t(),
+                                                                 -arma::datum::inf, 30.0)), S2cur);
+            }
+            Hinv  = builtin::inner_blocks_inv(d, C, C2, hp.A, hp.S2);
+            if (pcond.block) builtin::precond_block(d, C, M, hp.A, hp.S2, pcond.P, pcond.Pinv);
+            else             builtin::precond_diag(d, XX, C, C2, M, hp.A, hp.S2, pcond.diag.B, pcond.diag.C);
             if (it == 0) Delta = std::max(1e-6, 0.25 * std::sqrt(dot(g, Pinv(g, pcond))));
             recompute = false;
         }
-        Th s = steihaug(g, Hinv, Acur, S2cur, pcond);
+        Th s = steihaug(g, Hinv, hp, pcond);
         cg_total += cg_it_out; cg_exits[cg_exit_out] += 1;
 
         // predicted reduction  -m(s) = -(g·s + ½ sᵀH s)
         mat wM, wP;                                     // first-order change of the profiled (M, ψ): −(wM, wP)
-        Th Hs = hessvec(s, Hinv, Acur, S2cur, &wM, &wP);
+        Th Hs = hessvec(s, Hinv, hp, &wM, &wP);
         double pred = -(dot(g, s) + 0.5 * dot(s, Hs));
 
         // actual reduction: profile at trial (B+sB, C+sC)
         mat Bt = B + s.B, Ct = C + s.C, C2t = Ct % Ct, XBt = d.X * Bt;
         mat Mt = M, psit = psi;
+        double f_start;   // the objective at the start of the VE step
         {   // start the VE step from the first-order prediction of the profiled (M, ψ), if better
             mat Mp = M - wM, Pp = psi - wP;
             const double fp = builtin::ve_obj(d, XBt, Ct, C2t, Mp, Pp);
-            if (std::isfinite(fp) && fp < builtin::ve_obj(d, XBt, Ct, C2t, Mt, psit)) { Mt = Mp; psit = Pp; }
+            f_start = builtin::ve_obj(d, XBt, Ct, C2t, Mt, psit);
+            if (std::isfinite(fp) && fp < f_start) { Mt = Mp; psit = Pp; f_start = fp; }
         }
-        double f_new = ve(XBt, Ct, C2t, Mt, psit, &ve_total);
+        double f_new = ve(XBt, Ct, C2t, Mt, psit, &ve_total, f_start);
         double ared = f - f_new;
         double rho = (std::abs(pred) > 1e-14 && std::isfinite(f_new)) ? ared / pred : -1.0;
 
