@@ -211,7 +211,7 @@ mixture_models <- PLNmixture(
     ##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4   number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 
     ## 
     ##  Smoothing PLN mixture models.
-    ##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward                                                                                                        Going forward                                                                                                     
+    ##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                     
     ##  Post-treatments
     ##  DONE!
 
@@ -252,7 +252,7 @@ mixture_models$criteria %>% knitr::kable()
 |     1 |       34 | -1109.6981 | -1175.859 | -1175.859 |
 |     2 |       53 | -1057.3984 | -1160.532 | -1160.532 |
 |     3 |       72 | -1021.1079 | -1161.213 | -1161.982 |
-|     4 |       91 |  -999.2293 | -1176.307 | -1180.271 |
+|     4 |       91 |  -999.2296 | -1176.307 | -1180.274 |
 
 A quick diagnostic of the optimization process is available via the
 `convergence` field:
@@ -267,7 +267,7 @@ mixture_models$convergence  %>% knitr::kable()
 | out   |     1 | 34       | 1109.698  | 1.02651e-06  | 199              |
 | elt   |     2 | 53       | 1058.081  | 9.876114e-07 | 109              |
 | elt.1 |     3 | 72       | 1022.898  | 9.97458e-07  | 135              |
-| elt.2 |     4 | 91       | 1001.627  | 9.924924e-07 | 158              |
+| elt.2 |     4 | 91       | 1001.628  | 9.985833e-07 | 158              |
 
 A visual representation of the optimization can be obtained be
 representing the objective function

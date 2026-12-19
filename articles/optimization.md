@@ -504,8 +504,10 @@ dispatch them on `getOption("mc.cores", 1L)` workers:
 - [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md):
   one model per rank;
 - [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md):
-  one model per number of clusters, and the candidate clusterings
-  compared at the start of each model;
+  one model per number of clusters and start, then the smoothing of each
+  start (two starts by default, hence at most two workers for this step:
+  the candidate models tried by the smoothing take a few ms each, less
+  than the cost of a fork, and are fitted sequentially);
 - [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md):
   one network path per subsample;
 - `standard_error(type = "jackknife")` and `type = "bootstrap"`: one fit

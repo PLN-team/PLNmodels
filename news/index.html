@@ -133,6 +133,7 @@
 <li>A failure along the penalty path no longer stops <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>: the fit concerned is marked as failed and skipped by <code><a href="../reference/getBestModel.html">getBestModel()</a></code>.</li>
 <li>Network fits stopped by <code>maxit_out</code> before convergence are flagged (<code>$optim_par$converged</code>), reported by a warning, and circled in <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>. The diagnostic plot (<code>plot(type = "diagnostic")</code>) shows the criterion actually maximized, the penalized bound, instead of the bound, and marks in red the iterations where a new species is bounded by the latent floor.</li>
 <li>Parallel computing is documented: the functions that dispatch independent fits with <code><a href="https://rdrr.io/r/parallel/mclapply.html" class="external-link">parallel::mclapply()</a></code> (<code><a href="../reference/PLNPCA.html">PLNPCA()</a></code>, <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>, <code><a href="../reference/stability_selection.html">stability_selection()</a></code>, jackknife and bootstrap), and the recommended setting, a single BLAS thread with <code>options(mc.cores = )</code>, benchmarked in the article on optimization. <strong>RhpcBLASctl</strong> is suggested.</li>
+<li>Faster fits with the same results: <code><a href="../reference/PLN.html">PLN()</a></code> with a full covariance, <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>, <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> and <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> take 10 to 40% less time on oaks, and <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code> now gains from parallel workers (<code>options(mc.cores = )</code>). The approximate R² of a single fit is only computed when <code>$R_squared</code> is accessed. Saved <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> fits are lighter. The PCA displays of a <code>PLNPCAfit</code> may flip the signs of the axes.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-1-4-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-0"></a></h3>
@@ -149,6 +150,7 @@
 <code><a href="../reference/stability_selection.html">stability_selection()</a></code> now refits the subsamples with the settings of the collection.</li>
 <li>
 <code>$project()</code> of a <code>PLNPCAfit</code> failed with the <code>"builtin"</code> backend.</li>
+<li>A copy of a sparse <code>ZIPLNfit</code> or of a <code>ZIPLNfit</code> with fixed covariance (e.g. from <code><a href="../reference/getModel.html">getModel()</a></code>) still used the M step of the original: optimizing the copy changed the original. The same held for the copies of fits with the <code>"torch"</code> backend.</li>
 </ul></div>
 </div>
     <div class="section level2">

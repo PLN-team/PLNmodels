@@ -278,7 +278,7 @@ H_{\text{red}}=J_{\theta\theta}-J_{\theta\varphi}\,J_{\varphi\varphi}^{-1}\,J_{\
 <li>
 <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code>: one model per rank;</li>
 <li>
-<code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>: one model per number of clusters, and the candidate clusterings compared at the start of each model;</li>
+<code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>: one model per number of clusters and start, then the smoothing of each start (two starts by default, hence at most two workers for this step: the candidate models tried by the smoothing take a few ms each, less than the cost of a fork, and are fitted sequentially);</li>
 <li>
 <code><a href="../reference/stability_selection.html">stability_selection()</a></code>: one network path per subsample;</li>
 <li>

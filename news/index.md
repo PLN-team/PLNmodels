@@ -229,6 +229,21 @@ Fits, criteria and selected numbers of clusters differ from version
   jackknife and bootstrap), and the recommended setting, a single BLAS
   thread with `options(mc.cores = )`, benchmarked in the article on
   optimization. **RhpcBLASctl** is suggested.
+- Faster fits with the same results:
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) with
+  a full covariance,
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  and
+  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+  take 10 to 40% less time on oaks, and
+  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+  now gains from parallel workers (`options(mc.cores = )`). The
+  approximate R² of a single fit is only computed when `$R_squared` is
+  accessed. Saved
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+  fits are lighter. The PCA displays of a `PLNPCAfit` may flip the signs
+  of the axes.
 
 ### Bug fixes
 
@@ -258,6 +273,12 @@ Fits, criteria and selected numbers of clusters differ from version
 - [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
   now refits the subsamples with the settings of the collection.
 - `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
+- A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance
+  (e.g. from
+  [`getModel()`](https://pln-team.github.io/PLNmodels/reference/getModel.md))
+  still used the M step of the original: optimizing the copy changed the
+  original. The same held for the copies of fits with the `"torch"`
+  backend.
 
 ## PLNmodels 1.3.2
 

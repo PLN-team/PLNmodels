@@ -67,7 +67,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Dimension reduction of multivariate count data with PLN-PCA</h1>
                         <h4 data-toc-skip class="author">PLN team</h4>
             
-            <h4 data-toc-skip class="date">2026-12-18</h4>
+            <h4 data-toc-skip class="date">2026-12-19</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/pln-team/PLNmodels/blob/master/vignettes/PLNPCA.Rmd" class="external-link"><code>vignettes/PLNPCA.Rmd</code></a></small>
       <div class="d-none name"><code>PLNPCA.Rmd</code></div>
@@ -562,39 +562,39 @@ with fixed rank</li>
 <tbody>
 <tr class="odd">
 <td align="left">Che</td>
-<td align="right">-0.1891658</td>
+<td align="right">0.1891658</td>
 <td align="right">0.3181468</td>
-<td align="right">-0.0413451</td>
+<td align="right">0.0413451</td>
 </tr>
 <tr class="even">
 <td align="left">Hyc</td>
-<td align="right">-0.4490519</td>
+<td align="right">0.4490519</td>
 <td align="right">-0.1967997</td>
-<td align="right">0.2172574</td>
+<td align="right">-0.2172574</td>
 </tr>
 <tr class="odd">
 <td align="left">Hym</td>
-<td align="right">-0.1248435</td>
+<td align="right">0.1248435</td>
 <td align="right">0.1986283</td>
-<td align="right">0.2739932</td>
+<td align="right">-0.2739932</td>
 </tr>
 <tr class="even">
 <td align="left">Hys</td>
-<td align="right">-0.4107593</td>
+<td align="right">0.4107593</td>
 <td align="right">0.4235648</td>
-<td align="right">0.2390813</td>
+<td align="right">-0.2390813</td>
 </tr>
 <tr class="odd">
 <td align="left">Psy</td>
-<td align="right">0.0500617</td>
+<td align="right">-0.0500617</td>
 <td align="right">0.0086739</td>
-<td align="right">-0.0709713</td>
+<td align="right">0.0709713</td>
 </tr>
 <tr class="even">
 <td align="left">Aga</td>
-<td align="right">0.0646107</td>
+<td align="right">-0.0646107</td>
 <td align="right">0.2953500</td>
-<td align="right">0.1671418</td>
+<td align="right">-0.1671418</td>
 </tr>
 </tbody>
 </table>
@@ -611,34 +611,34 @@ with fixed rank</li>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td align="right">-1.865989</td>
+<td align="right">1.865989</td>
 <td align="right">-0.3439708</td>
-<td align="right">0.7341652</td>
+<td align="right">-0.7341652</td>
 </tr>
 <tr class="even">
-<td align="right">3.356267</td>
+<td align="right">-3.356267</td>
 <td align="right">1.1238383</td>
-<td align="right">1.9682364</td>
+<td align="right">-1.9682364</td>
 </tr>
 <tr class="odd">
-<td align="right">7.133501</td>
+<td align="right">-7.133501</td>
 <td align="right">-1.3288611</td>
-<td align="right">0.6742937</td>
+<td align="right">-0.6742937</td>
 </tr>
 <tr class="even">
-<td align="right">6.307690</td>
+<td align="right">-6.307690</td>
 <td align="right">-1.7811175</td>
-<td align="right">-1.5146515</td>
+<td align="right">1.5146515</td>
 </tr>
 <tr class="odd">
-<td align="right">4.636782</td>
+<td align="right">-4.636782</td>
 <td align="right">-0.2734088</td>
-<td align="right">-0.9822232</td>
+<td align="right">0.9822232</td>
 </tr>
 <tr class="even">
-<td align="right">3.917702</td>
+<td align="right">-3.917702</td>
 <td align="right">0.7691843</td>
-<td align="right">0.3894042</td>
+<td align="right">-0.3894042</td>
 </tr>
 </tbody>
 </table>
@@ -675,7 +675,7 @@ bindings allow you to use widely popular tools to make your own plots:
 <code class="sourceCode R"><span><span class="co">## All summaries associated to the individuals</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">myPCA_ICL</span><span class="op">$</span><span class="va">ind</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## List of 4</span></span>
-<span><span class="co">##  $ coord  : num [1:49, 1:3] -1.87 3.36 7.13 6.31 4.64 ...</span></span>
+<span><span class="co">##  $ coord  : num [1:49, 1:3] 1.87 -3.36 -7.13 -6.31 -4.64 ...</span></span>
 <span><span class="co">##   ..- attr(*, "dimnames")=List of 2</span></span>
 <span><span class="co">##   .. ..$ : chr [1:49] "1" "2" "3" "4" ...</span></span>
 <span><span class="co">##   .. ..$ : chr [1:3] "Dim.1" "Dim.2" "Dim.3"</span></span>
@@ -693,12 +693,12 @@ bindings allow you to use widely popular tools to make your own plots:
 <code class="sourceCode R"><span><span class="co">## Coordinates of the individuals in the principal plane</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">myPCA_ICL</span><span class="op">$</span><span class="va">ind</span><span class="op">$</span><span class="va">coord</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##       Dim.1      Dim.2      Dim.3</span></span>
-<span><span class="co">## 1 -1.865989 -0.3439708  0.7341652</span></span>
-<span><span class="co">## 2  3.356267  1.1238383  1.9682364</span></span>
-<span><span class="co">## 3  7.133501 -1.3288611  0.6742937</span></span>
-<span><span class="co">## 4  6.307690 -1.7811175 -1.5146515</span></span>
-<span><span class="co">## 5  4.636782 -0.2734088 -0.9822232</span></span>
-<span><span class="co">## 6  3.917702  0.7691843  0.3894042</span></span></code></pre>
+<span><span class="co">## 1  1.865989 -0.3439708 -0.7341652</span></span>
+<span><span class="co">## 2 -3.356267  1.1238383 -1.9682364</span></span>
+<span><span class="co">## 3 -7.133501 -1.3288611 -0.6742937</span></span>
+<span><span class="co">## 4 -6.307690 -1.7811175  1.5146515</span></span>
+<span><span class="co">## 5 -4.636782 -0.2734088  0.9822232</span></span>
+<span><span class="co">## 6 -3.917702  0.7691843 -0.3894042</span></span></code></pre>
 <p>You can also use high level functions from the <a href="https://cran.r-project.org/package=factoextra" class="external-link">factoextra</a>
 package to extract relevant informations</p>
 <div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
