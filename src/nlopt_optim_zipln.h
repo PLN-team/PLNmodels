@@ -38,11 +38,11 @@ Rcpp::List nlopt_vestep_zipln_impl(
     objective_vec.reserve(nlopt_get_maxeval(optimizer.get()));
 
     const arma::mat XB = d.X * B;
-    const ZiplnRContext ctx(Pi, d.Y);
+    const ZiplnRContext ctx(Pi, d);
 
     const arma::mat A0      = arma::exp(d.O + init_M + 0.5 * init_S2);
     const arma::mat R0      = zipln_update_R(A0, ctx);
-    const arma::mat one_m_R = 1.0 - R0;
+    const arma::mat one_m_R = ctx.poisson_weight(R0);  // 1 - R, 0 on the missing counts
 
     auto objective_and_grad = [&](const double * par, double * grad) -> double {
         const arma::mat M     = metadata.map<M_ID>  (par);

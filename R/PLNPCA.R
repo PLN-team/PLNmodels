@@ -38,6 +38,7 @@ PLNPCA <- function(formula, data, subset, weights, ranks = 1:5, control = PLNPCA
 
   ## extract the data matrices and weights
   args <- extract_model(match.call(expand.dots = FALSE), parent.frame())
+  stop_if_missing(args$Y, "PLNPCA")
 
   ## Instantiate the collection of PLN models; shared SVD initialisation (LM or user inception)
   if (control$trace > 0) cat("\n Initialization...")

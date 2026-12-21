@@ -127,10 +127,11 @@ struct CovTraitsBase {
         const arma::mat & S2,   const arma::mat & logS2,
         const State & s,
         const arma::mat & Y,    const arma::vec & w,
-        arma::mat & gM, arma::mat & gPS)
+        arma::mat & gM, arma::mat & gPS,
+        const arma::mat & mask = arma::mat())
     {
         arma::mat MO;
-        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO);
+        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO, mask);
         return data_term + penalty_M(MO, M_res, w) + Derived::penalty_S(S2, s, w);
     }
 
@@ -144,11 +145,12 @@ struct CovTraitsBase {
         const arma::mat & S2,   const arma::mat & logS2,
         const arma::mat & Y,    const arma::vec & w,
         double w_bar, arma::uword p,
-        arma::mat & gM, arma::mat & gPS)
+        arma::mat & gM, arma::mat & gPS,
+        const arma::mat & mask = arma::mat())
     {
         s.update(M_res, S2, w, w_bar);
         arma::mat MO;
-        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO);
+        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO, mask);
         return data_term - Derived::elbo_cov(s, w_bar, p);
     }
 
@@ -296,16 +298,19 @@ struct CovTraitsBase {
 
 private:
     // Shared core: A, MO, gradients and the data-fit term (no covariance penalty —
-    // callers above add either the explicit penalty_M/penalty_S or -elbo_cov).
+    // callers above add either the explicit penalty_M/penalty_S or -elbo_cov). A is
+    // masked on the missing counts, if any (see PlnData).
     template <typename State>
     static double vestep_core(
         const arma::mat & M_res, const arma::mat & Z,
         const arma::mat & S2,   const arma::mat & logS2,
         const State & s,
         const arma::mat & Y,    const arma::vec & w,
-        arma::mat & gM, arma::mat & gPS, arma::mat & MO)
+        arma::mat & gM, arma::mat & gPS, arma::mat & MO,
+        const arma::mat & mask)
     {
-        const arma::mat A = arma::exp(Z + 0.5 * S2);
+        arma::mat A = arma::exp(Z + 0.5 * S2);
+        if (mask.n_elem > 0) A %= mask;
         MO  = Derived::times_Omega(M_res, s);
         gM  = MO + A - Y;                                            gM.each_col()  %= w;
         gPS = 0.5 * (Derived::diag_scale(S2, s) + S2 % A - 1.0);   gPS.each_col() %= w;

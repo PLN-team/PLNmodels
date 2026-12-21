@@ -31,6 +31,8 @@ Prepare data in proper format for use in PLN model and its variants. The functio
 a covariate data frame in the most comprehensive way and (ii) computes offsets from the count table using one of several normalization schemes (TSS, CSS, RLE, GMPR, Wrench, etc). The function fails with informative messages when the heuristics used for sample matching fail.
 }
 \details{
+Missing counts (\code{NA}) are kept, with a message: \code{\link[=PLN]{PLN()}} and the models built on it treat them as missing at random (see the section "Missing counts" of \code{\link[=PLN]{PLN()}}). The offsets are computed on the observed counts (see \code{\link[=compute_offset]{compute_offset()}}), and the samples without any positive count are dropped.
+
 The function also reports, in a message, the species that are absent from all the samples of a level of a factor covariate while present elsewhere, beyond what chance would explain: see \code{\link[=structural_zeros]{structural_zeros()}}, which is run on all the factor, character and logical columns of \code{covariates}. Nothing is removed from the data.
 }
 \note{

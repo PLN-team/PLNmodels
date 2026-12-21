@@ -27,6 +27,7 @@ PLNnetwork <- function(formula, data, subset, weights, penalties = NULL, control
 
   ## extract the data matrices and weights
   data_ <- extract_model(match.call(expand.dots = FALSE), parent.frame())
+  inform_missing(data_$Y)
 
   ## Instantiate the collection of models
   if (control$trace > 0) cat("\n Initialization...")

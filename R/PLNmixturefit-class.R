@@ -147,8 +147,10 @@ PLNmixturefit <-
 
         ## the posterior probabilities are fixed: sum_k tau_k * A_k and the weighted counts are
         ## computed once (no n x n matrix, one exp per evaluation)
-        tau_A <- Reduce(`+`, lapply(seq_along(M), function(k) private$tau[, k] * exp(O + M[[k]] + .5 * S2[[k]])))
-        tau_Y <- rowSums(private$tau) * Y
+        ## (missing counts left out: A and Y set to 0 there)
+        tau_A <- Reduce(`+`, lapply(seq_along(M), function(k)
+          private$tau[, k] * mask_missing(exp(O + M[[k]] + .5 * S2[[k]]), Y)))
+        tau_Y <- rowSums(private$tau) * fill_missing(Y)
 
         objective_and_gradient <- function(theta) {
           XB <- X %*% matrix(theta, ncol(X), self$p)
@@ -427,9 +429,13 @@ PLNmixturefit <-
       #' @param config_optim a list for controlling the optimization during the post-treatment computations
       postTreatment = function(responses, covariates, offsets, weights, config_post, config_optim, nullModel) {
 
-        ## species absent from the samples of a cluster (by maximum a posteriori)
-        private$absent <- sapply(seq_len(self$k), function(k_)
-          colSums(responses[self$memberships == k_, , drop = FALSE]) == 0)
+        ## species absent from the samples of a cluster (by maximum a posteriori): observed
+        ## there, and never positive (a species only missing there is not absent)
+        private$absent <- sapply(seq_len(self$k), function(k_) {
+          Y_k <- responses[self$memberships == k_, , drop = FALSE]
+          if (!anyNA(Y_k)) return(colSums(Y_k) == 0)
+          colSums(Y_k, na.rm = TRUE) == 0 & colSums(!is.na(Y_k)) > 0
+        })
         private$absent <- matrix(private$absent, ncol(responses), self$k,
                                  dimnames = list(colnames(responses), paste0("group_", seq_len(self$k))))
 

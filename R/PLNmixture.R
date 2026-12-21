@@ -44,6 +44,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 
   ## extract the data matrices and weights
   args <- extract_model(the_call, parent.frame())
+  inform_missing(args$Y)
 
   ## Instantiate the collection of PLN models
   if (control$trace > 0) cat("\n Initialization...")
