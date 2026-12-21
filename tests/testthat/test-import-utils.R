@@ -549,13 +549,15 @@ test_that("prepare_data drops samples with no positive counts", {
   expect_equal(dim(result$Abundance), c(nrow(counts) - 2, ncol(counts)))
 })
 
-test_that("prepare_data replace NA with 0s", {
+test_that("prepare_data keeps the missing counts, offsets computed on the observed ones", {
   counts[1:2, 1] <- NA
-  expect_warning(result <- prepare_data(counts, covariates, offset = "none"))
-  #,
-  #                  "NA values in count table replaced with 0.")
-  expect_equal(dim(result), c(nrow(counts), ncol(covariates) + 1))
+  expect_message(result <- prepare_data(counts, covariates), "missing counts")
+  expect_equal(dim(result), c(nrow(counts), ncol(covariates) + 2))
   expect_equal(dim(result$Abundance), c(nrow(counts), ncol(counts)))
+  expect_equal(sum(is.na(result$Abundance)), 2)
+  expect_equal(unname(result$Offset), unname(compute_offset(counts)))
+  ## a sample missing a species gets a larger total than the sum of its observed counts
+  expect_true(all(result$Offset[1:2] >= rowSums(counts[1:2, ], na.rm = TRUE)))
 })
 
 result <- data.frame(

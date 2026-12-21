@@ -244,6 +244,9 @@ explicit_penalties_on_correlation_scale <- function(penalties, S = NULL, call = 
 elbo_fixed_precision <- function(Y, X, O, B, M, S2, Omega, log_factorial = .logfactorial(Y),
                                  Z = O + M, A = exp(Z + .5 * S2), R = M - X %*% B) {
   Omega <- as.matrix(Omega)
+  if (anyNA(Y)) {  # missing counts: left out of the Poisson part
+    A <- mask_missing(A, Y); log_factorial[is.na(Y)] <- .logfactorial(0); Y <- fill_missing(Y)  # as in C++
+  }
   rowSums(Y * Z - A + .5 * log(S2) - log_factorial) +
     .5 * as.numeric(determinant(Omega, logarithm = TRUE)$modulus) -
     .5 * rowSums((R %*% Omega) * R) - .5 * as.vector(S2 %*% diag(Omega)) + .5 * ncol(Y)
@@ -503,7 +506,7 @@ config_post_default_PLNnetwork$rsquared <- FALSE
 }
 
 .logfactorial <- function(n) { # Ramanujan's formula
-  n[n == 0] <- 1 ## 0! = 1!
+  n[which(n == 0)] <- 1 ## 0! = 1! (missing counts stay NA)
   n*log(n) - n + log(8*n^3 + 4*n^2 + n + 1/30)/6 + log(pi)/2
 }
 
@@ -515,19 +518,69 @@ as_indicator <- function(clustering) {
   Z
 }
 
+## Poisson log-likelihood of the observed counts (the missing ones are left out)
 logLikPoisson <- function(responses, lambda, weights = rep(1, nrow(responses))) {
-  loglik <- rowSums(responses * lambda, na.rm = TRUE) - rowSums(exp(lambda)) - rowSums(.logfactorial(responses))
+  observed <- !is.na(responses)
+  Y0 <- fill_missing(responses)
+  expl <- exp(lambda); expl[!observed] <- 0
+  Yl <- Y0 * lambda;   Yl[!observed] <- 0   # (0 * log(0) is NaN: left out by na.rm)
+  loglik <- rowSums(Yl, na.rm = TRUE) - rowSums(expl) - rowSums(.logfactorial(Y0))
   loglik <- sum(loglik * weights)
   loglik
 }
 
+## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+## MISSING COUNTS
+## Missing counts (NA in Y) are assumed missing at random: the Poisson part of the
+## bound only sees the observed cells, the Gaussian part keeps the whole latent
+## vector. The C++ optimizers detect them (see PlnData in src/utils.h); the R
+## code computing the bound or its derivatives uses the helpers below.
+
+## 0/1 matrix of the observed counts, NULL if none is missing
+observed_mask <- function(Y) if (anyNA(Y)) 1 * !is.na(Y) else NULL
+
+## Counts with the missing ones set to 0
+fill_missing <- function(Y) {
+  if (anyNA(Y)) Y[is.na(Y)] <- 0
+  Y
+}
+
+## Expected counts seen by the bound: A on the observed cells, 0 on the missing ones
+mask_missing <- function(A, Y) {
+  if (anyNA(Y)) A[is.na(Y)] <- 0
+  A
+}
+
+## Message, once per session, when the counts given to a model have missing values.
+## The flag is checked before cli formats the message, which costs ~30 ms per call
+## even when the message is suppressed.
+.missing_counts_informed <- new.env(parent = emptyenv())
+inform_missing <- function(Y) {
+  if (!anyNA(Y) || isTRUE(.missing_counts_informed$done)) return(invisible())
+  .missing_counts_informed$done <- TRUE
+  cli::cli_inform(c(
+    "i" = "{sum(is.na(Y))} missing count{?s} ({.val NA}, {round(100 * mean(is.na(Y)), 1)}% of the cells): assumed missing at random, left out of the likelihood.",
+    "i" = "Their expected values are in {.code fitted()}."))
+}
+
+## Stop for the models that do not handle missing counts yet
+stop_if_missing <- function(Y, model, call = rlang::caller_env()) {
+  if (anyNA(Y))
+    cli::cli_abort(c(
+      "{.fn {model}} does not handle missing counts yet: {sum(is.na(Y))} {.val NA} in the counts.",
+      "i" = "Remove or impute them, e.g. with {.code fitted(PLN(...))}."), call = call)
+}
+
 #' @importFrom stats glm.fit glm.control
 nullModelPoisson <- function(responses, covariates, offsets, weights = rep(1, nrow(responses))) {
-  B <- do.call(cbind, parallel::mclapply(1:ncol(responses), function(j)
+  B <- do.call(cbind, parallel::mclapply(1:ncol(responses), function(j) {
+    obs <- !is.na(responses[, j])   # observed counts only
     coefficients(suppressWarnings(
-      glm.fit(covariates, responses[, j], weights = weights, offset = offsets[, j], family = stats::poisson(),
-        control = glm.control(epsilon = 1e-3, maxit = 10)))),
-    mc.cores = getOption("mc.cores", 1L)))
+      glm.fit(covariates[obs, , drop = FALSE], responses[obs, j], weights = weights[obs],
+        offset = offsets[obs, j], family = stats::poisson(),
+        control = glm.control(epsilon = 1e-3, maxit = 10))))
+  }, mc.cores = getOption("mc.cores", 1L)))
+  B[is.na(B)] <- 0
   offsets + covariates %*% B
 }
 
@@ -701,9 +754,10 @@ compute_PLN_starting_point <- function(Y, X, O, w, method = c("LM", "GLM")) {
     B <- lm.fit(w * X, w * log((1 + Y0) / expO), singular.ok = TRUE)$coefficients
     B[is.na(B)] <- 0
   }
-  list(B  = matrix(B, d, p),
-       M  = matrix(log((1 + Y0) / expO), n, p),
-       S2 = 1 / (2 + Y0))
+  B <- matrix(B, d, p)
+  M <- matrix(log((1 + Y0) / expO), n, p)
+  if (anyNA(Y)) M[is.na(Y)] <- (X %*% B)[is.na(Y)]  # missing counts: the regression
+  list(B = B, M = M, S2 = 1 / (2 + Y0))
 }
 
 #' Helper function for ZIPLN initialization.
@@ -743,17 +797,31 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   sp <- compute_PLN_starting_point(Y, X, O, w, method = "LM")
 
   ## ZI component: empirical per-species zero rates, on the zeros only since the
-  ## posterior probability of a structural zero is exactly 0 where Y > 0
+  ## posterior probability of a structural zero is exactly 0 where Y > 0. Missing counts
+  ## (NA) are left out of the rates, and their R is the rate of their species (the prior).
+  missing <- is.na(Y)
   zero_ind <- (Y == 0) * 1.0
-  R <- zero_ind * matrix(colMeans(zero_ind), n, p, byrow = TRUE)
+  if (any(missing)) {
+    zero_rate <- colMeans(zero_ind, na.rm = TRUE)
+    zero_rate[!is.finite(zero_rate)] <- mean(zero_ind, na.rm = TRUE)
+    zero_ind[missing] <- 0
+    R <- zero_ind * matrix(zero_rate, n, p, byrow = TRUE)
+    R[missing] <- matrix(zero_rate, n, p, byrow = TRUE)[missing]
+  } else {
+    R <- zero_ind * matrix(colMeans(zero_ind), n, p, byrow = TRUE)
+  }
 
-  ## B0: p binomial GLMs on zero indicator vs X0 (only for "covar" ziparam where d0 > 0)
+  ## B0: p binomial GLMs on zero indicator vs X0 (only for "covar" ziparam where d0 > 0),
+  ## on the observed counts of the species
   ## (matrix(): with d0 = 1, vapply returns a vector, which the C++ M-step rejects)
   B0 <- if (!is.null(d0) && d0 > 0) {
     binom_fam <- binomial()
-    matrix(vapply(seq_len(p), function(j)
-      suppressWarnings(glm.fit(X0, zero_ind[, j], family = binom_fam))$coefficients,
-      numeric(d0)), d0, p)
+    matrix(vapply(seq_len(p), function(j) {
+      obs <- !missing[, j]
+      coef <- suppressWarnings(glm.fit(X0[obs, , drop = FALSE], zero_ind[obs, j], family = binom_fam))$coefficients
+      if (any(missing)) coef[is.na(coef)] <- 0
+      coef
+    }, numeric(d0)), d0, p)
   } else {
     matrix(0.0, 0L, p)
   }
@@ -765,7 +833,7 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   B <- sp$B; s2 <- rep(1, p)
   logY <- log(pmax(Y, 1)) - O
   for (j in seq_len(p)) {
-    pos <- Y[, j] > 0
+    pos <- !is.na(Y[, j]) & Y[, j] > 0
     if (sum(pos) <= ncol(X) + 1) next
     fit <- lm.wfit(X[pos, , drop = FALSE], logY[pos, j], w[pos])
     if (anyNA(fit$coefficients)) next
@@ -778,6 +846,23 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   ## observed rate of zeros of each species
   p0  <- p0_poisson_lognormal(O + XB, S2_bar)
   zero <- Y == 0
+  if (any(missing)) {
+    ## rates over the observed counts; a missing count starts at the prior (M = XB, S2,
+    ## R = Pi), as a zero would without its Poisson term
+    p0_obs <- p0; p0_obs[missing] <- NA
+    pi  <- pmin(pmax((colMeans(zero, na.rm = TRUE) - colMeans(p0_obs, na.rm = TRUE)) /
+                     (1 - colMeans(p0_obs, na.rm = TRUE)), 0), 0.95)
+    pi[!is.finite(pi)] <- 0
+    Pi  <- matrix(pi, n, p, byrow = TRUE)
+    zero[missing] <- TRUE
+    R <- zero * Pi / (Pi + (1 - Pi) * p0)
+    R[missing] <- Pi[missing]
+    return(list(B  = B,
+                M  = ifelse(zero, XB, logY),
+                S2 = ifelse(zero, S2_bar, 1 / (2 + Y)),
+                R  = R,
+                B0 = B0))
+  }
   pi  <- pmin(pmax((colMeans(zero) - colMeans(p0)) / (1 - colMeans(p0)), 0), 0.95)
   Pi  <- matrix(pi, n, p, byrow = TRUE)
   list(B  = B,

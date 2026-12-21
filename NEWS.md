@@ -1,11 +1,35 @@
 # PLNmodels (development version)
 
+## Breaking changes
+
+* `prepare_data()` keeps the missing counts (`NA`), with a message, instead of replacing
+  them with 0 (an `NA` was then taken as an observed zero).
+
+## New features
+
+* **Missing counts** (`NA`, assumed missing at random) in `PLN()`, every covariance model,
+  `PLNLDA()`, `PLNmixture()`, `PLNnetwork()`, `ZIPLN()` and `ZIPLNnetwork()`, backends
+  `"builtin"` and `"nlopt"`. They are left out of the likelihood, and `fitted()` gives
+  their expected values. In the zero-inflated models, a missing count is not a zero: it is
+  also left out of the estimation of the zero inflation. The variance estimators, the
+  tests and the criteria only count the observed counts. `PLNPCA()` and the `"torch"`
+  backend stop with an informative error. Fits without missing counts are unchanged.
+* `compute_offset()` and `prepare_data()` compute the offsets on the observed counts. With
+  missing counts, TSS estimates the total count of a sample by maximum likelihood (it
+  reduces to the row sums otherwise), so that a sample missing an abundant species is not
+  given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they
+  share; Wrench stops with an error.
+
 ## Improvements
 
 * `PLNmixture()` with covariates or tied covariances (the default): faster fits, reaching
   better bounds.
 * `PLNmixture()`: fits no longer depend on the coding of factors (contrasts or not). The
   initial clusterings may change slightly, also without covariates.
+
+## Bug fixes
+
+* `predict()` and `predict_cond()` failed with responses when the formula had an offset.
 
 # PLNmodels 1.4.0
 

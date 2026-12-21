@@ -44,7 +44,7 @@ Rcpp::List builtin_vestep_zipln_impl(
         ? arma::solve(d.X.t() * d.X, d.X.t(), arma::solve_opts::likely_sympd)
         : arma::mat(0, d.Y.n_rows);
 
-    const ZiplnRContext ctx(Pi, d.Y);
+    const ZiplnRContext ctx(Pi, d);
 
     arma::mat M     = init_M;            // M_full
     arma::mat M_res = init_M - d.X * B;  // in null(X') by construction (B = P_X * init_M)
@@ -73,7 +73,7 @@ Rcpp::List builtin_vestep_zipln_impl(
     for (iter = 0; iter < maxiter; iter++) {
         // Exact conditional optimum of R, frozen for this Newton step + line search.
         R = zipln_update_R(A, ctx);
-        const arma::mat one_m_R = 1.0 - R;
+        const arma::mat one_m_R = ctx.poisson_weight(R);  // 1 - R, 0 on the missing counts
         const arma::mat A_eff   = one_m_R % A;
 
         // Newton step (cell-wise, two-level or Newton-CG, see newton_cg_step)

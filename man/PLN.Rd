@@ -24,6 +24,22 @@ an R6 object with class \code{\link{PLNfit}}
 \description{
 Fit the multivariate Poisson lognormal model with a variational algorithm. Use the (g)lm syntax for model specification (covariates, offsets, weights).
 }
+\section{Missing counts}{
+
+The counts may have missing values (\code{NA}), assumed missing at random. They are left out
+of the Poisson part of the variational bound, while the latent Gaussian vector of each
+sample stays complete: its variational distribution on a missing cell follows from the
+covariance and from the observed cells of the sample. Every covariance model and the
+\code{"builtin"} and \code{"nlopt"} backends handle them, as do \code{\link[=PLNLDA]{PLNLDA()}}, \code{\link[=PLNmixture]{PLNmixture()}},
+\code{\link[=PLNnetwork]{PLNnetwork()}}, \code{\link[=ZIPLN]{ZIPLN()}} and \code{\link[=ZIPLNnetwork]{ZIPLNnetwork()}}; \code{\link[=PLNPCA]{PLNPCA()}} and the \code{"torch"} backend do
+not yet. In the zero-inflated models, a missing count is not a zero: its zero-inflation
+probability stays at its prior value and it is left out of the estimation of the
+zero inflation. The log-likelihood, the criteria and the variance estimators only count
+the observed cells; \code{fitted()} gives the expected counts of the missing ones. The
+offsets computed by \code{\link[=prepare_data]{prepare_data()}} and \code{\link[=compute_offset]{compute_offset()}} only use the observed
+counts.
+}
+
 \examples{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)

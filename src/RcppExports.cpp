@@ -169,8 +169,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // optim_zipln_zipar_covar
-Rcpp::List optim_zipln_zipar_covar(const arma::mat& R, const arma::mat& init_B0, const arma::mat& X0, const Rcpp::List& configuration);
-RcppExport SEXP _PLNmodels_optim_zipln_zipar_covar(SEXP RSEXP, SEXP init_B0SEXP, SEXP X0SEXP, SEXP configurationSEXP) {
+Rcpp::List optim_zipln_zipar_covar(const arma::mat& R, const arma::mat& init_B0, const arma::mat& X0, const Rcpp::List& configuration, const arma::mat& weights);
+RcppExport SEXP _PLNmodels_optim_zipln_zipar_covar(SEXP RSEXP, SEXP init_B0SEXP, SEXP X0SEXP, SEXP configurationSEXP, SEXP weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -178,7 +178,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const arma::mat& >::type init_B0(init_B0SEXP);
     Rcpp::traits::input_parameter< const arma::mat& >::type X0(X0SEXP);
     Rcpp::traits::input_parameter< const Rcpp::List& >::type configuration(configurationSEXP);
-    rcpp_result_gen = Rcpp::wrap(optim_zipln_zipar_covar(R, init_B0, X0, configuration));
+    Rcpp::traits::input_parameter< const arma::mat& >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(optim_zipln_zipar_covar(R, init_B0, X0, configuration, weights));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -628,7 +629,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_PLNmodels_optim_zipln_Omega_spherical", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_spherical, 4},
     {"_PLNmodels_optim_zipln_Omega_diagonal", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_diagonal, 4},
     {"_PLNmodels_optim_zipln_B_dense", (DL_FUNC) &_PLNmodels_optim_zipln_B_dense, 2},
-    {"_PLNmodels_optim_zipln_zipar_covar", (DL_FUNC) &_PLNmodels_optim_zipln_zipar_covar, 4},
+    {"_PLNmodels_optim_zipln_zipar_covar", (DL_FUNC) &_PLNmodels_optim_zipln_zipar_covar, 5},
     {"_PLNmodels_cpp_test_packing", (DL_FUNC) &_PLNmodels_cpp_test_packing, 0},
     {"_PLNmodels_sandwich_variance_B", (DL_FUNC) &_PLNmodels_sandwich_variance_B, 13},
     {"_PLNmodels_pln_constants", (DL_FUNC) &_PLNmodels_pln_constants, 1},

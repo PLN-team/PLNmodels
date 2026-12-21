@@ -17,6 +17,11 @@
 #' (`~ PLN effect | ZI effect`) to separate covariates for the PLN part of the model from those for the Zero-Inflation part.
 #' Note that different covariates can be used for each part.
 #'
+#' Missing counts (`NA`) are treated as missing at random (see the section "Missing counts"
+#' of [PLN()]): a missing count is not a zero, it is left out of the Poisson part of the
+#' bound and of the estimation of the zero inflation, and its posterior probability of
+#' being a structural zero stays at the prior value.
+#'
 #' @return an R6 object with class [`ZIPLNfit`]
 #'
 #' @rdname ZIPLN
@@ -39,6 +44,7 @@ ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control
 
   ## extract the data matrices and weights
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
+  inform_missing(data_$Y)
   control$ziparam <- zi_model(zi, !missing(zi), data_$zicovar)
 
   ## initialization and optimization, from each starting point

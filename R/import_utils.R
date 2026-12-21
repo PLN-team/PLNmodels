@@ -150,7 +150,30 @@ offset_none <- function(counts) {
 
 ## Total Sum Scaling offset
 offset_tss <- function(counts) {
+  if (anyNA(counts)) return(total_counts_missing(counts))
   rowSums(counts)
+}
+
+## Total counts of the samples when some counts are missing (NA): maximum likelihood
+## estimate of N in the Poisson model Y_ij ~ P(N_i p_j), sum_j p_j = 1, on the observed
+## counts, by alternating the closed-form updates of N and p. A sample is not penalized
+## for missing its abundant species: its observed counts are scaled by the expected share
+## p of the species observed. Without missing counts, the estimate is the row sums.
+total_counts_missing <- function(counts, maxit = 1000L, tol = 1e-10) {
+  observed <- 1 * !is.na(counts)
+  Y <- counts; Y[is.na(Y)] <- 0
+  y_row <- rowSums(Y); y_col <- colSums(Y)
+  N <- y_row / rowMeans(observed)
+  for (k in seq_len(maxit)) {
+    p <- y_col / colSums(observed * N)
+    p[!is.finite(p)] <- 0
+    p <- p / sum(p)
+    N_new <- y_row / drop(observed %*% p)
+    done <- max(abs(N_new - N) / N_new, na.rm = TRUE) < tol
+    N <- N_new
+    if (done) break
+  }
+  N
 }
 
 ## Geometric Mean Pairwise Ratio (GMPR) normalization (as presented in \doi{10.7717/peerj.4600})
@@ -163,7 +186,7 @@ offset_gmpr <- function(counts) {
     c_i <- counts[i, ]
     c_j <- counts[j, ]
     ratio <- c_i / c_j
-    median(ratio[c_i > 0 & c_j > 0])
+    median(ratio[which(c_i > 0 & c_j > 0)]) # species observed (not NA) and present in both
   }
   ## Matrix of pairwise ratios
   n <- nrow(counts)
@@ -271,12 +294,13 @@ offset_tmm <- function(
   Acutoff = -1e10
 ) {
   nsamples <- nrow(counts)
-  ## Compute lib.size
-  lib_size <- rowSums(counts)
+  ## Compute lib.size (missing counts, if any: see offset_tss(); the log ratios of
+  ## calcFactorTMM() are then computed on the species observed in both samples)
+  lib_size <- offset_tss(counts)
   ## Reference sample calculated from the .75 quantile
-  f75 <- apply(counts, 1, FUN = function(g) quantile(g, p = 0.75) / sum(g))
+  f75 <- apply(counts, 1, FUN = function(g) quantile(g, p = 0.75, na.rm = TRUE) / sum(g, na.rm = TRUE))
   if (median(f75) < 1e-20) {
-    refColumn <- which.max(rowSums(sqrt(counts)))
+    refColumn <- which.max(rowSums(sqrt(counts), na.rm = TRUE))
   } else {
     refColumn <- which.min(abs(f75 - mean(f75)))
   }
@@ -307,12 +331,14 @@ offset_css <- function(counts, reference = median) {
   if (ncol(counts) == 1) {
     return(counts[, 1] / median(counts))
   }
-  ## remove 0s and check that all samples have at least two positive counts
-  counts[counts == 0] <- NA
+  ## total counts, for the fallback below (missing counts, if any: see offset_tss())
+  tss <- offset_tss(counts)
+  ## remove 0s (missing counts are already NA) and check that all samples have at least
+  ## two positive counts
+  counts[which(counts == 0)] <- NA
   counts_all <- counts
   ## offsets are made comparable on the count scale by dividing by a single
   ## global median, so samples can share a common scale across normalization schemes
-  tss <- rowSums(counts, na.rm = TRUE)
   sparse <- rowSums(!is.na(counts)) < 2
   ## warn about, and fall back to TSS for, samples with fewer than two positive counts
   if (any(sparse)) {
@@ -391,6 +417,12 @@ offset_wrench <- function(
   p <- ncol(counts)
   if (n == 1) {
     stop("Wrench is not defined when there is only one sample.")
+  }
+  if (anyNA(counts)) {
+    cli::cli_abort(c(
+      "Wrench is not available with missing counts ({.val NA}).",
+      "i" = "Use {.val TSS}, {.val CSS}, {.val RLE}, {.val GMPR} or {.val TMM}, or give your own offsets."
+    ))
   }
   if (p == 1) {
     depths <- rowSums(counts)
@@ -584,7 +616,9 @@ species_variance <- function(
 #' @return A data.frame suited for use in [PLN()] and its variants with two specials components: an abundance count matrix (in component "Abundance") and an offset vector/matrix (in component "Offset", only if offset is not set to "none")
 #' @note User supplied offsets should be either vectors/column-matrices or have the same number of column as the original count matrix and either (i) dimension names or (ii) the same dimensions as the count matrix. Samples are trimmed in exactly the same way to remove empty samples.
 #'
-#' @details The function also reports, in a message, the species that are absent from all the samples of a level of a factor covariate while present elsewhere, beyond what chance would explain: see [structural_zeros()], which is run on all the factor, character and logical columns of `covariates`. Nothing is removed from the data.
+#' @details Missing counts (`NA`) are kept, with a message: [PLN()] and the models built on it treat them as missing at random (see the section "Missing counts" of [PLN()]). The offsets are computed on the observed counts (see [compute_offset()]), and the samples without any positive count are dropped.
+#'
+#' The function also reports, in a message, the species that are absent from all the samples of a level of a factor covariate while present elsewhere, beyond what chance would explain: see [structural_zeros()], which is run on all the factor, character and logical columns of `covariates`. Nothing is removed from the data.
 #'
 #' @seealso [compute_offset()] for details on the different normalization schemes, [structural_zeros()]
 #'
@@ -625,19 +659,18 @@ prepare_data <- function(
     if (is.numeric(offset)) rownames(offset) <- samples
   }
   counts <- counts[samples, , drop = FALSE]
-  ## Replace NA with 0s
-  if (any(is.na(counts))) {
-    cli::cli_warn(
+  ## Missing counts are kept: PLN() and the models built on it leave them out of the
+  ## likelihood (missing at random); the offsets are computed on the observed counts
+  if (anyNA(counts)) {
+    cli::cli_inform(
       c(
-        "!" = "There is at least one NA value in {.var counts}.",
-        "i" = "{.cls {sum(is.na(counts))}} NA value{?s} in {.var counts} {?has/have} been replaced with 0."
-      ),
-      call = call
+        "i" = "{.cls {sum(is.na(counts))}} NA value{?s} in {.var counts}: kept as missing counts.",
+        "i" = "The models treat them as missing at random ({.fn PLNPCA} excepted). The offsets are computed on the observed counts."
+      )
     )
-    counts[is.na(counts)] <- 0
   }
-  ## filter out empty samples
-  empty_samples <- which(rowSums(counts) == 0)
+  ## filter out empty samples (no positive count, missing ones included)
+  empty_samples <- which(rowSums(counts, na.rm = TRUE) == 0)
   if (length(empty_samples) > 0) {
     # Add > 0
     cli::cli_warn(
@@ -654,7 +687,7 @@ prepare_data <- function(
   if (is.null(names(covariates))) {
     names(covariates) <- paste0("Variable", seq_along(covariates))
   }
-  ## compute offset
+  ## compute offset (on the observed counts)
   offset <- compute_offset(counts, offset, ...)
   ## prepare data for PLN
   result <- data.frame(
@@ -770,6 +803,7 @@ structural_zeros <- function(counts, covariates, alpha = 0.05) {
 #' @inherit prepare_data references
 #'
 #' @details RLE has additional `pseudocounts` and `type` arguments to add pseudocounts to the observed counts (defaults to 0L) and to compute offsets using only positive counts (if `type == "poscounts"`). This mimics the behavior of \code{DESeq2::DESeq()} when using `sfType == "poscounts"`. CSS has an additional `reference` argument to choose the location function used to compute the reference quantiles (defaults to `median` as in the Nature publication but can be set to `mean` to reproduce behavior of functions cumNormStat* from metagenomeSeq). Wrench has two additional parameters: `groups` to specify sample groups and `type` to either reproduce exactly the default \code{Wrench::wrench()} behavior (`type = "wrench"`, default) or to use simpler heuristics (`type = "simple"`). Note that (i) CSS normalization fails when the median absolute deviation around quantiles does not become instable for high quantiles (limited count variations both within and across samples) and/or one sample has less than two positive counts, (ii) RLE fails when there are no common species across all samples (unless `type == "poscounts"` has been specified) and (iii) GMPR fails if a sample does not share any species with all other samples.
+#' Missing counts (`NA`) are left out: TSS is then the maximum likelihood estimate of the total counts N in the Poisson model Y_ij ~ P(N_i p_j), sum_j p_j = 1, fitted on the observed counts (it reduces to the row sums without missing counts), so that a sample is not penalized for missing an abundant species; GMPR, RLE, CSS and TMM compare the samples on the species they share; Wrench is not available.
 #' TMM code between two libraries is simplified and adapted from M. Robinson (edgeR:::.calcFactorTMM).
 #' The final output is however different from the one produced by edgeR:::.calcFactorTMM as they are intended
 #' to be used as such in the model (whereas they need to be multiplied by sequencing depths in edgeR)
@@ -831,7 +865,7 @@ compute_offset <- function(
   ## compute the offset on the non-empty samples and return NA for the empty ones
   all_names <- rownames(counts)
   n_samples <- nrow(counts)
-  empty_samples <- which(rowSums(counts) == 0)
+  empty_samples <- which(rowSums(counts, na.rm = TRUE) == 0)
   if (length(empty_samples) > 0) {
     cli::cli_warn(c(
       "!" = "There is at least one empty sample in {.var counts}.",

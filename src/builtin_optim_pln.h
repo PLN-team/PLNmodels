@@ -96,7 +96,7 @@ Rcpp::List builtin_optimize_pln_impl(
         Point pt;
         pt.M = std::move(M_); pt.M_res = std::move(M_res_); pt.psi = std::move(psi_); pt.S2 = std::move(S2_);
         pt.Z = d.O + pt.M;
-        pt.A = arma::exp(pt.Z + 0.5 * pt.S2);
+        pt.A = d.expected(pt.Z, pt.S2);
         return pt;
     };
 
@@ -132,7 +132,7 @@ Rcpp::List builtin_optimize_pln_impl(
                 t.S2    = arma::exp(t.psi);
                 t.M     = pt.M     - alpha * step_M;
                 t.Z     = d.O + t.M;
-                t.A     = arma::exp(t.Z + 0.5 * t.S2);
+                t.A     = d.expected(t.Z, t.S2);
                 obj = Traits::objective(t.M_res, t.Z, t.S2, t.psi, MresO - alpha * QstepO, state, d.Y, d.w, t.A)
                       + penalty(t.M_res);
                 if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
@@ -148,7 +148,7 @@ Rcpp::List builtin_optimize_pln_impl(
                 pt.psi   -= alpha * step_psi;
                 pt.S2     = arma::exp(pt.psi);
                 pt.Z      = d.O + pt.M;
-                pt.A      = arma::exp(pt.Z + 0.5 * pt.S2);
+                pt.A      = d.expected(pt.Z, pt.S2);
                 obj = Traits::objective(pt.M_res, pt.Z, pt.S2, pt.psi, MresO, state, d.Y, d.w, pt.A) + penalty(pt.M_res);
             }
             objective_vec.push_back(obj);
@@ -247,7 +247,7 @@ Rcpp::List builtin_optimize_pln_impl(
 
     arma::vec loglik = Traits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, psi, state);
     Rcpp::List cov_out = Traits::output_cov(M_res, S2, d.w, w_bar, state);
-    return make_pln_result(B, M, S2, Z, A, cov_out, loglik, last_status, "newton", objective_vec, (int)objective_vec.size());
+    return make_pln_result(B, M, S2, Z, d.unmasked(A, Z, S2), cov_out, loglik, last_status, "newton", objective_vec, (int)objective_vec.size());
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -271,7 +271,7 @@ Rcpp::List builtin_vestep_pln_impl(
     int total_iter  = 0;
 
     arma::mat Z     = d.O + M;
-    arma::mat A     = arma::exp(Z + 0.5 * S2);
+    arma::mat A     = d.expected(Z, S2);
     arma::mat M_res = M - XB;  // carried across iterations: XB is fixed, so M_res moves by the same increment as M
 
     for (int it = 0; it < maxiter; it++) {
@@ -296,7 +296,7 @@ Rcpp::List builtin_vestep_pln_impl(
             S2t   = arma::exp(psit);
             Mt    = M     - alpha * step_M;
             Zt    = d.O + Mt;
-            At    = arma::exp(Zt + 0.5 * S2t);
+            At    = d.expected(Zt, S2t);
             obj = Traits::objective(MresT, Zt, S2t, psit, MOt, state, d.Y, d.w, At);
             if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
             alpha *= 0.5;
@@ -312,7 +312,7 @@ Rcpp::List builtin_vestep_pln_impl(
             psi   -= alpha * step_psi;
             S2     = arma::exp(psi);
             Z      = d.O + M;
-            A      = arma::exp(Z + 0.5 * S2);
+            A      = d.expected(Z, S2);
             obj = Traits::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, A);
         }
         objective_vec.push_back(obj);

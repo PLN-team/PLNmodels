@@ -41,8 +41,8 @@ optim_zipln_B_dense <- function(M, X) {
     .Call('_PLNmodels_optim_zipln_B_dense', PACKAGE = 'PLNmodels', M, X)
 }
 
-optim_zipln_zipar_covar <- function(R, init_B0, X0, configuration) {
-    .Call('_PLNmodels_optim_zipln_zipar_covar', PACKAGE = 'PLNmodels', R, init_B0, X0, configuration)
+optim_zipln_zipar_covar <- function(R, init_B0, X0, configuration, weights) {
+    .Call('_PLNmodels_optim_zipln_zipar_covar', PACKAGE = 'PLNmodels', R, init_B0, X0, configuration, weights)
 }
 
 cpp_test_packing <- function() {

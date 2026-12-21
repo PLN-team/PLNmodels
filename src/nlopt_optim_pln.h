@@ -56,7 +56,7 @@ Rcpp::List nlopt_optimize_em_impl(
             const arma::mat B      = P_X * M_full;
             const arma::mat M_res  = M_full - d.X * B;
             arma::mat gM, gS;
-            const double obj = CovTraits::vestep_obj_grad(M_res, d.O + M_full, S2, logS2, state, d.Y, d.w, gM, gS);
+            const double obj = CovTraits::vestep_obj_grad(M_res, d.O + M_full, S2, logS2, state, d.Y, d.w, gM, gS, d.mask);
             metadata.map<M_ID>(grad) = gM;
             metadata.map<S_ID>(grad) = gS;
             objective_vec.push_back(obj);
@@ -76,7 +76,7 @@ Rcpp::List nlopt_optimize_em_impl(
             state.update(M_res, S2, d.w, w_bar);  // M-step
 
             arma::mat Z = d.O + M_full;
-            arma::mat A = arma::exp(Z + 0.5 * S2);
+            arma::mat A = d.expected(Z, S2);
             double elbo = arma::accu(d.w.t() * (d.Y % Z - A + 0.5 * logS2)) + CovTraits::elbo_cov(state, w_bar, p);
             if (em_iter > 0 && converged(elbo - f_shift, elbo_prev - f_shift, cfg.em_tol)) break;
             elbo_prev = elbo;
@@ -91,11 +91,11 @@ Rcpp::List nlopt_optimize_em_impl(
     arma::mat B      = P_X * M;
     arma::mat M_res  = M - d.X * B;
     arma::mat Z      = d.O + M;
-    arma::mat A      = arma::exp(Z + 0.5 * S2);
+    arma::mat A      = d.expected(Z, S2);
 
     arma::vec loglik = CovTraits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, logS2, state);
     Rcpp::List cov_out = CovTraits::output_cov(M_res, S2, d.w, w_bar, state);
-    return make_pln_result(B, M, S2, Z, A, cov_out, loglik, last_status, "nlopt", objective_vec, total_iterations);
+    return make_pln_result(B, M, S2, Z, d.unmasked(A, Z, S2), cov_out, loglik, last_status, "nlopt", objective_vec, total_iterations);
 }
 
 // ─── Generic joint optimizer with Omega profiled at every eval ────────────────
@@ -147,7 +147,7 @@ Rcpp::List nlopt_joint_profiled_impl(
         const arma::mat M_res  = M_full - d.X * B;
         arma::mat gM, gS;
         const double obj = CovTraits::profile_and_grad(state, M_res, d.O + M_full, S2, logS2,
-                                                        d.Y, d.w, w_bar, p, gM, gS);
+                                                        d.Y, d.w, w_bar, p, gM, gS, d.mask);
         metadata.map<M_ID>(grad) = gM;
         metadata.map<S_ID>(grad) = gS;
         objective_vec.push_back(obj);
@@ -163,11 +163,11 @@ Rcpp::List nlopt_joint_profiled_impl(
     state.update(M_res, S2, d.w, w_bar);  // ensure state matches final parameters
 
     arma::mat Z = d.O + M;
-    arma::mat A = arma::exp(Z + 0.5 * S2);
+    arma::mat A = d.expected(Z, S2);
 
     arma::vec loglik = CovTraits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, logS2, state);
     Rcpp::List cov_out = CovTraits::output_cov(M_res, S2, d.w, w_bar, state);
-    return make_pln_result(B, M, S2, Z, A, cov_out, loglik,
+    return make_pln_result(B, M, S2, Z, d.unmasked(A, Z, S2), cov_out, loglik,
                             static_cast<int>(result.status), "nlopt", objective_vec, result.nb_iterations);
 }
 
@@ -209,7 +209,7 @@ Rcpp::List nlopt_vestep_impl(
         const arma::mat S2    = arma::exp(logS2);
         const arma::mat M_res = M - XB;
         arma::mat gM, gS;
-        const double obj = CovTraits::vestep_obj_grad(M_res, d.O + M, S2, logS2, s, d.Y, d.w, gM, gS);
+        const double obj = CovTraits::vestep_obj_grad(M_res, d.O + M, S2, logS2, s, d.Y, d.w, gM, gS, d.mask);
         metadata.map<M_ID>(grad) = gM;
         metadata.map<S_ID>(grad) = gS;
         objective_vec.push_back(obj);
@@ -222,7 +222,7 @@ Rcpp::List nlopt_vestep_impl(
     const arma::mat S2    = arma::exp(logS2);
     const arma::mat M_res = M - XB;
     const arma::mat Z     = d.O + M;
-    const arma::mat A     = arma::exp(Z + 0.5 * S2);
+    const arma::mat A     = d.expected(Z, S2);
 
     arma::vec loglik = CovTraits::final_loglik(d.Y, d.ki_Y(), Z, A, M_res, logS2, s);
     return make_vestep_result(M, S2, loglik, static_cast<int>(result.status), "nlopt", objective_vec, result.nb_iterations);

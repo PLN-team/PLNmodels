@@ -196,8 +196,9 @@ PLNfit <- R6Class(
 
     variance_variational = function(X, config = config_default_nlopt) {
     ## Variance of B for n data points
+      A <- mask_missing(private$A, private$post_data$Y)  # observed counts only
       fisher <- Matrix::bdiag(lapply(1:self$p, function(j) {
-        crossprod(X, private$A[, j] * X) # t(X) %*% diag(A[, j]) %*% X
+        crossprod(X, A[, j] * X) # t(X) %*% diag(A[, j]) %*% X
       }))
       vcov_B <- tryCatch(Matrix::solve(fisher), error = function(e) {e})
       if (is(vcov_B, "error")) {
@@ -274,7 +275,9 @@ PLNfit <- R6Class(
         H2 <- matrix(vapply(par$d2Omega, function(D) sum(Gsum * D), numeric(1)),
                      length(par$dOmega)) / nrow(Y)
       }
-      sand <- sandwich_variance_B(Y, X, private$A, W, S2, Omega, w, private$sandwich_structure(), Edir, H2)
+      ## missing counts: their scores and curvature in B vanish (A and Y set to 0)
+      sand <- sandwich_variance_B(fill_missing(Y), X, mask_missing(private$A, Y), W, S2, Omega, w,
+                                  private$sandwich_structure(), Edir, H2)
       if (sand$singular)
         warning("The curvature of the objective in B is numerically singular (species with almost ",
                 "only zeros?): the sandwich estimator uses its pseudo-inverse and is unreliable.")
@@ -407,6 +410,8 @@ PLNfit <- R6Class(
       n <- nrow(responses); p <- ncol(responses); d <- ncol(covariates)
       ## set up various quantities
       private$formula <- formula # user formula call
+      if (identical(control$backend, "torch") && anyNA(responses))
+        stop("The torch backend does not handle missing counts: use backend = \"builtin\" or \"nlopt\".", call. = FALSE)
       private$w       <- weights
       private$X       <- covariates
       ## initialize the variational parameters
@@ -603,6 +608,7 @@ PLNfit <- R6Class(
       X <- model.matrix(formula(private$formula)[-2], newdata, xlev = attr(private$formula, "xlevels"))
       O <- model.offset(model.frame(formula(private$formula)[-2], newdata))
       if (is.null(O)) O <- matrix(0, n_new, self$p)
+      if (is.vector(O)) O <- O %o% rep(1, self$p)  # one offset per sample
 
       ## Optimize M and S if responses are provided,
       if (level == 1) {
@@ -660,6 +666,7 @@ PLNfit <- R6Class(
       X <- model.matrix(formula(private$formula)[-2], newdata, xlev = attr(private$formula, "xlevels"))
       O <- model.offset(model.frame(formula(private$formula)[-2], newdata))
       if (is.null(O)) O <- matrix(0, n_new, self$p)
+      if (is.vector(O)) O <- O %o% rep(1, self$p)  # one offset per sample
 
       # Parameters of the conditional law (dense: Sigma is a sparse Matrix for
       # the diagonal and spherical models)
@@ -762,7 +769,7 @@ PLNfit <- R6Class(
       tryCatch(vcov.PLNfit(self, compute = FALSE), error = function(e) NULL)
     },
     #' @field nb_nonzero number of samples in which each species is observed (NULL before the post-treatment)
-    nb_nonzero = function() {if (is.null(private$post_data)) NULL else colSums(private$post_data$Y > 0)},
+    nb_nonzero = function() {if (is.null(private$post_data)) NULL else colSums(private$post_data$Y > 0, na.rm = TRUE)},
     #' @field vcov_model character: the model used for the residual covariance
     vcov_model = function() {"full"},
     #' @field weights observational weights
