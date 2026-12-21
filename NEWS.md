@@ -1,3 +1,12 @@
+# PLNmodels (development version)
+
+## Improvements
+
+* `PLNmixture()` with covariates: the M step of the covariate effects shared by the
+  components is profiled, as `B` in `PLN()`, after a Newton step on the Poisson part. The
+  former step zigzagged with the latent means: fits reach better bounds (+3 to +200 on
+  trichoptera and oaks), 5 to 10 times faster. Fits without covariates are unchanged.
+
 # PLNmodels 1.4.0
 
 Most fits change in this version: better optimizers by default, network penalties on the

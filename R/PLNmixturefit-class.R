@@ -1,3 +1,95 @@
+## Solves the p symmetric positive definite d x d systems H[, , j] x_j = g[, j] at once
+## (H a d x d x p array, g a d x p matrix): Cholesky factorizations vectorized over the
+## systems, d being small (the number of covariates).
+batched_spd_solve <- function(H, g) {
+  d <- dim(H)[1]
+  L <- H
+  for (j in seq_len(d)) {
+    for (k in seq_len(j - 1)) L[j, j, ] <- L[j, j, ] - L[j, k, ]^2
+    L[j, j, ] <- sqrt(L[j, j, ])
+    for (i in seq_len(d - j) + j) {
+      s <- L[i, j, ]
+      for (k in seq_len(j - 1)) s <- s - L[i, k, ] * L[j, k, ]
+      L[i, j, ] <- s / L[j, j, ]
+    }
+  }
+  y <- g
+  for (i in seq_len(d)) {
+    s <- g[i, ]
+    for (k in seq_len(i - 1)) s <- s - L[i, k, ] * y[k, ]
+    y[i, ] <- s / L[i, i, ]
+  }
+  x <- y
+  for (i in rev(seq_len(d))) {
+    s <- y[i, ]
+    for (k in seq_len(d - i) + i) s <- s - L[k, i, ] * x[k, ]
+    x[i, ] <- s / L[i, i, ]
+  }
+  x
+}
+
+## The d x d x p array of the matrices X' diag(A[, j]) X (A n x p)
+weighted_crossprods <- function(X, A) {
+  d <- ncol(X)
+  XX <- X[, rep(seq_len(d), d), drop = FALSE] * X[, rep(seq_len(d), each = d), drop = FALSE]
+  array(crossprod(XX, A), c(d, d, ncol(A)))
+}
+
+## Minimizes sum_ij tau_A_ij exp((X Theta)_ij) - tau_Y_ij (X Theta)_ij in Theta (d x p),
+## species by species (Poisson regressions with offsets log tau_A and weights): Newton's
+## method, the step of each species halved until a sufficient decrease, warm-started at
+## Theta.
+newton_poisson_offset <- function(X, tau_A, tau_Y, Theta, maxit = 50L, tol = 1e-12) {
+  d <- ncol(X); p <- ncol(tau_A)
+  Theta <- unname(Theta)
+  objective <- function(T) { XT <- X %*% T; colSums(tau_A * exp(XT) - tau_Y * XT) }
+  f <- objective(Theta)
+  for (it in seq_len(maxit)) {
+    A <- tau_A * exp(X %*% Theta)
+    g <- crossprod(X, A - tau_Y)
+    H <- weighted_crossprods(X, A)
+    for (a in seq_len(d)) H[a, a, ] <- H[a, a, ] + 1e-10
+    step <- batched_spd_solve(H, g)
+    decrement <- colSums(g * step)
+    if (all(decrement <= tol * pmax(abs(f), 1))) break
+    alpha <- rep(1, p)
+    repeat {
+      Theta_new <- Theta - step * rep(alpha, each = d)
+      f_new <- objective(Theta_new)
+      bad <- !(f_new <= f - 1e-4 * alpha * decrement) & alpha > 1e-10
+      if (!any(bad)) break
+      alpha[bad] <- alpha[bad] / 2
+    }
+    keep <- f_new <= f
+    Theta[, keep] <- Theta_new[, keep]; f[keep] <- f_new[keep]
+  }
+  Theta
+}
+
+## Solves sum_k C_k Theta Omega_k = sum_k G_k Omega_k in Theta (d x p), the profiled M step
+## of the covariate effects of a mixture with distinct full precisions (see
+## PLNmixturefit$profile_covariates()), by conjugate gradient: the operator is symmetric
+## positive definite. Preconditioned by the d x d block of each species,
+## sum_k Omega_k[j, j] C_k, and warm-started at Theta0.
+profile_theta_cg <- function(C, G, Omega, Theta0, tol = 1e-10, maxit = 500L) {
+  d <- nrow(Theta0); p <- ncol(Theta0)
+  op <- function(T) Reduce(`+`, Map(function(C_k, O_k) C_k %*% T %*% O_k, C, Omega))
+  D  <- Reduce(`+`, Map(`%*%`, G, Omega))
+  omega <- matrix(vapply(Omega, diag, numeric(p)), p, length(C))
+  blocks <- array(vapply(C, as.vector, numeric(d * d)) %*% t(omega), c(d, d, p))
+  precond <- function(R) batched_spd_solve(blocks, R)
+  T <- unname(Theta0); R <- D - op(T); Z <- precond(R); P <- Z; rz <- sum(R * Z)
+  norm_D <- sqrt(sum(D^2))
+  for (it in seq_len(maxit)) {
+    if (sqrt(sum(R^2)) <= tol * norm_D) break
+    AP <- op(P); alpha <- rz / sum(P * AP)
+    T <- T + alpha * P; R <- R - alpha * AP
+    Z <- precond(R); rz_new <- sum(R * Z)
+    P <- Z + (rz_new / rz) * P; rz <- rz_new
+  }
+  T
+}
+
 #' An R6 Class to represent a PLNfit in a mixture framework
 #'
 #' @description The function \code{\link{PLNmixture}} produces a collection of models which are instances of object with class \code{PLNmixturefit}.
@@ -139,7 +231,9 @@ PLNmixturefit <-
           map(function(C) C$weights * eval(str2expression(paste0('C$', var_name)))) %>%
           reduce(`+`)
       },
-      #' @description Optimize a the
+      ## M step of the covariate effects Theta on the Poisson part of the bound, at fixed
+      ## latent means M_k of the components (F_k = M_k + X Theta moves along X): separable
+      ## by species, each a convex problem in dimension d, solved by Newton's method.
       optimize_covariates = function(Y, X, O){
 
         M  <- private$comp %>%  map("var_par") %>% map("M")
@@ -149,19 +243,56 @@ PLNmixturefit <-
         ## computed once (no n x n matrix, one exp per evaluation)
         tau_A <- Reduce(`+`, lapply(seq_along(M), function(k) private$tau[, k] * exp(O + M[[k]] + .5 * S2[[k]])))
         tau_Y <- rowSums(private$tau) * Y
-
-        objective_and_gradient <- function(theta) {
-          XB <- X %*% matrix(theta, ncol(X), self$p)
-          A  <- tau_A * exp(XB)
-          list("objective" = sum(A - tau_Y * XB),
-               "gradient"  = as.numeric(crossprod(X, A - tau_Y)))
+        private$Theta[] <- newton_poisson_offset(X, tau_A, tau_Y, private$Theta)
+        invisible(private$Theta)
+      },
+      ## M step of the covariate effects Theta, profiled as B in PLN. The Poisson part of the
+      ## bound only depends on the full latent means F_k = M_k + X Theta of the components;
+      ## at fixed F_k, Theta and the group means mu_k (ridge included) maximize the Gaussian
+      ## part, sum_k sum_i tau_ik (F_ik - mu_k - Theta' x_i)' Omega_k (F_ik - mu_k - Theta' x_i)
+      ## + kappa sum_k (mu_k - xi)' Omega_k (mu_k - xi), in closed form. The latent means of
+      ## the components are then shifted by X (Theta_old - Theta), which leaves F_k unchanged.
+      ## A step on Theta at fixed M_k alone (optimize_covariates) zigzags: Theta and M_k enter
+      ## the Poisson part the same way. The two steps are chained in optimize().
+      profile_covariates = function(X) {
+        K <- self$k; p <- self$p; d <- ncol(X)
+        tau <- private$tau; kappa <- private$ridge
+        xi  <- if (kappa > 0 && !is.null(private$xi)) private$xi else rep(0, p)
+        XTheta <- X %*% private$Theta
+        F <- lapply(private$comp, function(C) r6_private(C)$M + XTheta)
+        Omega <- lapply(seq_len(K), private$Omega_k)
+        ## components not fitted yet: identity
+        if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, p)), K)
+        ## mu_k(Theta) = a_k - b_k' X Theta, a_k = (tau_k' F_k + kappa xi) / n_k, b_k = tau_k / n_k
+        n_k <- colSums(tau) + kappa
+        a   <- lapply(seq_len(K), function(k) (crossprod(tau[, k], F[[k]]) + kappa * xi) / n_k[k])
+        Xt  <- lapply(seq_len(K), function(k) crossprod(X, tau[, k]))
+        ## normal equations: sum_k C_k Theta Omega_k = sum_k G_k Omega_k
+        C <- lapply(seq_len(K), function(k) crossprod(X, tau[, k] * X) - tcrossprod(Xt[[k]]) / n_k[k])
+        G <- lapply(seq_len(K), function(k) crossprod(X, tau[, k] * sweep(F[[k]], 2, a[[k]])))
+        Theta <- if (private$structure() != "full") {
+          ## diagonal precisions: one d x d system per species
+          omega <- matrix(vapply(Omega, diag, numeric(p)), p, K)
+          H <- array(vapply(C, as.vector, numeric(d * d)) %*% t(omega), c(d, d, p))
+          batched_spd_solve(H, Reduce(`+`, Map(function(G_k, k) G_k * rep(omega[, k], each = d), G, seq_len(K))))
+        } else if (K == 1 || private$tied()) {
+          ## proportional precisions Omega_k = c_k Omega_1: Omega_1 cancels
+          c_k <- vapply(Omega, function(O) sum(diag(O)), 0) / sum(diag(Omega[[1]]))
+          solve(Reduce(`+`, Map(`*`, C, c_k)), Reduce(`+`, Map(`*`, G, c_k)))
+        } else {
+          profile_theta_cg(C, G, Omega, private$Theta)
         }
-
-        opts <- list("algorithm"="NLOPT_LD_CCSAQ", "xtol_rel"=1.0e-6)
-        out_optim <- nloptr::nloptr(c(private$Theta), objective_and_gradient,
-                                    opts = opts)
-        private$Theta <- matrix(out_optim$solution, ncol(X), self$p)
-        invisible(out_optim)
+        Theta <- matrix(Theta, d, p)
+        ## shift the latent means, set the group means to their optimum
+        shift <- X %*% (Theta - private$Theta)
+        for (k in seq_len(K)) {
+          B_k <- r6_private(private$comp[[k]])$B
+          B_k[] <- a[[k]] - crossprod(Xt[[k]], Theta) / n_k[k]
+          private$comp[[k]]$update(M = r6_private(private$comp[[k]])$M - shift, B = B_k)
+        }
+        dimnames(Theta) <- dimnames(private$Theta)
+        private$Theta <- Theta
+        invisible(Theta)
       }
     ),
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -208,7 +339,10 @@ PLNmixturefit <-
           ## M - STEP
           ## UPDATE Theta, THE MATRIX OF REGRESSION COEFFICIENTS
           if (ncol(covariates) > 0) {
+            ## a step along X at fixed residuals (Poisson part), then at fixed full
+            ## latent means (Gaussian part, profiled): each alone zigzags
             private$optimize_covariates(responses, covariates, offsets_)
+            private$profile_covariates(covariates)
             offsets <- offsets_ + covariates %*% private$Theta
           }
           ## UPDATE THE RIDGE CENTER, THE TIED COVARIANCES AND THE COMPONENTS

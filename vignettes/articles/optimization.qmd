@@ -388,8 +388,24 @@ an **E-step** updates the posterior class probabilities $\boldsymbol\tau$
 (a soft-max of the component variational bounds plus the log mixing proportions),
 and an **M-step** re-fits each component as a *weighted* PLN — using the
 `builtin` (or `nlopt`) optimizer of §3.1 with observation weights
-$\tau_{ik}$ — and updates the shared covariate effects. The mixing proportions
-are the column means of $\boldsymbol\tau$. When the covariance matrices are tied across
+$\tau_{ik}$ — and updates the shared covariate effects $\boldsymbol\Theta$. The mixing
+proportions are the column means of $\boldsymbol\tau$.
+
+The covariate effects enter the Poisson part of the bound through the full latent means
+$\mathbf{F}_k = \mathbf{M}_k + \mathbf{X}\boldsymbol\Theta$ of the components, the
+same way as their latent means $\mathbf{M}_k$: a step on $\boldsymbol\Theta$ at fixed
+$\mathbf{M}_k$ alone zigzags with the VE steps of the components. Their M-step chains two
+steps:
+
+- a Newton step on the Poisson part at fixed $\mathbf{M}_k$, which moves $\mathbf{F}_k$
+  along $\mathbf{X}$ (one Poisson regression per species);
+- a profiled step at fixed $\mathbf{F}_k$, as $\mathbf{B}$ in PLN: $\boldsymbol\Theta$
+  and the group means maximize the Gaussian part (generalized least squares, in closed
+  form species by species for diagonal precisions, or for tied ones; by conjugate
+  gradient for distinct full ones), and the $\mathbf{M}_k$ are shifted accordingly.
+
+With covariates, this reaches better bounds than the former step on the Poisson part
+alone, 5 to 10 times faster (oaks, trichoptera). When the covariance matrices are tied across
 the components (shared, or proportional as in the default model), the components are
 fitted at fixed covariance, and the tied matrices are updated in closed form at the start
 of each EM iteration; the EM loop then needs more iterations, and the final polish below

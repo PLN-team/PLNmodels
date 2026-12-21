@@ -370,3 +370,39 @@ test_that("PLNmixture and PLNPCA give the same models on one or two workers", {
   }
   expect_identical(fit_all(1L), fit_all(2L))
 })
+
+test_that("PLNmixture: solvers of the M step of the covariate effects", {
+  set.seed(1)
+  ## batched Cholesky solves
+  for (d in 1:3) {
+    H <- array(0, c(d, d, 4)); for (j in 1:4) H[, , j] <- crossprod(matrix(rnorm(3 * d * d), 3 * d))
+    g <- matrix(rnorm(4 * d), d)
+    expect_equal(PLNmodels:::batched_spd_solve(H, g), sapply(1:4, function(j) solve(H[, , j], g[, j])) |> matrix(d))
+  }
+  ## Poisson step: one Poisson regression with offsets per species
+  n <- 60; X <- cbind(rnorm(n), rbinom(n, 1, .5))
+  tau_A <- matrix(exp(rnorm(n * 3)), n); tau_Y <- matrix(rpois(n * 3, 2), n)
+  glm_fit <- sapply(1:3, function(j) coef(glm(tau_Y[, j] ~ 0 + X + offset(log(tau_A[, j])), family = poisson)))
+  expect_equal(unname(PLNmodels:::newton_poisson_offset(X, tau_A, tau_Y, matrix(0, 2, 3))), unname(glm_fit), tolerance = 1e-6)
+  ## profiled step with distinct full precisions: sum_k C_k Theta Omega_k = sum_k G_k Omega_k
+  d <- 2; p <- 6
+  C <- replicate(3, crossprod(matrix(rnorm(20 * d), 20)), simplify = FALSE)
+  Omega <- replicate(3, crossprod(matrix(rnorm(10 * p), 10)) / 10 + diag(.1, p), simplify = FALSE)
+  G <- replicate(3, matrix(rnorm(d * p), d), simplify = FALSE)
+  direct <- solve(Reduce(`+`, Map(kronecker, Omega, C)), as.vector(Reduce(`+`, Map(`%*%`, G, Omega))))
+  expect_equal(as.vector(PLNmodels:::profile_theta_cg(C, G, Omega, matrix(0, d, p))), direct, tolerance = 1e-8)
+})
+
+test_that("PLNmixture: with one component and covariates, the PLN model", {
+  ## the effects of the covariates used to zigzag with the latent means (6 to 8 below the
+  ## bound of PLN on the whole trichoptera data set, at 199 iterations)
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  formula <- Abundance ~ 1 + Temperature + Wind + offset(log(Offset))
+  for (covariance in c("spherical", "full")) {
+    mix <- PLNmixture(formula, data = tr, clusters = 1,
+                      control = PLNmixture_param(covariance = covariance, trace = 0))
+    pln <- PLN(formula, data = tr, control = PLN_param(covariance = covariance, trace = 0))
+    expect_equal(mix$models[[1]]$loglik, pln$loglik, tolerance = 1e-4)
+  }
+})
