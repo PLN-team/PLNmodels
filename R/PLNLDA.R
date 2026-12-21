@@ -39,6 +39,7 @@ PLNLDA <- function(formula, data, subset, weights, grouping, control = PLNLDA_pa
 
   ## extract the data matrices and weight and remove the intercept
   args <- extract_model(the_call, parent.frame())
+  inform_missing(args$Y)
   args$X <- args$X[ , colnames(args$X) != "(Intercept)", drop = FALSE]
 
   ## Initialize LDA with appropriate covariance model

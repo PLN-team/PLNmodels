@@ -82,9 +82,17 @@ struct NewtonConfig {
 // The constants of Y below can be given in `data` (see pln_constants()) by the R loops
 // that call an optimizer at each of their iterations on the same counts (network and
 // ZIPLN fits); they are computed at each call otherwise.
+//
+// Missing counts (NA, assumed missing at random): the cells of Y that are not finite are
+// left out of the Poisson part of the bound, the Gaussian part keeping the whole latent
+// vector. They are recorded in `mask` (1 = observed, 0 = missing; empty when every count
+// is observed) and set to 0 in Y. Every expression of the bound in A = exp(O + M + S2/2)
+// then holds with A replaced by mask ⊙ A (see expected()): data term, gradient, Hessian
+// blocks, final log-likelihood; log(0!) = 0 leaves the constants unchanged.
 struct PlnData {
     arma::mat Y, X, O;
     arma::vec w;
+    arma::mat mask;             // 1 = observed, 0 = missing; empty if no count is missing
     arma::mat lgamma_Y1_given;  // lgamma(Y + 1), empty if not given
     arma::vec ki_Y_given;       // ki(Y), empty if not given
     explicit PlnData(const Rcpp::List & data) :
@@ -92,8 +100,29 @@ struct PlnData {
         X(Rcpp::as<arma::mat>(data["X"])),
         O(Rcpp::as<arma::mat>(data["O"])),
         w(Rcpp::as<arma::vec>(data["w"])) {
+        if (!Y.is_finite()) {
+            mask.ones(arma::size(Y));
+            const arma::uvec miss = arma::find_nonfinite(Y);
+            mask.elem(miss).zeros();
+            Y.elem(miss).zeros();
+        }
         if (data.containsElementNamed("lgamma_Y1")) lgamma_Y1_given = Rcpp::as<arma::mat>(data["lgamma_Y1"]);
         if (data.containsElementNamed("ki_Y"))      ki_Y_given      = Rcpp::as<arma::vec>(data["ki_Y"]);
+        if (masked()) {
+            if (lgamma_Y1_given.n_elem > 0) lgamma_Y1_given.elem(arma::find(mask == 0)).zeros();
+            ki_Y_given.reset();   // computed from the zero-filled counts
+        }
+    }
+    bool masked() const { return mask.n_elem > 0; }
+    // A = exp(Z + S2/2), masked: the expected counts seen by the bound
+    arma::mat expected(const arma::mat & Z, const arma::mat & S2) const {
+        arma::mat A = arma::exp(Z + 0.5 * S2);
+        if (masked()) A %= mask;
+        return A;
+    }
+    // the expected counts of every cell (missing ones included), for the fitted values
+    arma::mat unmasked(const arma::mat & A, const arma::mat & Z, const arma::mat & S2) const {
+        return masked() ? arma::mat(arma::exp(Z + 0.5 * S2)) : A;
     }
     arma::mat lgamma_Y1() const {
         return lgamma_Y1_given.n_elem > 0 ? lgamma_Y1_given : arma::mat(arma::lgamma(Y + 1.0));

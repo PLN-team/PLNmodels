@@ -49,6 +49,11 @@ Use the (g)lm syntax to specify the model (including covariates and offsets).
 Covariates for the Zero-Inflation parameter (using a logistic regression model) can be specified in the formula RHS using the pipe
 (\verb{~ PLN effect | ZI effect}) to separate covariates for the PLN part of the model from those for the Zero-Inflation part.
 Note that different covariates can be used for each part.
+
+Missing counts (\code{NA}) are treated as missing at random (see the section "Missing counts"
+of \code{\link[=PLN]{PLN()}}): a missing count is not a zero, it is left out of the Poisson part of the
+bound and of the estimation of the zero inflation, and its posterior probability of
+being a structural zero stays at the prior value.
 }
 \examples{
 data(trichoptera)

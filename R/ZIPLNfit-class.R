@@ -1,20 +1,34 @@
 ## Optimizer of the zero-inflation parameters of a ZIPLN fit. Built outside of
 ## ZIPLNfit$initialize(): a function created there would keep its frame (the data, the
 ## starting point, the control list and its inception fit) alive with the fit.
+## `observed` (n x p, 1 observed, 0 missing, NULL if no count is missing): the missing
+## counts are left out of the M step of the zero inflation, their R being Pi.
 zipln_zi_optimizer <- function(ziparam, p, d0, backend) {
   ## forced: an unevaluated argument would keep the frame of the caller alive
   force(p); force(d0); force(backend)
   switch(
     ziparam,
-    "single" = function(R, ...) list(Pi = matrix(    mean(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-    "row"    = function(R, ...) list(Pi = matrix(rowMeans(R), nrow(R), p)              , B0 = matrix(NA, d0, p)),
-    "col"    = function(R, ...) list(Pi = matrix(colMeans(R), nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
-    "covar"  = function(R, init_B0, X0, config) {
+    "single" = function(R, observed = NULL, ...) list(Pi = matrix(zi_means(R, observed, "single"), nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "row"    = function(R, observed = NULL, ...) list(Pi = matrix(zi_means(R, observed, "row")   , nrow(R), p)              , B0 = matrix(NA, d0, p)),
+    "col"    = function(R, observed = NULL, ...) list(Pi = matrix(zi_means(R, observed, "col")   , nrow(R), p, byrow = TRUE), B0 = matrix(NA, d0, p)),
+    "covar"  = function(R, init_B0, X0, config, observed = NULL) {
       # optim_zipln_zipar_covar is always nlopt-based
       if (backend == "builtin") config <- config_default_nlopt
-      optim_zipln_zipar_covar(R, init_B0, X0, config)
+      optim_zipln_zipar_covar(R, init_B0, X0, config, if (is.null(observed)) matrix(0, 0, 0) else observed)
     }
   )
+}
+
+## Means of the posterior probabilities R of the zero inflation, overall ("single"), by
+## sample ("row") or by species ("col"), over the observed counts. A sample or a species
+## without any observed count gets the overall mean.
+zi_means <- function(R, observed = NULL, by = c("single", "row", "col")) {
+  by <- match.arg(by)
+  if (is.null(observed)) return(switch(by, single = mean(R), row = rowMeans(R), col = colMeans(R)))
+  RO <- R * observed
+  s <- switch(by, single = sum(RO), row = rowSums(RO), col = colSums(RO))
+  k <- switch(by, single = sum(observed), row = rowSums(observed), col = colSums(observed))
+  ifelse(k > 0, s / pmax(k, 1), sum(RO) / sum(observed))
 }
 
 ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -113,12 +127,13 @@ ZIPLNfit <- R6Class(
         private$S2 <- sp$S2
         private$R  <- sp$R
       }
+      private$observed <- observed_mask(data$Y)
       private$Pi <- switch(control$ziparam,
-                           "single" = matrix(    mean(private$R), n, p)              ,
-                           "row"    = matrix(rowMeans(private$R), n, p)              ,
-                           "col"    = matrix(colMeans(private$R), n, p, byrow = TRUE),
+                           "single" = matrix(zi_means(private$R, private$observed, "single"), n, p)              ,
+                           "row"    = matrix(zi_means(private$R, private$observed, "row")   , n, p)              ,
+                           "col"    = matrix(zi_means(private$R, private$observed, "col")   , n, p, byrow = TRUE),
                            "covar"  = private$R)
-      private$zeros <- 1 * (data$Y == 0)
+      private$zeros <- 1 * (!is.na(data$Y) & data$Y == 0)
 
       ## Link to functions performing the optimization
       private$optimizer$B     <- optim_zipln_B_dense
@@ -157,7 +172,8 @@ ZIPLNfit <- R6Class(
         )
         # ZI part
         optim_new_zipar <- private$optimizer$zi(
-          R = parameters$R, init_B0 = parameters$B0, X0 = data$X0, config = control
+          R = parameters$R, init_B0 = parameters$B0, X0 = data$X0, config = control,
+          observed = private$observed
         )
         new_B0 <- optim_new_zipar$B0
         new_Pi <- optim_new_zipar$Pi
@@ -193,7 +209,7 @@ ZIPLNfit <- R6Class(
 
       ## SQUAREM acceleration of the outer loop (see squarem_cycle())
       accelerate <- isTRUE(control$accelerate) && private$accelerable
-      squarem_state <- if (accelerate) squarem_zipln_state(data$Y == 0, !anyNA(parameters$B0))
+      squarem_state <- if (accelerate) squarem_zipln_state(!is.na(data$Y) & data$Y == 0, !anyNA(parameters$B0))
       step_max <- 1
 
       nb_iter <- 0L  # outer iterations, i.e. VE steps
@@ -328,6 +344,7 @@ ZIPLNfit <- R6Class(
                                Omega = self$model_par$Omega,
                                control = ZIPLN_param(backend = "nlopt")$config_optim) {
       n <- nrow(data$Y)
+      observed <- observed_mask(data$Y)
       consts  <- pln_constants(data$Y)
       ve_data <- list(Y = data$Y, X = data$X, O = data$O, w = rep(1, n), lgamma_Y1 = consts$lgamma_Y1)
       ve_config <- control
@@ -353,7 +370,8 @@ ZIPLNfit <- R6Class(
         }
 
         Pi <- private$optimizer$zi(
-          R = parameters$R, init_B0 = B0, X0 = data$X0, config = config_default_nlopt
+          R = parameters$R, init_B0 = B0, X0 = data$X0, config = config_default_nlopt,
+          observed = observed
         )$Pi
 
         # VE Step, joint in (M, S2, R)
@@ -435,24 +453,17 @@ ZIPLNfit <- R6Class(
 
       terms <- .extract_terms_zi(as.formula(private$formula))
 
-      ## Extract the model matrices from the new data set with initial formula
+      ## Extract the model matrices from the new data set with initial formula, without
+      ## its response: the responses are given apart, and their missing values (NA) would
+      ## drop rows of the model frame
       # PLN part
-      if (level == 0) {
-        # For prediction-only, use covariate-only formula
-        pln_formula <- update(as.formula(terms$PLN), NULL ~ .)
-        X <- model.matrix(pln_formula, newdata, xlev = attr(private$formula, "xlevels")$PLN)
-      } else {
-        X <- model.matrix(as.formula(terms$PLN), newdata, xlev = attr(private$formula, "xlevels")$PLN)
-      }
+      pln_formula <- update(as.formula(terms$PLN), NULL ~ .)
+      X <- model.matrix(pln_formula, newdata, xlev = attr(private$formula, "xlevels")$PLN)
 
       # ZI part
       if (!is.null(terms$ZI)) {
-        if (level == 0) {
-          zi_formula <- update(as.formula(terms$ZI), NULL ~ .)
-          X0 <- model.matrix(zi_formula, newdata, xlev = attr(private$formula, "xlevels")$ZI)
-        } else {
-          X0 <- model.matrix(as.formula(terms$ZI), newdata, xlev = attr(private$formula, "xlevels")$ZI)
-        }
+        zi_formula <- update(as.formula(terms$ZI), NULL ~ .)
+        X0 <- model.matrix(zi_formula, newdata, xlev = attr(private$formula, "xlevels")$ZI)
       } else {
         X0 <- matrix(NA,0,0)
       }
@@ -539,7 +550,8 @@ ZIPLNfit <- R6Class(
     M          = NA, # the variational parameters for the means
     Z          = NA, # the matrix of latent variable
     P          = NA, # the matrix of latent variable without covariates effect
-    zeros      = NA, # an indicator of the zeros
+    zeros      = NA, # an indicator of the (observed) zeros
+    observed   = NULL, # 1 for the observed counts, 0 for the missing ones; NULL if none is missing
     A          = NA, # the matrix of expected counts
     R          = NA, # probabilities for being observed
     Ji         = NA, # element-wise approximated loglikelihood
@@ -632,7 +644,11 @@ ZIPLNfit <- R6Class(
     #' @field entropy Entropy of the variational distribution
     entropy     = function() {self$entropy_ZI + self$entropy_PLN},
     #' @field entropy_ZI Entropy of the variational distribution
-    entropy_ZI  = function() {-sum(.xlogx(1 - private$R)) - sum(.xlogx(private$R))},
+    entropy_ZI  = function() {
+      ## the zero inflation of a missing count is not classified (its R is Pi): left out
+      if (is.null(private$observed)) return(-sum(.xlogx(1 - private$R)) - sum(.xlogx(private$R)))
+      -sum(private$observed * (.xlogx(1 - private$R) + .xlogx(private$R)))
+    },
     #' @field entropy_PLN Entropy of the Gaussian variational distribution in the PLN component
     entropy_PLN = function() {.5 * (self$n * self$p * log(2*pi*exp(1)) + sum(log(private$S2)))},
     #' @field ICL variational lower bound of the ICL
@@ -884,9 +900,11 @@ ZIPLNfit_sparse <- R6Class(
       M[clipped] <- bound[clipped]
       Z <- (data$O + M)[clipped]
       omega <- diag(as.matrix(Omega))[col(M)[clipped]]
-      S2[clipped] <- optimal_variational_variance(Z, omega, 1 - R[clipped])
+      ## a missing count has no Poisson term (weight 0) and R = Pi
+      y <- data$Y[clipped]; observed <- !is.na(y)
+      S2[clipped] <- optimal_variational_variance(Z, omega, (1 - R[clipped]) * observed)
       A <- exp(Z + .5 * S2[clipped])
-      R[clipped] <- stats::plogis(A + stats::qlogis(Pi[clipped])) * (data$Y[clipped] == 0)
+      R[clipped] <- ifelse(observed, stats::plogis(A + stats::qlogis(Pi[clipped])) * (y %in% 0), Pi[clipped])
       list(M = M, S2 = S2, R = R)
     }
   ),
