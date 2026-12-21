@@ -189,8 +189,10 @@ PLNmixturefamily <-
           ## clusterings of the latent positions of a fully parametrized PLN: kmeans or CAH on the
           ## distances between their variational distributions, or kmeans on their means
           w <- rep(1, nrow(responses))
-          myPLN <- PLNfit$new(responses, covariates, offsets, w, formula, control)
-          myPLN$optimize(responses, covariates, offsets, w, control$config_optim)
+          ## with the intercept removed from the formula
+          X1 <- with_constant(covariates)
+          myPLN <- PLNfit$new(responses, X1, offsets, w, formula, control)
+          myPLN$optimize(responses, X1, offsets, w, control$config_optim)
           Sbar <- rowSums(myPLN$var_par$S2)
           D <- sqrt(as.matrix(dist(myPLN$latent_pos)^2) + outer(Sbar, Sbar, "+"))
           starts <- lapply(setNames(nm = unique(control$init_cl)), function(start) switch(start,

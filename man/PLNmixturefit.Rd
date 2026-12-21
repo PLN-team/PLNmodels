@@ -99,9 +99,6 @@ their matrices are proportional)}
 \if{html}{\out{<a id="method-PLNmixturefit-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefit-initialize}{}}}
 \subsection{\code{PLNmixturefit$new()}}{
-  Optimize a the
-
-
   Initialize a \code{\link{PLNmixturefit}} model
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

@@ -145,12 +145,25 @@ PLNmixturefit <-
       ## zigzags with the VE steps. optimize() chains a step on the Poisson part at fixed
       ## M_k (optimize_covariates) and a step on the Gaussian part at fixed full latent means
       ## M_k + X Theta, Theta being profiled as B in PLN (profile_covariates).
+      ## Poisson step in the span of (1, X), whatever the coding of the covariates: the common
+      ## shift delta goes to the latent and group means of the components
       optimize_covariates = function(Y, X, O) {
-        private$Theta[] <- optim_mixture_theta_poisson(
-          X, Y, O, private$tau,
+        X1 <- with_constant(X)
+        intercept <- ncol(X1) > ncol(X)
+        out <- optim_mixture_theta_poisson(
+          X1, Y, O, private$tau,
           lapply(private$comp, function(C) r6_private(C)$M),
           lapply(private$comp, function(C) r6_private(C)$S2),
-          private$Theta)
+          if (intercept) rbind(0, private$Theta) else private$Theta)
+        if (intercept) {
+          delta <- out[1, ]
+          for (k in seq_len(self$k)) {
+            comp <- r6_private(private$comp[[k]])
+            private$comp[[k]]$update(M = sweep(comp$M, 2, delta, "+"), B = comp$B + rep(delta, each = nrow(comp$B)))
+          }
+          out <- out[-1, , drop = FALSE]
+        }
+        private$Theta[] <- out
         invisible(private$Theta)
       },
       profile_covariates = function(X) {

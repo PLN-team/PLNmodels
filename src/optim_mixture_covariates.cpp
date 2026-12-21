@@ -15,6 +15,13 @@
 //     in PLN, the M_k shifted by X (Theta_old - Theta).
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Relative damping of systems that can be singular (a factor with all its levels, a species
+// absent from a level); increments are solved, to stay close to the current point.
+static arma::mat damped(arma::mat H) {
+    H.diag() += 1e-10 * std::max(arma::trace(H) / H.n_rows, 1e-300);
+    return H;
+}
+
 // Poisson part of the bound in Theta, at fixed latent means M_k and variances S2_k:
 //   sum_ij tau_A_ij exp((X Theta)_ij) - tau_Y_ij (X Theta)_ij,
 // with tau_A = sum_k tau_k * exp(O + M_k + S2_k / 2) and tau_Y = (sum_k tau_k) * Y.
@@ -32,7 +39,7 @@ arma::mat optim_mixture_theta_poisson(
     const arma::mat & Theta,   // starting point (d, p)
     int maxit = 50, double tol = 1e-12
 ) {
-    const arma::uword d = X.n_cols, p = Y.n_cols, K = tau.n_cols;
+    const arma::uword p = Y.n_cols, K = tau.n_cols;
     // the posterior probabilities are fixed: tau_A and tau_Y are computed once
     arma::mat tau_A(arma::size(Y), arma::fill::zeros);
     for (arma::uword k = 0; k < K; k++) {
@@ -48,7 +55,6 @@ arma::mat optim_mixture_theta_poisson(
     }
 
     arma::mat Theta_out = Theta;
-    const arma::mat ridge = 1e-10 * arma::eye(d, d);
     for (arma::uword j = 0; j < p; j++) {
         const arma::vec a = tau_A.col(j), y = tau_Y.col(j);
         arma::vec theta = Theta.col(j);
@@ -60,7 +66,7 @@ arma::mat optim_mixture_theta_poisson(
         for (int it = 0; it < maxit; it++) {
             const arma::vec A = a % arma::exp(X * theta);
             const arma::vec g = X.t() * (A - y);
-            const arma::mat H = X.t() * (X.each_col() % A) + ridge;
+            const arma::mat H = damped(X.t() * (X.each_col() % A));
             arma::vec step;
             if (!arma::solve(step, H, g, arma::solve_opts::likely_sympd)) break;
             const double decrement = arma::dot(g, step);
@@ -98,7 +104,7 @@ static arma::mat mixture_theta_cg(
     for (arma::uword j = 0; j < p; j++) {
         arma::mat block(d, d, arma::fill::zeros);
         for (arma::uword k = 0; k < K; k++) block += Omega[k](j, j) * C[k];
-        blocks_inv[j] = arma::inv_sympd(block);
+        blocks_inv[j] = arma::inv_sympd(damped(block));
     }
     auto precond = [&](const arma::mat & R) {
         arma::mat Z(d, p);
@@ -173,7 +179,8 @@ Rcpp::List optim_mixture_theta_profiled(
                 H += Om[k](j, j) * C[k];
                 r += Om[k](j, j) * G[k].col(j);
             }
-            Theta_new.col(j) = arma::solve(H, r, arma::solve_opts::likely_sympd);
+            Theta_new.col(j) = Theta.col(j) +
+                arma::solve(damped(H), r - H * Theta.col(j), arma::solve_opts::likely_sympd);
         }
     } else if (proportional) {
         const double trace_1 = arma::trace(Om[0]);
@@ -182,7 +189,7 @@ Rcpp::List optim_mixture_theta_profiled(
             const double c_k = arma::trace(Om[k]) / trace_1;
             H += c_k * C[k]; R += c_k * G[k];
         }
-        Theta_new = arma::solve(H, R, arma::solve_opts::likely_sympd);
+        Theta_new = Theta + arma::solve(damped(H), R - H * Theta, arma::solve_opts::likely_sympd);
     } else {
         arma::mat D(d, p, arma::fill::zeros);
         for (arma::uword k = 0; k < K; k++) D += G[k] * Om[k];

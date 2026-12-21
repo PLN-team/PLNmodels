@@ -408,6 +408,40 @@ test_that("PLNmixture: solvers of the M step of the covariate effects", {
     ## the full latent means M_k + X Theta are unchanged
     for (k in 1:K) expect_equal(out$M[[k]] + X %*% out$Theta, M[[k]] + X %*% Theta)
   }
+  ## singular case (a factor with all its levels, no ridge): same means as with contrasts
+  level <- rep(1:3, length.out = n)
+  X_full <- outer(level, 1:3, `==`) + 0; X_contr <- X_full[, -1]
+  Theta_full <- matrix(rnorm(3 * p), 3)
+  M_full  <- lapply(M, `-`, X_full %*% Theta_full)  # the same full latent means for both codings
+  M_contr <- lapply(M, `-`, X_contr %*% Theta)
+  for (case in cases) {
+    full  <- PLNmodels:::optim_mixture_theta_profiled(X_full, tau, M_full, Theta_full, case$Omega, 0, xi,
+                                                      case$diagonal, case$proportional)
+    contr <- PLNmodels:::optim_mixture_theta_profiled(X_contr, tau, M_contr, Theta, case$Omega, 0, xi,
+                                                      case$diagonal, case$proportional)
+    for (k in 1:K) expect_equal(sweep(X_full %*% full$Theta, 2, full$mu[k, ], "+"),
+                                sweep(X_contr %*% contr$Theta, 2, contr$mu[k, ], "+"), tolerance = 1e-6)
+    expect_lt(max(abs(full$Theta - Theta_full)), 100)
+  }
+})
+
+test_that("PLNmixture: the coding of a factor does not matter", {
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  tr$Temp <- cut(tr$Temperature, quantile(tr$Temperature, 0:3 / 3), include.lowest = TRUE)
+  tr$Temp2 <- as.numeric(tr$Temp == levels(tr$Temp)[2]); tr$Temp3 <- as.numeric(tr$Temp == levels(tr$Temp)[3])
+  fit <- function(formula) {
+    set.seed(1)
+    PLNmixture(formula, data = tr, clusters = 1:2,
+               control = PLNmixture_param(covariance = "diagonal", trace = 0))$criteria$loglik
+  }
+  full  <- fit(Abundance ~ 1 + Temp + offset(log(Offset)))
+  contr <- fit(Abundance ~ 1 + Temp2 + Temp3 + offset(log(Offset)))
+  expect_equal(contr, full, tolerance = 1e-5)
+  pln <- PLN(Abundance ~ 1 + Temp + offset(log(Offset)), data = tr,
+             control = PLN_param(covariance = "diagonal", trace = 0))
+  ## rare species drift slowly: the stopping rules differ
+  expect_equal(full[1], pln$loglik, tolerance = 5e-4)
 })
 
 test_that("PLNmixture: with one component and covariates, the PLN model", {
