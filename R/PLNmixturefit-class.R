@@ -52,8 +52,9 @@ PLNmixturefit <-
                "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
                "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
       },
-      ## M step of the tied covariances Sigma_k = lambda_k D (lambda_k = 1 when shared)
-      update_tied_covariances = function() {
+      ## M step of the tied covariances Sigma_k = lambda_k D (lambda_k = 1 when shared), the
+      ## lambda_k of unit geometric mean; D a vector unless full
+      tied_estimate = function() {
         n_k  <- colSums(private$tau)
         full <- private$structure() == "full"
         ## weighted residual covariances (diagonal only, unless full)
@@ -82,11 +83,33 @@ PLNmixturefit <-
             if (done) break
           }
         }
+        scale <- exp(mean(log(lambda)))
+        list(lambda = lambda / scale, D = D * scale)
+      },
+      set_tied = function(tied) {
+        full   <- private$structure() == "full"
+        D      <- tied$D
         names_ <- colnames(r6_private(private$comp[[1]])$M)
         D_inv  <- if (full) solve(D) else diag(1 / D, self$p)
         if (!full) D <- diag(D, self$p)
         dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
-        for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = lambda[k] * D, Omega = D_inv / lambda[k])
+        for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = tied$lambda[k] * D, Omega = D_inv / tied$lambda[k])
+      },
+      ## SQUAREM step (Varadhan and Roland, 2008) on (log lambda, log D), D itself when full
+      tied_extrapolate = function(t0, t1, t2, step_max) {
+        full <- private$structure() == "full"
+        vec  <- function(t) c(log(t$lambda), if (full) as.vector(t$D) else log(t$D))
+        x0 <- vec(t0); r <- vec(t1) - x0; v <- vec(t2) - 2 * vec(t1) + x0
+        alpha <- max(min(-sqrt(sum(r^2) / sum(v^2)), -1), -step_max)
+        if (!is.finite(alpha)) return(list(tied = t2, alpha = -1))
+        repeat {
+          x <- x0 - 2 * alpha * r + alpha^2 * v
+          tied <- list(lambda = exp(x[seq_len(self$k)]), D = x[-seq_len(self$k)])
+          if (full) tied$D <- matrix(tied$D, self$p) else tied$D <- exp(tied$D)
+          if (!full || alpha == -1 || !inherits(try(chol(tied$D), silent = TRUE), "try-error"))
+            return(list(tied = tied, alpha = alpha))
+          alpha <- min((alpha - 1) / 2, -1)
+        }
       },
       ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): kappa sets its weight,
       ## xi is the common mean the mu_k are shrunk towards (estimated). It keeps finite the means of species
@@ -220,6 +243,7 @@ PLNmixturefit <-
         cond <- FALSE; iter <- 1
         objective   <- numeric(config$maxit_out); objective[iter]   <- Inf
         convergence <- numeric(config$maxit_out); convergence[iter] <- NA
+        history <- list(); step_max <- 1
         ## ===========================================
         ## OPTIMISATION
         while (!cond) {
@@ -243,25 +267,47 @@ PLNmixturefit <-
             config_k$ridge_kappa <- private$ridge
             config_k$ridge_xi    <- matrix(private$xi, 1)
           }
-          if (private$tied()) private$update_tied_covariances()
-          for (k in seq.int(self$k))
-            self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config_k)
-
-          ## ---------------------------------------------------
-          ## E - STEP
-          ## UPDATE THE POSTERIOR PROBABILITIES
-          if (self$k > 1) { # only needed when at least 2 components!
-            private$tau <-
-              sapply(private$comp, function(comp) comp$loglik_vec) %>% # Jik
-              sweep(2, log(self$mixtureParam), "+") %>% # computation in log space
-              apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
-              t() %>% .check_boundaries()   # bound away probabilities from 0/1
+          ## components, then E step (posterior probabilities)
+          fit_components <- function() {
+            for (k in seq.int(self$k))
+              self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config_k)
+            if (self$k > 1) {
+              private$tau <-
+                sapply(private$comp, function(comp) comp$loglik_vec) %>% # Jik
+                sweep(2, log(self$mixtureParam), "+") %>% # computation in log space
+                apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
+                t() %>% .check_boundaries()   # bound away probabilities from 0/1
+            }
           }
+          extrapolated <- FALSE
+          if (private$tied()) {
+            ## every third M step of the tied covariances is extrapolated (SQUAREM), and
+            ## replaced by the plain one if the bound decreases
+            tied <- private$tied_estimate()
+            history <- c(history, list(tied))
+            if (length(history) == 3) {
+              saved <- list(comp = lapply(private$comp, function(C) C$clone(deep = TRUE)), tau = private$tau)
+              ext <- do.call(private$tied_extrapolate, c(unname(history), step_max = step_max))
+              private$set_tied(ext$tied)
+              fit_components()
+              history <- list(); extrapolated <- TRUE
+              if (-self$pen_loglik > objective[iter - 1]) {
+                private$comp <- saved$comp; private$tau <- saved$tau
+                private$set_tied(tied)
+                fit_components()
+                extrapolated <- FALSE
+                step_max <- max(1, step_max / 4)
+              } else if (ext$alpha == -step_max) step_max <- 4 * step_max
+            } else {
+              private$set_tied(tied)
+              fit_components()
+            }
+          } else fit_components()
 
           ## Assess convergence
           objective[iter]   <- -self$pen_loglik
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
-          if ((convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
+          if ((!extrapolated && convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
 
         }
 

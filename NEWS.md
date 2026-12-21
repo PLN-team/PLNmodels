@@ -2,7 +2,8 @@
 
 ## Improvements
 
-* `PLNmixture()` with covariates: faster fits, reaching better bounds.
+* `PLNmixture()` with covariates or tied covariances (the default): faster fits, reaching
+  better bounds.
 * `PLNmixture()`: fits no longer depend on the coding of factors (contrasts or not). The
   initial clusterings may change slightly, also without covariates.
 

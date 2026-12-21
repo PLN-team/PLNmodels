@@ -410,8 +410,10 @@ With covariates, this reaches better bounds than the former step on the Poisson 
 alone, about 10 times faster (oaks, trichoptera). When the covariance matrices are tied across
 the components (shared, or proportional as in the default model), the components are
 fitted at fixed covariance, and the tied matrices are updated in closed form at the start
-of each EM iteration; the EM loop then needs more iterations, and the final polish below
-matters more.
+of each EM iteration. This alternation converges slowly (as an EM algorithm): every third
+update of the tied matrices is extrapolated (SQUAREM, on the logarithms of the scale
+factors and of a diagonal matrix), and replaced by the plain one if the bound decreases,
+which divides the number of iterations by 2 to 5.
 
 The EM loop only reaches a local optimum, which depends on the starting clustering.
 `PLNmixture()` therefore fits the collection (one model per number of clusters) from two

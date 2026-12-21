@@ -457,3 +457,18 @@ test_that("PLNmixture: with one component and covariates, the PLN model", {
     expect_equal(mix$models[[1]]$loglik, pln$loglik, tolerance = 1e-4)
   }
 })
+
+test_that("PLNmixture: accelerated fits with tied covariances", {
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  for (covariance in c("diagonal_proportional", "full_shared")) {
+    set.seed(1)
+    fam <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = tr, clusters = 1:2,
+                      control = PLNmixture_param(covariance = covariance, trace = 0))
+    for (model in fam$models) {
+      ## the bound never decreases, and converges well before maxit_out
+      expect_true(all(diff(model$optim_par$objective) <= 1e-8 * abs(model$optim_par$objective[-1])))
+      expect_lt(model$optim_par$outer_iterations, 120)
+    }
+  }
+})
