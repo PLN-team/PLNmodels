@@ -13,6 +13,14 @@ nlopt_optimize_genetic_modeling <- function(init_parameters, Y, X, O, w, C, conf
     .Call('_PLNmodels_nlopt_optimize_genetic_modeling', PACKAGE = 'PLNmodels', init_parameters, Y, X, O, w, C, configuration)
 }
 
+optim_mixture_theta_poisson <- function(X, Y, O, tau, M, S2, Theta, maxit = 50L, tol = 1e-12) {
+    .Call('_PLNmodels_optim_mixture_theta_poisson', PACKAGE = 'PLNmodels', X, Y, O, tau, M, S2, Theta, maxit, tol)
+}
+
+optim_mixture_theta_profiled <- function(X, tau, M, Theta, Omega, kappa, xi, diagonal, proportional) {
+    .Call('_PLNmodels_optim_mixture_theta_profiled', PACKAGE = 'PLNmodels', X, tau, M, Theta, Omega, kappa, xi, diagonal, proportional)
+}
+
 zipln_vloglik <- function(Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y) {
     .Call('_PLNmodels_zipln_vloglik', PACKAGE = 'PLNmodels', Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y)
 }

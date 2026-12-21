@@ -56,6 +56,44 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// optim_mixture_theta_poisson
+arma::mat optim_mixture_theta_poisson(const arma::mat& X, const arma::mat& Y, const arma::mat& O, const arma::mat& tau, const Rcpp::List& M, const Rcpp::List& S2, const arma::mat& Theta, int maxit, double tol);
+RcppExport SEXP _PLNmodels_optim_mixture_theta_poisson(SEXP XSEXP, SEXP YSEXP, SEXP OSEXP, SEXP tauSEXP, SEXP MSEXP, SEXP S2SEXP, SEXP ThetaSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type O(OSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type M(MSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type S2(S2SEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Theta(ThetaSEXP);
+    Rcpp::traits::input_parameter< int >::type maxit(maxitSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(optim_mixture_theta_poisson(X, Y, O, tau, M, S2, Theta, maxit, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
+// optim_mixture_theta_profiled
+Rcpp::List optim_mixture_theta_profiled(const arma::mat& X, const arma::mat& tau, const Rcpp::List& M, const arma::mat& Theta, const Rcpp::List& Omega, double kappa, const arma::rowvec& xi, bool diagonal, bool proportional);
+RcppExport SEXP _PLNmodels_optim_mixture_theta_profiled(SEXP XSEXP, SEXP tauSEXP, SEXP MSEXP, SEXP ThetaSEXP, SEXP OmegaSEXP, SEXP kappaSEXP, SEXP xiSEXP, SEXP diagonalSEXP, SEXP proportionalSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type M(MSEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type Theta(ThetaSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type Omega(OmegaSEXP);
+    Rcpp::traits::input_parameter< double >::type kappa(kappaSEXP);
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type xi(xiSEXP);
+    Rcpp::traits::input_parameter< bool >::type diagonal(diagonalSEXP);
+    Rcpp::traits::input_parameter< bool >::type proportional(proportionalSEXP);
+    rcpp_result_gen = Rcpp::wrap(optim_mixture_theta_profiled(X, tau, M, Theta, Omega, kappa, xi, diagonal, proportional));
+    return rcpp_result_gen;
+END_RCPP
+}
 // zipln_vloglik
 arma::vec zipln_vloglik(const arma::mat& Y, const arma::mat& X, const arma::mat& O, const arma::mat& Pi, const arma::mat& Omega, const arma::mat& B, const arma::mat& R, const arma::mat& M, const arma::mat& S2, const arma::mat& logfact_Y);
 RcppExport SEXP _PLNmodels_zipln_vloglik(SEXP YSEXP, SEXP XSEXP, SEXP OSEXP, SEXP PiSEXP, SEXP OmegaSEXP, SEXP BSEXP, SEXP RSEXP, SEXP MSEXP, SEXP S2SEXP, SEXP logfact_YSEXP) {
@@ -583,6 +621,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_PLNmodels_cpp_graphical_lasso", (DL_FUNC) &_PLNmodels_cpp_graphical_lasso, 8},
     {"_PLNmodels_cpp_test_nlopt", (DL_FUNC) &_PLNmodels_cpp_test_nlopt, 0},
     {"_PLNmodels_nlopt_optimize_genetic_modeling", (DL_FUNC) &_PLNmodels_nlopt_optimize_genetic_modeling, 7},
+    {"_PLNmodels_optim_mixture_theta_poisson", (DL_FUNC) &_PLNmodels_optim_mixture_theta_poisson, 9},
+    {"_PLNmodels_optim_mixture_theta_profiled", (DL_FUNC) &_PLNmodels_optim_mixture_theta_profiled, 9},
     {"_PLNmodels_zipln_vloglik", (DL_FUNC) &_PLNmodels_zipln_vloglik, 10},
     {"_PLNmodels_optim_zipln_Omega_full", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_full, 4},
     {"_PLNmodels_optim_zipln_Omega_spherical", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_spherical, 4},

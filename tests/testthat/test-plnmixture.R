@@ -373,24 +373,41 @@ test_that("PLNmixture and PLNPCA give the same models on one or two workers", {
 
 test_that("PLNmixture: solvers of the M step of the covariate effects", {
   set.seed(1)
-  ## batched Cholesky solves
-  for (d in 1:3) {
-    H <- array(0, c(d, d, 4)); for (j in 1:4) H[, , j] <- crossprod(matrix(rnorm(3 * d * d), 3 * d))
-    g <- matrix(rnorm(4 * d), d)
-    expect_equal(PLNmodels:::batched_spd_solve(H, g), sapply(1:4, function(j) solve(H[, , j], g[, j])) |> matrix(d))
-  }
-  ## Poisson step: one Poisson regression with offsets per species
+  ## Poisson step: one Poisson regression with offsets per species (one component, tau = 1,
+  ## so that tau_A = exp(M)); a missing count is left out
   n <- 60; X <- cbind(rnorm(n), rbinom(n, 1, .5))
-  tau_A <- matrix(exp(rnorm(n * 3)), n); tau_Y <- matrix(rpois(n * 3, 2), n)
-  glm_fit <- sapply(1:3, function(j) coef(glm(tau_Y[, j] ~ 0 + X + offset(log(tau_A[, j])), family = poisson)))
-  expect_equal(unname(PLNmodels:::newton_poisson_offset(X, tau_A, tau_Y, matrix(0, 2, 3))), unname(glm_fit), tolerance = 1e-6)
-  ## profiled step with distinct full precisions: sum_k C_k Theta Omega_k = sum_k G_k Omega_k
-  d <- 2; p <- 6
-  C <- replicate(3, crossprod(matrix(rnorm(20 * d), 20)), simplify = FALSE)
-  Omega <- replicate(3, crossprod(matrix(rnorm(10 * p), 10)) / 10 + diag(.1, p), simplify = FALSE)
-  G <- replicate(3, matrix(rnorm(d * p), d), simplify = FALSE)
-  direct <- solve(Reduce(`+`, Map(kronecker, Omega, C)), as.vector(Reduce(`+`, Map(`%*%`, G, Omega))))
-  expect_equal(as.vector(PLNmodels:::profile_theta_cg(C, G, Omega, matrix(0, d, p))), direct, tolerance = 1e-8)
+  tau_A <- matrix(exp(rnorm(n * 3)), n); Y <- matrix(rpois(n * 3, 2), n); Y[5, 2] <- NA
+  glm_fit <- sapply(1:3, function(j) coef(glm(Y[, j] ~ 0 + X + offset(log(tau_A[, j])), family = poisson)))
+  newton <- PLNmodels:::optim_mixture_theta_poisson(X, Y, matrix(0, n, 3), matrix(1, n, 1),
+                                                    list(log(tau_A)), list(matrix(0, n, 3)), matrix(0, 2, 3))
+  expect_equal(newton, unname(glm_fit), tolerance = 1e-6)
+  ## profiled step: sum_k C_k Theta Omega_k = sum_k G_k Omega_k, solved directly
+  d <- 2; p <- 6; K <- 3; n <- 40; kappa <- .5; xi <- rnorm(p)
+  X <- cbind(rnorm(n), rbinom(n, 1, .5)); tau <- prop.table(matrix(runif(n * K), n), 1)
+  M <- replicate(K, matrix(rnorm(n * p), n), simplify = FALSE); Theta <- matrix(rnorm(d * p), d)
+  direct <- function(Omega) {
+    n_k <- colSums(tau) + kappa
+    F <- lapply(M, `+`, X %*% Theta)
+    a <- lapply(1:K, function(k) (crossprod(tau[, k], F[[k]]) + kappa * xi) / n_k[k])
+    C <- lapply(1:K, function(k) crossprod(X, tau[, k] * X) - tcrossprod(crossprod(X, tau[, k])) / n_k[k])
+    G <- lapply(1:K, function(k) crossprod(X, tau[, k] * sweep(F[[k]], 2, a[[k]])))
+    Th <- matrix(solve(Reduce(`+`, Map(kronecker, Omega, C)), as.vector(Reduce(`+`, Map(`%*%`, G, Omega)))), d)
+    list(Theta = Th, mu = t(sapply(1:K, function(k) a[[k]] - crossprod(tau[, k], X %*% Th) / n_k[k])))
+  }
+  Omega_full <- replicate(K, crossprod(matrix(rnorm(10 * p), 10)) / 10 + diag(.1, p), simplify = FALSE)
+  cases <- list(
+    list(Omega = Omega_full, diagonal = FALSE, proportional = FALSE),
+    list(Omega = lapply(Omega_full, function(O) diag(diag(O))), diagonal = TRUE, proportional = FALSE),
+    list(Omega = lapply(1:K, function(k) k * Omega_full[[1]]), diagonal = FALSE, proportional = TRUE))
+  for (case in cases) {
+    out <- PLNmodels:::optim_mixture_theta_profiled(X, tau, M, Theta, case$Omega, kappa, xi,
+                                                    case$diagonal, case$proportional)
+    ref <- direct(case$Omega)
+    expect_equal(out$Theta, ref$Theta, tolerance = 1e-8)
+    expect_equal(out$mu, ref$mu, tolerance = 1e-8)
+    ## the full latent means M_k + X Theta are unchanged
+    for (k in 1:K) expect_equal(out$M[[k]] + X %*% out$Theta, M[[k]] + X %*% Theta)
+  }
 })
 
 test_that("PLNmixture: with one component and covariates, the PLN model", {
