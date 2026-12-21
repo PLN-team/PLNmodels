@@ -69,6 +69,13 @@ model) can be specified in the formula RHS using the pipe
 the model from those for the Zero-Inflation part. Note that different
 covariates can be used for each part.
 
+Missing counts (`NA`) are treated as missing at random (see the section
+"Missing counts" of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md)): a
+missing count is not a zero, it is left out of the Poisson part of the
+bound and of the estimation of the zero inflation, and its posterior
+probability of being a structural zero stays at the prior value.
+
 ## See also
 
 The class

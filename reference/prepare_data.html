@@ -93,7 +93,8 @@ a covariate data frame in the most comprehensive way and (ii) computes offsets f
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The function also reports, in a message, the species that are absent from all the samples of a level of a factor covariate while present elsewhere, beyond what chance would explain: see <code><a href="structural_zeros.html">structural_zeros()</a></code>, which is run on all the factor, character and logical columns of <code>covariates</code>. Nothing is removed from the data.</p>
+    <p>Missing counts (<code>NA</code>) are kept, with a message: <code><a href="PLN.html">PLN()</a></code> and the models built on it treat them as missing at random (see the section "Missing counts" of <code><a href="PLN.html">PLN()</a></code>). The offsets are computed on the observed counts (see <code><a href="compute_offset.html">compute_offset()</a></code>), and the samples without any positive count are dropped.</p>
+<p>The function also reports, in a message, the species that are absent from all the samples of a level of a factor covariate while present elsewhere, beyond what chance would explain: see <code><a href="structural_zeros.html">structural_zeros()</a></code>, which is run on all the factor, character and logical columns of <code>covariates</code>. Nothing is removed from the data.</p>
     </div>
     <div class="section level2">
     <h2 id="note">Note<a class="anchor" aria-label="anchor" href="#note"></a></h2>

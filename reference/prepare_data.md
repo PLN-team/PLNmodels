@@ -61,6 +61,15 @@ component "Abundance") and an offset vector/matrix (in component
 
 ## Details
 
+Missing counts (`NA`) are kept, with a message:
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) and the
+models built on it treat them as missing at random (see the section
+"Missing counts" of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md)). The
+offsets are computed on the observed counts (see
+[`compute_offset()`](https://pln-team.github.io/PLNmodels/reference/compute_offset.md)),
+and the samples without any positive count are dropped.
+
 The function also reports, in a message, the species that are absent
 from all the samples of a level of a factor covariate while present
 elsewhere, beyond what chance would explain: see

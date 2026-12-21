@@ -84,6 +84,23 @@ for details.</p></dd>
     <p>an R6 object with class <code><a href="PLNfit.html">PLNfit</a></code></p>
     </div>
     <div class="section level2">
+    <h2 id="missing-counts">Missing counts<a class="anchor" aria-label="anchor" href="#missing-counts"></a></h2>
+
+
+<p>The counts may have missing values (<code>NA</code>), assumed missing at random. They are left out
+of the Poisson part of the variational bound, while the latent Gaussian vector of each
+sample stays complete: its variational distribution on a missing cell follows from the
+covariance and from the observed cells of the sample. Every covariance model and the
+<code>"builtin"</code> and <code>"nlopt"</code> backends handle them, as do <code><a href="PLNLDA.html">PLNLDA()</a></code>, <code><a href="PLNmixture.html">PLNmixture()</a></code>,
+<code><a href="PLNnetwork.html">PLNnetwork()</a></code>, <code><a href="ZIPLN.html">ZIPLN()</a></code> and <code><a href="ZIPLNnetwork.html">ZIPLNnetwork()</a></code>; <code><a href="PLNPCA.html">PLNPCA()</a></code> and the <code>"torch"</code> backend do
+not yet. In the zero-inflated models, a missing count is not a zero: its zero-inflation
+probability stays at its prior value and it is left out of the estimation of the
+zero inflation. The log-likelihood, the criteria and the variance estimators only count
+the observed cells; <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> gives the expected counts of the missing ones. The
+offsets computed by <code><a href="prepare_data.html">prepare_data()</a></code> and <code><a href="compute_offset.html">compute_offset()</a></code> only use the observed
+counts.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>The class <code><a href="PLNfit.html">PLNfit</a></code> and the configuration function <code><a href="PLN_param.html">PLN_param()</a></code></p></div>
     </div>

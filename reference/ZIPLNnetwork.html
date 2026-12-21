@@ -115,6 +115,10 @@ for details.</p></dd>
     <p>Covariates for the Zero-Inflation parameter (using a logistic regression model) can be specified in the formula RHS using the pipe
 (<code>~ PLN effect | ZI effect</code>) to separate covariates for the PLN part of the model from those for the Zero-Inflation part.
 Note that different covariates can be used for each part.</p>
+<p>Missing counts (<code>NA</code>) are treated as missing at random (see the section "Missing counts"
+of <code><a href="PLN.html">PLN()</a></code>): a missing count is not a zero, it is left out of the Poisson part of the
+bound and of the estimation of the zero inflation, and its posterior probability of
+being a structural zero stays at the prior value.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

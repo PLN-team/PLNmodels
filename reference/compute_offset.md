@@ -67,8 +67,14 @@ become instable for high quantiles (limited count variations both within
 and across samples) and/or one sample has less than two positive counts,
 (ii) RLE fails when there are no common species across all samples
 (unless `type == "poscounts"` has been specified) and (iii) GMPR fails
-if a sample does not share any species with all other samples. TMM code
-between two libraries is simplified and adapted from M. Robinson
+if a sample does not share any species with all other samples. Missing
+counts (`NA`) are left out: TSS is then the maximum likelihood estimate
+of the total counts N in the Poisson model Y_ij ~ P(N_i p_j), sum_j p_j
+= 1, fitted on the observed counts (it reduces to the row sums without
+missing counts), so that a sample is not penalized for missing an
+abundant species; GMPR, RLE, CSS and TMM compare the samples on the
+species they share; Wrench is not available. TMM code between two
+libraries is simplified and adapted from M. Robinson
 (edgeR:::.calcFactorTMM). The final output is however different from the
 one produced by edgeR:::.calcFactorTMM as they are intended to be used
 as such in the model (whereas they need to be multiplied by sequencing

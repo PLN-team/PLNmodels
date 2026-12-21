@@ -45,6 +45,26 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="plnmodels-development-version">PLNmodels (development version)<a class="anchor" aria-label="anchor" href="#plnmodels-development-version"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/prepare_data.html">prepare_data()</a></code> keeps the missing counts (<code>NA</code>), with a message, instead of replacing them with 0 (an <code>NA</code> was then taken as an observed zero).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<ul><li>
+<strong>Missing counts</strong> (<code>NA</code>, assumed missing at random) in <code><a href="../reference/PLN.html">PLN()</a></code>, every covariance model, <code><a href="../reference/PLNLDA.html">PLNLDA()</a></code>, <code><a href="../reference/PLNmixture.html">PLNmixture()</a></code>, <code><a href="../reference/PLNnetwork.html">PLNnetwork()</a></code>, <code><a href="../reference/ZIPLN.html">ZIPLN()</a></code> and <code><a href="../reference/ZIPLNnetwork.html">ZIPLNnetwork()</a></code>, backends <code>"builtin"</code> and <code>"nlopt"</code>. They are left out of the likelihood, and <code><a href="https://rdrr.io/r/stats/fitted.values.html" class="external-link">fitted()</a></code> gives their expected values. In the zero-inflated models, a missing count is not a zero: it is also left out of the estimation of the zero inflation. The variance estimators, the tests and the criteria only count the observed counts. <code><a href="../reference/PLNPCA.html">PLNPCA()</a></code> and the <code>"torch"</code> backend stop with an informative error. Fits without missing counts are unchanged.</li>
+<li>
+<code><a href="../reference/compute_offset.html">compute_offset()</a></code> and <code><a href="../reference/prepare_data.html">prepare_data()</a></code> compute the offsets on the observed counts. With missing counts, TSS estimates the total count of a sample by maximum likelihood (it reduces to the row sums otherwise), so that a sample missing an abundant species is not given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they share; Wrench stops with an error.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> and <code><a href="../reference/predict_cond.html">predict_cond()</a></code> failed with responses when the formula had an offset.</li>
+</ul></div>
+</div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.4.0" id="plnmodels-140">PLNmodels 1.4.0<a class="anchor" aria-label="anchor" href="#plnmodels-140"></a></h2>
 <p>Most fits change in this version: better optimizers by default, network penalties on the correlation scale, and new tools for the uncertainty of the regression coefficients. Each breaking change says how to get the former behavior back.</p>
 <div class="section level3">
