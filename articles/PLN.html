@@ -688,8 +688,8 @@ the estimator of our choice:</p>
 <div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, parm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Hym_Wind"</span>, <span class="st">"Ced_Wind"</span><span class="op">)</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##               2.5 %      97.5 %</span></span>
-<span><span class="co">## Hym_Wind -0.3717222 -0.08343935</span></span>
-<span><span class="co">## Ced_Wind -0.3154313 -0.01415813</span></span></code></pre>
+<span><span class="co">## Hym_Wind -0.3717213 -0.08344023</span></span>
+<span><span class="co">## Ced_Wind -0.3154347 -0.01415468</span></span></code></pre>
 <p><code><a href="../reference/test_coefficients.html">test_coefficients()</a></code> gives, for each coefficient, its
 Wald test, with p-values adjusted for multiple testing
 (Benjamini-Hochberg by default). <code><a href="../reference/test_coefficients.html">test_covariates()</a></code> tests,
@@ -701,24 +701,24 @@ species observed in fewer than 10 samples are left out of this test
 <code class="sourceCode R"><span><span class="va">tests</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/test_coefficients.html">test_coefficients</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">tests</span><span class="op">[</span><span class="va">tests</span><span class="op">$</span><span class="va">covariate</span> <span class="op">==</span> <span class="st">"Wind"</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##          species covariate    estimate  std.error  statistic n_nonzero</span></span>
-<span><span class="co">## Che_Wind     Che      Wind -0.49022321 0.16124817 -3.0401784         3</span></span>
-<span><span class="co">## Hyc_Wind     Hyc      Wind -0.03779914 0.18540358 -0.2038749         3</span></span>
-<span><span class="co">## Hym_Wind     Hym      Wind -0.22758077 0.07354289 -3.0945311        43</span></span>
-<span><span class="co">## Hys_Wind     Hys      Wind -0.57445164 0.16265784 -3.5316567         6</span></span>
-<span><span class="co">## Psy_Wind     Psy      Wind  0.03534450 0.01136197  3.1107724        49</span></span>
-<span><span class="co">## Aga_Wind     Aga      Wind -0.02414552 0.08251487 -0.2926202        25</span></span>
+<span><span class="co">## Che_Wind     Che      Wind -0.49022321 0.16124845 -3.0401731         3</span></span>
+<span><span class="co">## Hyc_Wind     Hyc      Wind -0.03779914 0.18539936 -0.2038796         3</span></span>
+<span><span class="co">## Hym_Wind     Hym      Wind -0.22758077 0.07354244 -3.0945501        43</span></span>
+<span><span class="co">## Hys_Wind     Hys      Wind -0.57445164 0.16269428 -3.5308656         6</span></span>
+<span><span class="co">## Psy_Wind     Psy      Wind  0.03534450 0.01136119  3.1109852        49</span></span>
+<span><span class="co">## Aga_Wind     Aga      Wind -0.02414552 0.08251408 -0.2926230        25</span></span>
 <span><span class="co">##               p.value   p.adjusted</span></span>
-<span><span class="co">## Che_Wind 0.0023643806 0.0038280449</span></span>
-<span><span class="co">## Hyc_Wind 0.8384512217 0.8908544231</span></span>
-<span><span class="co">## Hym_Wind 0.0019712424 0.0033511121</span></span>
-<span><span class="co">## Hys_Wind 0.0004129651 0.0007800451</span></span>
-<span><span class="co">## Psy_Wind 0.0018659868 0.0033391344</span></span>
-<span><span class="co">## Aga_Wind 0.7698124689 0.8724541314</span></span></code></pre>
+<span><span class="co">## Che_Wind 0.0023644224 0.0038281124</span></span>
+<span><span class="co">## Hyc_Wind 0.8384475967 0.8908505714</span></span>
+<span><span class="co">## Hym_Wind 0.0019711163 0.0033508978</span></span>
+<span><span class="co">## Hys_Wind 0.0004142021 0.0007823817</span></span>
+<span><span class="co">## Psy_Wind 0.0018646427 0.0033367290</span></span>
+<span><span class="co">## Aga_Wind 0.7698103075 0.8724516818</span></span></code></pre>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/test_coefficients.html">test_covariates</a></span><span class="op">(</span><span class="va">myPLN_wind</span>, estimator <span class="op">=</span> <span class="st">"jackknife"</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">##     covariate      p.value method n_species</span></span>
-<span><span class="co">## 1 (Intercept) 3.419352e-62  simes        11</span></span>
-<span><span class="co">## 2        Wind 1.084183e-02  simes        11</span></span></code></pre>
+<span><span class="co">## 1 (Intercept) 3.413599e-62  simes        11</span></span>
+<span><span class="co">## 2        Wind 1.084114e-02  simes        11</span></span></code></pre>
 </div>
 <div class="section level3">
 <h3 id="covariance-models-full-diagonal-spherical">Covariance models (full, diagonal, spherical)<a class="anchor" aria-label="anchor" href="#covariance-models-full-diagonal-spherical"></a>
@@ -857,10 +857,10 @@ covariate, which gives a slight improvement.</p>
 </tr>
 <tr class="odd">
 <td align="right">51</td>
-<td align="right">-1072.799</td>
-<td align="right">-1172.040</td>
-<td align="right">-1123.799</td>
-<td align="right">-1599.952</td>
+<td align="right">-1072.791</td>
+<td align="right">-1172.033</td>
+<td align="right">-1123.791</td>
+<td align="right">-1582.574</td>
 </tr>
 </tbody>
 </table>

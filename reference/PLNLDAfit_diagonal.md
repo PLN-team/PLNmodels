@@ -143,7 +143,7 @@ print(myPLNLDA)
 #> Linear Discriminant Analysis for Poisson Lognormal distribution
 #> ==================================================================
 #>  nb_param   loglik       BIC       AIC       ICL
-#>       221 -999.677 -1429.724 -1220.677 -1490.828
+#>       221 -999.678 -1429.724 -1220.678 -1490.853
 #> ==================================================================
 #> * Useful fields
 #>     $model_par, $latent, $latent_pos, $var_par, $optim_par

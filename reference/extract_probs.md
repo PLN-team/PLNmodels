@@ -100,7 +100,7 @@ nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
     sparsifying penalty = 0.06348314 
     sparsifying penalty = 0.05863753 
     sparsifying penalty = 0.05416178 
-    sparsifying penalty = 0.05002766 
+    sparsifying penalty = 0.05002765 
     sparsifying penalty = 0.04620909 
     sparsifying penalty = 0.04268199 
     sparsifying penalty = 0.03942411 
@@ -159,10 +159,10 @@ library(igraph)
 #>     union
 E(g)$prob <- probs[as_ids(E(g))]
 g
-#> IGRAPH 3301a87 UNW- 17 18 -- 
+#> IGRAPH 9281651 UNW- 17 18 -- 
 #> + attr: name (v/c), label (v/c), label.cex (v/n), size (v/n),
 #> | label.color (v/c), weight (e/n), width (e/n), color (e/c), prob (e/n)
-#> + edges from 3301a87 (vertex names):
+#> + edges from 9281651 (vertex names):
 #>  [1] Hym--Psy Hym--Aga Hym--Ced Hym--All Hym--Hsp Hym--Sta Psy--Ced Psy--Han
 #>  [9] Psy--Hsp Psy--Sta Aga--All Aga--Hfo Aga--Hsp Aga--Sta Ced--Sta Set--All
 #> [17] Set--Hsp Hfo--Hsp
