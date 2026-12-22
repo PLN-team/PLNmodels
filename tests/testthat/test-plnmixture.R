@@ -445,8 +445,7 @@ test_that("PLNmixture: the coding of a factor does not matter", {
 })
 
 test_that("PLNmixture: with one component and covariates, the PLN model", {
-  ## the effects of the covariates used to zigzag with the latent means (6 to 8 below the
-  ## bound of PLN on the whole trichoptera data set, at 199 iterations)
+  ## the covariate effects and the latent means must not zigzag
   data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
   tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
   formula <- Abundance ~ 1 + Temperature + Wind + offset(log(Offset))

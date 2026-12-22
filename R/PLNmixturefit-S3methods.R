@@ -56,8 +56,8 @@ plot.PLNmixturefit <-
 #' @param object an R6 object with class [`PLNmixturefit`]
 #' @param newdata A data frame in which to look for variables, offsets and counts with which to predict.
 #' @param type The type of prediction required. The default `posterior` are posterior probabilities for each group ,
-#'  `response` is the group with maximal posterior probability and `latent` is the averaged latent in the latent space,
-#'  with weights equal to the posterior probabilities.
+#'  `response` is the group with maximal posterior probability and `position` is the averaged latent position
+#'  (without offsets nor covariate effects), with weights equal to the posterior probabilities.
 #' @param prior User-specified prior group probabilities in the new data. The default uses a uniform prior.
 #' @param control a list-like structure for controlling the fit. See [PLNmixture_param()] for details.
 #' @param ... additional parameters for S3 compatibility. Not used
@@ -132,12 +132,13 @@ fitted.PLNmixturefit <- function(object, ...) {
 #' Extract variance-covariance of residuals 'Sigma'
 #'
 #' @name sigma.PLNmixturefit
-#' @description Extract the variance-covariance matrix of the residuals, usually noted \deqn{\Sigma} in PLN models. This captures the correlation between the species in the latent space.
-#' or PLNmixture, it is a weighted mean of the variance-covariance matrices of each component.
+#' @description Extract the variance-covariance matrices of the residuals, usually noted \deqn{\Sigma} in PLN models,
+#' one per component of the mixture. They capture the correlations between the species in the latent space.
 #'
 #' @inheritParams coef.PLNmixturefit
 #'
-#' @return A semi definite positive matrix of size p, assuming there are p species in the model.
+#' @return A list of semi definite positive matrices of size p, one per component, assuming there are p species in
+#' the model.
 #'
 #' @export
 #'

@@ -1,41 +1,8 @@
-# PLNmodels (development version)
-
-## Breaking changes
-
-* `prepare_data()` keeps the missing counts (`NA`), with a message, instead of replacing
-  them with 0 (an `NA` was then taken as an observed zero).
-
-## New features
-
-* **Missing counts** (`NA`, assumed missing at random) in `PLN()`, every covariance model,
-  `PLNLDA()`, `PLNmixture()`, `PLNnetwork()`, `ZIPLN()` and `ZIPLNnetwork()`, backends
-  `"builtin"` and `"nlopt"`. They are left out of the likelihood, and `fitted()` gives
-  their expected values. In the zero-inflated models, a missing count is not a zero: it is
-  also left out of the estimation of the zero inflation. The variance estimators, the
-  tests and the criteria only count the observed counts. `PLNPCA()` and the `"torch"`
-  backend stop with an informative error. Fits without missing counts are unchanged.
-* `compute_offset()` and `prepare_data()` compute the offsets on the observed counts. With
-  missing counts, TSS estimates the total count of a sample by maximum likelihood (it
-  reduces to the row sums otherwise), so that a sample missing an abundant species is not
-  given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they
-  share; Wrench stops with an error.
-
-## Improvements
-
-* `PLNmixture()` with covariates or tied covariances (the default): faster fits, reaching
-  better bounds.
-* `PLNmixture()`: fits no longer depend on the coding of factors (contrasts or not). The
-  initial clusterings may change slightly, also without covariates.
-
-## Bug fixes
-
-* `predict()` and `predict_cond()` failed with responses when the formula had an offset.
-
 # PLNmodels 1.4.0
 
 Most fits change in this version: better optimizers by default, network penalties on the
-correlation scale, and new tools for the uncertainty of the regression coefficients. Each
-breaking change says how to get the former behavior back.
+correlation scale, missing counts, and new tools for the uncertainty of the regression
+coefficients. Each breaking change says how to get the former behavior back.
 
 ## Breaking changes
 
@@ -139,6 +106,28 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   by repeated passes of splits and merges (`it_smooth = 2`) that keep the components left
   unchanged and only fit the most promising candidates (`max_candidates = 5`); the models
   kept are polished at the end. Bounds are better, and depend less on the random seed.
+* **Faster fits with covariates or tied covariances**, reaching better bounds. Fits no
+  longer depend on the coding of factors (contrasts or not).
+
+### `prepare_data()`
+
+* `prepare_data()` keeps the missing counts (`NA`), with a message, instead of replacing
+  them with 0 (an `NA` was then taken as an observed zero).
+
+## Missing counts
+
+* **Missing counts** (`NA`, assumed missing at random) in `PLN()`, every covariance model,
+  `PLNLDA()`, `PLNmixture()`, `PLNnetwork()`, `ZIPLN()` and `ZIPLNnetwork()`, backends
+  `"builtin"` and `"nlopt"`. They are left out of the likelihood, and `fitted()` gives
+  their expected values. In the zero-inflated models, a missing count is not a zero: it is
+  also left out of the estimation of the zero inflation. The variance estimators, the
+  tests and the criteria only count the observed counts. `PLNPCA()` and the `"torch"`
+  backend stop with an informative error. Fits without missing counts are unchanged.
+* `compute_offset()` and `prepare_data()` compute the offsets on the observed counts. With
+  missing counts, TSS estimates the total count of a sample by maximum likelihood (it
+  reduces to the row sums otherwise), so that a sample missing an abundant species is not
+  given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they
+  share; Wrench stops with an error.
 
 ## Uncertainty of the regression coefficients
 
@@ -201,7 +190,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * The variational variance of the off-diagonal entries of `Omega` was wrong.
 * `PLNmixture()` failed when given its initial clusterings (`init_cl`).
 * `predict()` of a `PLNmixturefit` ignored the effect of the covariates when there was only
-  one. `PLNmixture()` failed with a formula stored in a variable, e.g. inside a function.
+  one, and stopped its iterations on a wrong criterion. `PLNmixture()` failed with a
+  formula stored in a variable, e.g. inside a function.
+* `predict()` and `predict_cond()` failed with responses when the formula had an offset.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 * A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from

@@ -68,7 +68,6 @@ The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefit]{PLN
       \item{\code{offsets}}{the matrix of offsets common to every models}
       \item{\code{formula}}{model formula used for fitting, extracted from the formula in the upper-level call}
       \item{\code{control}}{a list for controlling the optimization. See details.}
-      \item{\code{control}}{a list for controlling the optimization. See details.}
     }
     \if{html}{\out{</div>}}
   }

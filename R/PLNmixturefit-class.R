@@ -3,17 +3,15 @@
 #' @description The function \code{\link{PLNmixture}} produces a collection of models which are instances of object with class \code{PLNmixturefit}.
 #' A \code{PLNmixturefit} (say, with k components) is itself a collection of k \code{PLNfit}.
 #'
-#' This class comes with a set of methods, some of them being useful for the user:
-#' See the documentation for ...
+#' This class comes with a set of methods, some of them being useful for the user: see the documentation of
+#' [predict.PLNmixturefit()], [coef.PLNmixturefit()], [sigma.PLNmixturefit()] and [plot.PLNmixturefit()].
 #'
 #' @param responses the matrix of responses common to every models
 #' @param covariates the matrix of covariates common to every models
 #' @param offsets the matrix of offsets common to every models
 #' @param weights an optional vector of observation weights to be used in the fitting process.
 #' @param control a list for controlling the optimization.
-#' @param clusters the dimensions of the successively fitted models
 #' @param formula model formula used for fitting, extracted from the formula in the upper-level call
-#' @param cluster the number of clusters of the current model
 #' @param nullModel null model used for approximate R2 computations. Defaults to a GLM model with same design matrix but not latent variable.
 #'
 #' @include PLNfit-class.R
@@ -58,13 +56,8 @@ PLNmixturefit <-
         intercept <- matrix(1, nrow(responses), ncol = 1)
         for (k in seq.int(self$k))
           self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
-        if (self$k > 1) {
-          private$tau <-
-            sapply(private$comp, function(comp) comp$loglik_vec) %>% # Jik
-            sweep(2, log(self$mixtureParam), "+") %>% # computation in log space
-            apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
-            t() %>% .check_boundaries()   # bound away probabilities from 0/1
-        }
+        if (self$k > 1)
+          private$tau <- posterior_prob(sapply(private$comp, function(C) C$loglik_vec), private$tau)
       },
       ## Tied covariances Sigma_k = lambda_k D (see src/optim_mixture.cpp), then the components.
       ## Every third M step is extrapolated (SQUAREM), and replaced by the plain one if the
@@ -75,7 +68,7 @@ PLNmixturefit <-
           private$tau,
           lapply(private$comp, function(C) C$latent_pos),
           lapply(private$comp, function(C) r6_private(C)$S2),
-          private$mu_k(), if (is.null(private$xi)) rep(0, self$p) else private$xi, private$ridge,
+          private$mu_k(), private$ridge_center(), private$ridge,
           full = full, spherical = private$structure() == "spherical",
           proportional = endsWith(private$covariance, "_proportional"))
         sq <- private$squarem
@@ -122,6 +115,8 @@ PLNmixturefit <-
       },
       ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): it keeps
       ## finite the means of species absent from a cluster (see src/optim_mixture.cpp)
+      ## xi, zero until it is first estimated (no ridge: always)
+      ridge_center = function() if (is.null(private$xi)) rep(0, self$p) else private$xi,
       update_xi = function() {
         private$xi <- mixture_ridge_center(private$mu_k(), private$Omegas(), full = private$structure() == "full")
       },
@@ -149,11 +144,8 @@ PLNmixturefit <-
         candidate$posteriorProb <- tau
         candidate
       },
-      mix_up     = function(var_name) {
-        private$comp %>%
-          map(function(C) C$weights * eval(str2expression(paste0('C$', var_name)))) %>%
-          reduce(`+`)
-      },
+      ## mean over the components of a quantity of the samples, weighted by the posterior probabilities
+      mix_up     = function(f) Reduce(`+`, lapply(private$comp, function(C) C$weights * f(C))),
       ## M step of the covariate effects Theta shared by the components (see
       ## src/optim_mixture.cpp). Theta and the latent means M_k of the components
       ## enter the Poisson part of the bound the same way: a step on Theta at fixed M_k alone
@@ -182,10 +174,9 @@ PLNmixturefit <-
         invisible(private$Theta)
       },
       profile_covariates = function(X) {
-        xi <- if (private$ridge > 0 && !is.null(private$xi)) private$xi else rep(0, self$p)
         out <- optim_mixture_theta_profiled(
           X, private$tau, lapply(private$comp, function(C) r6_private(C)$M), private$Theta,
-          private$Omegas(), private$ridge, xi,
+          private$Omegas(), private$ridge, private$ridge_center(),
           diagonal = private$structure() != "full", proportional = self$k == 1 || private$tied())
         ## the group means at their optimum, the latent means shifted by X (Theta_old - Theta)
         for (k in seq_len(self$k)) {
@@ -264,7 +255,7 @@ PLNmixturefit <-
           ## Assess convergence
           objective[iter]   <- -self$pen_loglik
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
-          if ((!extrapolated && convergence[iter] < config$ftol_out) | (iter >= config$maxit_out)) cond <- TRUE
+          if ((!extrapolated && convergence[iter] < config$ftol_out) || iter >= config$maxit_out) cond <- TRUE
 
         }
 
@@ -326,10 +317,9 @@ PLNmixturefit <-
       ## Prediction methods --------------------
       #' @description Predict group of new samples
       #' @param newdata A data frame in which to look for variables, offsets and counts with which to predict.
-      #' @param type The type of prediction required. The default `posterior` are posterior probabilities for each group ,
-      #'  `response` is the group with maximal posterior probability and `latent` is the averaged latent coordinate (without
-      #'  offset and nor covariate effects),
-      #'  with weights equal to the posterior probabilities.
+      #' @param type The type of prediction required. The default `posterior` are posterior probabilities for each group,
+      #'  `response` is the group with maximal posterior probability and `position` is the averaged latent position
+      #'  (without offsets nor covariate effects), with weights equal to the posterior probabilities.
       #' @param prior User-specified prior group probabilities in the new data. The default uses a uniform prior.
       #' @param control a list-like structure for controlling the fit. See [PLNmixture_param()] for details.
       #' @param envir Environment in which the prediction is evaluated
@@ -352,49 +342,27 @@ PLNmixturefit <-
 
         ## The intercept term will serve as the mean in each group/component
         intercept <- matrix(1, n_new, ncol = 1)
-        ## Initialize the posteriorProbabilities
-        tau <- prior
-        ## We make a copy of the offset, for accounting for fixed
-        ## covariates effects during the alternative algorithm
+        ## the covariate effects go to the offsets
         if (ncol(args$X) > 0) args$O <- args$O + args$X %*% private$Theta
+        tau <- prior
 
         ## ===========================================
-        ## INITIALISATION
+        ## EM LOOP: VE STEP OF EACH COMPONENT, THEN POSTERIOR PROBABILITIES
         cond <- FALSE; iter <- 1
         objective   <- numeric(control$config_optim$maxit_out); objective[iter]   <- Inf
         convergence <- numeric(control$config_optim$maxit_out); convergence[iter] <- NA
-
-        ## ===========================================
-        ## OPTIMISATION
-        while(!cond) {
+        while (!cond) {
           iter <- iter + 1
           if (control$trace > 1) cat("", iter)
-
-          ## ---------------------------------------------------
-          ## VE step of each component
-          ve_step <- list(self$k)
-          for (k in seq.int(self$k)) {
-            ve_step[[k]] <- self$components[[k]]$optimize_vestep(intercept, args$O, args$Y, tau[, k])
-          }
-
-          ## E - STEP
-          ## UPDATE THE POSTERIOR PROBABILITIES
-          if (self$k > 1) { # only needed when at least 2 components!
-            tau <-
-              sapply(ve_step, function(comp) comp$Ji) %>% # Jik
-              sweep(2, log(colMeans(tau)), "+") %>% # computation in log space
-              apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
-              t() %>% .check_boundaries()   # bound away probabilities from 0/1
-          }
+          ve_step <- lapply(seq_len(self$k), function(k)
+            self$components[[k]]$optimize_vestep(intercept, args$O, args$Y, tau[, k]))
+          J_ik <- sapply(ve_step, function(comp) comp$Ji)
+          if (self$k > 1) tau <- posterior_prob(J_ik, tau)
 
           ## Assess convergence
-          J_ik <- sapply(ve_step, function(comp) comp$Ji)
-          J_ik[tau <= .Machine$double.eps] <- 0
-          rowSums(tau * J_ik) - rowSums(.xlogx(tau)) + tau %*% log(colMeans(tau))
-          objective[iter]   <- -sum(J_ik)
+          objective[iter]   <- -sum(mixture_bound(J_ik, tau))
           convergence[iter] <- abs(objective[iter-1] - objective[iter]) /abs(objective[iter])
-          if ((convergence[iter] < control$config_optim$ftol_out) | (iter >= control$config_optim$maxit_out)) cond <- TRUE
-
+          if (convergence[iter] < control$config_optim$ftol_out || iter >= control$config_optim$maxit_out) cond <- TRUE
         }
 
         switch(type,
@@ -420,8 +388,8 @@ PLNmixturefit <-
       #' @param log_scale logical. Should the color scale values be log-transform before plotting? Default is \code{TRUE}.
       #' @return a [`ggplot2::ggplot`] graphic
       plot_clustering_data = function(main = "Expected counts reorder by clustering", plot = TRUE, log_scale = TRUE) {
-        M  <- private$mix_up('var_par$M')
-        S2 <- private$mix_up('var_par$S2')
+        M  <- private$mix_up(function(C) C$var_par$M)
+        S2 <- private$mix_up(function(C) C$var_par$S2)
         A  <- exp(M + .5 * S2)
         p <- plot_matrix(A, 'samples', 'variables', self$memberships, log_scale)
         if (plot) print(p)
@@ -434,7 +402,7 @@ PLNmixturefit <-
       #' @param main character. A title for the plot. An hopefully appropriate title will be used by default.
       #' @return a [`ggplot2::ggplot`] graphic
       plot_clustering_pca = function(main = "Clustering labels in Individual Factor Map", plot = TRUE) {
-        mu <- private$mix_up('var_par$M')
+        mu <- private$mix_up(function(C) C$var_par$M)
         svdM <- svd(scale(mu, TRUE, FALSE), nv = 2)
         .scores <- data.frame(t(t(svdM$u[, 1:2]) * svdM$d[1:2]))
         colnames(.scores) <- paste("a",1:2,sep = "")
@@ -516,9 +484,9 @@ PLNmixturefit <-
       #' @field components components of the mixture (PLNfits)
       components    = function(value) {if (missing(value)) return(private$comp) else private$comp <- value},
       #' @field latent a matrix: values of the latent vector (Z in the model)
-      latent = function() {private$mix_up('latent')},
+      latent = function() {private$mix_up(function(C) C$latent)},
       #' @field latent_pos a matrix: values of the latent position vector (Z) without covariates effects or offset
-      latent_pos = function() {private$mix_up('latent_pos')},
+      latent_pos = function() {private$mix_up(function(C) C$latent_pos)},
       #' @field posteriorProb matrix ofposterior probability for cluster belonging
       posteriorProb = function(value) {if (missing(value)) return(private$tau) else private$tau <- value},
       #' @field absent_species a logical matrix, species x clusters: whether the species has no count in the samples of
@@ -526,7 +494,7 @@ PLNmixturefit <-
       #' determined by the ridge penalty (see [PLNmixture_param()]). `NULL` before the post-treatment.
       absent_species = function() {private$absent},
       #' @field memberships vector for cluster index
-      memberships = function(value) {apply(private$tau, 1, which.max)},
+      memberships = function() {apply(private$tau, 1, which.max)},
       #' @field mixtureParam vector of cluster proportions
       mixtureParam  = function() {colMeans(private$tau)},
       #' @field optim_par a list with parameters useful for monitoring the optimization
@@ -548,11 +516,7 @@ PLNmixturefit <-
       #' @field pen_loglik variational lower bound of the loglikelihood minus the ridge penalty, the objective maximized
       pen_loglik = function() {self$loglik - private$ridge_penalty()},
       #' @field loglik_vec element-wise variational lower bound of the loglikelihood
-      loglik_vec = function() {
-        J_ik <- sapply(private$comp, function(comp_) comp_$loglik_vec)
-        J_ik[private$tau <= .Machine$double.eps] <- 0
-        rowSums(private$tau * J_ik) - rowSums(.xlogx(private$tau)) + private$tau %*% log(self$mixtureParam)
-        },
+      loglik_vec = function() {mixture_bound(sapply(private$comp, function(C) C$loglik_vec), private$tau)},
       #' @field BIC variational lower bound of the BIC
       BIC       = function() {self$loglik - .5 * log(self$n) * self$nb_param},
       #' @field ICL variational lower bound of the ICL (Biernacki, Celeux and Govaert, 2000): the BIC minus the
@@ -573,7 +537,7 @@ PLNmixturefit <-
       #' their matrices are proportional)
       vcov_model = function() {private$covariance},
       #' @field fitted a matrix: fitted values of the observations (A in the model)
-      fitted = function() {private$mix_up('fitted')},
+      fitted = function() {private$mix_up(function(C) C$fitted)},
       #' @field group_means a matrix of group mean vectors in the latent space.
       group_means = function() {
         self$components %>%
@@ -582,3 +546,16 @@ PLNmixturefit <-
       }
     )
 )
+
+## posterior probabilities of the samples (E step), from the bounds J_ik of the components
+## and the proportions of the current probabilities tau, bounded away from 0 and 1
+posterior_prob <- function(J_ik, tau) {
+  sweep(J_ik, 2, log(colMeans(tau)), "+") %>% # in log space
+    apply(1, .softmax) %>% t() %>% .check_boundaries()
+}
+
+## bound of the mixture per sample, from the bounds J_ik of the components
+mixture_bound <- function(J_ik, tau) {
+  J_ik[tau <= .Machine$double.eps] <- 0
+  rowSums(tau * J_ik) - rowSums(.xlogx(tau)) + tau %*% log(colMeans(tau))
+}

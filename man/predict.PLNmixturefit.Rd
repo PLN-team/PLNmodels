@@ -19,8 +19,8 @@
 \item{newdata}{A data frame in which to look for variables, offsets and counts with which to predict.}
 
 \item{type}{The type of prediction required. The default \code{posterior} are posterior probabilities for each group ,
-\code{response} is the group with maximal posterior probability and \code{latent} is the averaged latent in the latent space,
-with weights equal to the posterior probabilities.}
+\code{response} is the group with maximal posterior probability and \code{position} is the averaged latent position
+(without offsets nor covariate effects), with weights equal to the posterior probabilities.}
 
 \item{prior}{User-specified prior group probabilities in the new data. The default uses a uniform prior.}
 

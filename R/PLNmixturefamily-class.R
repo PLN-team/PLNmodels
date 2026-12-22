@@ -11,7 +11,6 @@
 #' @param control a list for controlling the optimization. See details.
 #' @param clusters the dimensions of the successively fitted models
 #' @param formula model formula used for fitting, extracted from the formula in the upper-level call
-#' @param control a list for controlling the optimization. See details.
 #' @include PLNfamily-class.R
 #' @importFrom R6 R6Class
 #' @importFrom purrr map map_dbl map_int
@@ -189,7 +188,7 @@ PLNmixturefamily <-
           ## clusterings of the latent positions of a fully parametrized PLN: kmeans or CAH on the
           ## distances between their variational distributions, or kmeans on their means
           w <- rep(1, nrow(responses))
-          ## with the intercept removed from the formula
+          ## the formula has no intercept (the group means): the PLN model gets one
           X1 <- with_constant(covariates)
           myPLN <- PLNfit$new(responses, X1, offsets, w, formula, control)
           myPLN$optimize(responses, X1, offsets, w, control$config_optim)
@@ -313,12 +312,7 @@ PLNmixturefamily <-
       getBestModel = function(crit = c("ICL", "BIC", "loglik")){
         crit <- match.arg(crit)
         stopifnot(!anyNA(self$criteria[[crit]]))
-        id <- 1
-        if (length(self$criteria[[crit]]) > 1) {
-          id <- which.max(self$criteria[[crit]])
-        }
-        model <- self$models[[id]]$clone()
-        model
+        self$models[[which.max(self$criteria[[crit]])]]$clone()
       },
       ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
       ## Print methods ---------------------

@@ -38,8 +38,8 @@ best bound. Default is \code{c("kmeans", "chain")}.}
 
 \item{smoothing}{The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
 Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
-components; going backward, after merging two of its components (among the 30 pairs with the closest
-means). Each candidate keeps the parameters of the components left unchanged and starts the new
+components; going backward, after merging two of its components. The candidates tried are the most
+promising ones (see \code{max_candidates} below). Each candidate keeps the parameters of the components left unchanged and starts the new
 ones from scratch; it replaces the model of its slot if its bound is better (by more than 1e-4, relative).
 A model is a source of candidates again only after it changed.}
 
