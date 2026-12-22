@@ -54,7 +54,7 @@ probs
 \donttest{
 ## Add edge attributes to graph using igraph
 net_stars <- getBestModel(nets, "StARS")
-g <- plot(net_stars, type = "partial_cor", plot=F)
+g <- plot(net_stars, type = "partial_cor", plot = FALSE)
 library(igraph)
 E(g)$prob <- probs[as_ids(E(g))]
 g
