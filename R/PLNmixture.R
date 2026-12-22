@@ -35,7 +35,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
   ## Temporary test for deprecated use of list()
   if (!inherits(control, "PLNmodels_param"))
     stop("We now use the function PLNmixture_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLNmixture_param().")
+    replace 'list(my_arg = xx)' by PLNmixture_param(my_arg = xx) and see the documentation of PLNmixture_param().")
 
   # remove the intercept term if any (will be used to deal with group means); the argument
   # formula, not the symbol in the call: the formula may be stored in a variable
@@ -57,8 +57,8 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
   myPLN$optimize(control$config_optim)
 
   ## Smoothing to avoid local minima
-  if (control$smoothing != "none" & control$trace > 0) cat("\n\n Smoothing PLN mixture models.\n")
-    myPLN$smooth(control)
+  if (control$smoothing != "none" && control$trace > 0) cat("\n\n Smoothing PLN mixture models.\n")
+  myPLN$smooth(control)
 
   ## Post-treatments: Compute pseudo-R2, rearrange criteria and the visualization for PCA
   if (control$trace > 0) cat("\n Post-treatments")
@@ -81,8 +81,8 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'   includes the spherical model (D proportional to the identity), the default until version 1.3.2.
 #' @param smoothing The smoothing to apply. Either 'none', 'forward', 'backward' or 'both'. Default is 'both'.
 #'   Going forward, the model with k clusters is proposed to the slot k + 1 after splitting one of its
-#'   components; going backward, after merging two of its components (among the 30 pairs with the closest
-#'   means). Each candidate keeps the parameters of the components left unchanged and starts the new
+#'   components; going backward, after merging two of its components. The candidates tried are the most
+#'   promising ones (see `max_candidates` below). Each candidate keeps the parameters of the components left unchanged and starts the new
 #'   ones from scratch; it replaces the model of its slot if its bound is better (by more than 1e-4, relative).
 #'   A model is a source of candidates again only after it changed.
 #' @param init_cl The initial clusterings. Either user-defined clusterings (a list with one vector of labels per
@@ -93,7 +93,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'   model with the fewest clusters, proposing this chain of splits to each number of clusters. Each start is
 #'   fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the
 #'   best bound. Default is `c("kmeans", "chain")`.
-#' @inheritParams PLN_param trace config_optim config_post inception
+#' @inheritParams PLN_param trace config_optim config_post
 #'
 #' @return list of parameters configuring the fit.
 #' @inherit PLN_param details
@@ -125,10 +125,8 @@ PLNmixture_param <- function(
     init_cl       = c("kmeans", "chain"),
     smoothing     = "both"     ,
     config_optim  = list()     ,
-    config_post   = list()     ,
-    inception     = NULL # pretrained PLNfit used as initialization
+    config_post   = list()
 ) {
-  if (!is.null(inception)) stopifnot(isPLNfit(inception))
   covariance <- match.arg(covariance, c("spherical", "diagonal", "full", "spherical_shared", "diagonal_shared", "full_shared",
                                                  "diagonal_proportional", "full_proportional"))
 
@@ -152,6 +150,5 @@ PLNmixture_param <- function(
     init_cl       = init_cl    ,
     smoothing     = smoothing  ,
     config_optim  = config_opt ,
-    config_post   = config_pst ,
-    inception     = inception   ), class = "PLNmodels_param")
+    config_post   = config_pst ), class = "PLNmodels_param")
 }

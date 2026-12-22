@@ -100,6 +100,11 @@ normalize_covariates <- function(X) {
   list(X_sc = sweep(X, 2, scales, "/"), scales = scales)
 }
 
+## X with a constant column first, unless its columns already span the constant
+with_constant <- function(X) {
+  if (qr(cbind(1, X))$rank > qr(X)$rank) cbind("(Intercept)" = 1, X) else X
+}
+
 ## Ridge penalty on B (builtin backend): kappa and xi put on the scale of the normalized covariates
 ridge_config <- function(config, nrm, p, backend) {
   if (is.null(config$ridge_kappa) || all(config$ridge_kappa == 0)) {

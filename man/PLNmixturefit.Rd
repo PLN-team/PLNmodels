@@ -7,8 +7,8 @@
 The function \code{\link{PLNmixture}} produces a collection of models which are instances of object with class \code{PLNmixturefit}.
 A \code{PLNmixturefit} (say, with k components) is itself a collection of k \code{PLNfit}.
 
-This class comes with a set of methods, some of them being useful for the user:
-See the documentation for ...
+This class comes with a set of methods, some of them being useful for the user: see the documentation of
+\code{\link[=predict.PLNmixturefit]{predict.PLNmixturefit()}}, \code{\link[=coef.PLNmixturefit]{coef.PLNmixturefit()}}, \code{\link[=sigma.PLNmixturefit]{sigma.PLNmixturefit()}} and \code{\link[=plot.PLNmixturefit]{plot.PLNmixturefit()}}.
 }
 \seealso{
 The function \code{\link{PLNmixture}}, the class \code{\link[=PLNmixturefamily]{PLNmixturefamily}}
@@ -99,9 +99,6 @@ their matrices are proportional)}
 \if{html}{\out{<a id="method-PLNmixturefit-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNmixturefit-initialize}{}}}
 \subsection{\code{PLNmixturefit$new()}}{
-  Optimize a the
-
-
   Initialize a \code{\link{PLNmixturefit}} model
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
@@ -242,10 +239,9 @@ or the model itself if it has none.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{newdata}}{A data frame in which to look for variables, offsets and counts with which to predict.}
-      \item{\code{type}}{The type of prediction required. The default \code{posterior} are posterior probabilities for each group ,
-\code{response} is the group with maximal posterior probability and \code{latent} is the averaged latent coordinate (without
-offset and nor covariate effects),
-with weights equal to the posterior probabilities.}
+      \item{\code{type}}{The type of prediction required. The default \code{posterior} are posterior probabilities for each group,
+\code{response} is the group with maximal posterior probability and \code{position} is the averaged latent position
+(without offsets nor covariate effects), with weights equal to the posterior probabilities.}
       \item{\code{prior}}{User-specified prior group probabilities in the new data. The default uses a uniform prior.}
       \item{\code{control}}{a list-like structure for controlling the fit. See \code{\link[=PLNmixture_param]{PLNmixture_param()}} for details.}
       \item{\code{envir}}{Environment in which the prediction is evaluated}

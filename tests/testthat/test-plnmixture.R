@@ -370,3 +370,104 @@ test_that("PLNmixture and PLNPCA give the same models on one or two workers", {
   }
   expect_identical(fit_all(1L), fit_all(2L))
 })
+
+test_that("PLNmixture: solvers of the M step of the covariate effects", {
+  set.seed(1)
+  ## Poisson step: one Poisson regression with offsets per species (one component, tau = 1,
+  ## so that tau_A = exp(M)); a missing count is left out
+  n <- 60; X <- cbind(rnorm(n), rbinom(n, 1, .5))
+  tau_A <- matrix(exp(rnorm(n * 3)), n); Y <- matrix(rpois(n * 3, 2), n); Y[5, 2] <- NA
+  glm_fit <- sapply(1:3, function(j) coef(glm(Y[, j] ~ 0 + X + offset(log(tau_A[, j])), family = poisson)))
+  newton <- PLNmodels:::optim_mixture_theta_poisson(X, Y, matrix(0, n, 3), matrix(1, n, 1),
+                                                    list(log(tau_A)), list(matrix(0, n, 3)), matrix(0, 2, 3))
+  expect_equal(newton, unname(glm_fit), tolerance = 1e-6)
+  ## profiled step: sum_k C_k Theta Omega_k = sum_k G_k Omega_k, solved directly
+  d <- 2; p <- 6; K <- 3; n <- 40; kappa <- .5; xi <- rnorm(p)
+  X <- cbind(rnorm(n), rbinom(n, 1, .5)); tau <- prop.table(matrix(runif(n * K), n), 1)
+  M <- replicate(K, matrix(rnorm(n * p), n), simplify = FALSE); Theta <- matrix(rnorm(d * p), d)
+  direct <- function(Omega) {
+    n_k <- colSums(tau) + kappa
+    F <- lapply(M, `+`, X %*% Theta)
+    a <- lapply(1:K, function(k) (crossprod(tau[, k], F[[k]]) + kappa * xi) / n_k[k])
+    C <- lapply(1:K, function(k) crossprod(X, tau[, k] * X) - tcrossprod(crossprod(X, tau[, k])) / n_k[k])
+    G <- lapply(1:K, function(k) crossprod(X, tau[, k] * sweep(F[[k]], 2, a[[k]])))
+    Th <- matrix(solve(Reduce(`+`, Map(kronecker, Omega, C)), as.vector(Reduce(`+`, Map(`%*%`, G, Omega)))), d)
+    list(Theta = Th, mu = t(sapply(1:K, function(k) a[[k]] - crossprod(tau[, k], X %*% Th) / n_k[k])))
+  }
+  Omega_full <- replicate(K, crossprod(matrix(rnorm(10 * p), 10)) / 10 + diag(.1, p), simplify = FALSE)
+  cases <- list(
+    list(Omega = Omega_full, diagonal = FALSE, proportional = FALSE),
+    list(Omega = lapply(Omega_full, function(O) diag(diag(O))), diagonal = TRUE, proportional = FALSE),
+    list(Omega = lapply(1:K, function(k) k * Omega_full[[1]]), diagonal = FALSE, proportional = TRUE))
+  for (case in cases) {
+    out <- PLNmodels:::optim_mixture_theta_profiled(X, tau, M, Theta, case$Omega, kappa, xi,
+                                                    case$diagonal, case$proportional)
+    ref <- direct(case$Omega)
+    expect_equal(out$Theta, ref$Theta, tolerance = 1e-8)
+    expect_equal(out$mu, ref$mu, tolerance = 1e-8)
+    ## the full latent means M_k + X Theta are unchanged
+    for (k in 1:K) expect_equal(out$M[[k]] + X %*% out$Theta, M[[k]] + X %*% Theta)
+  }
+  ## singular case (a factor with all its levels, no ridge): same means as with contrasts
+  level <- rep(1:3, length.out = n)
+  X_full <- outer(level, 1:3, `==`) + 0; X_contr <- X_full[, -1]
+  Theta_full <- matrix(rnorm(3 * p), 3)
+  M_full  <- lapply(M, `-`, X_full %*% Theta_full)  # the same full latent means for both codings
+  M_contr <- lapply(M, `-`, X_contr %*% Theta)
+  for (case in cases) {
+    full  <- PLNmodels:::optim_mixture_theta_profiled(X_full, tau, M_full, Theta_full, case$Omega, 0, xi,
+                                                      case$diagonal, case$proportional)
+    contr <- PLNmodels:::optim_mixture_theta_profiled(X_contr, tau, M_contr, Theta, case$Omega, 0, xi,
+                                                      case$diagonal, case$proportional)
+    for (k in 1:K) expect_equal(sweep(X_full %*% full$Theta, 2, full$mu[k, ], "+"),
+                                sweep(X_contr %*% contr$Theta, 2, contr$mu[k, ], "+"), tolerance = 1e-6)
+    expect_lt(max(abs(full$Theta - Theta_full)), 100)
+  }
+})
+
+test_that("PLNmixture: the coding of a factor does not matter", {
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  tr$Temp <- cut(tr$Temperature, quantile(tr$Temperature, 0:3 / 3), include.lowest = TRUE)
+  tr$Temp2 <- as.numeric(tr$Temp == levels(tr$Temp)[2]); tr$Temp3 <- as.numeric(tr$Temp == levels(tr$Temp)[3])
+  fit <- function(formula) {
+    set.seed(1)
+    PLNmixture(formula, data = tr, clusters = 1:2,
+               control = PLNmixture_param(covariance = "diagonal", trace = 0))$criteria$loglik
+  }
+  full  <- fit(Abundance ~ 1 + Temp + offset(log(Offset)))
+  contr <- fit(Abundance ~ 1 + Temp2 + Temp3 + offset(log(Offset)))
+  expect_equal(contr, full, tolerance = 1e-5)
+  pln <- PLN(Abundance ~ 1 + Temp + offset(log(Offset)), data = tr,
+             control = PLN_param(covariance = "diagonal", trace = 0))
+  ## rare species drift slowly: the stopping rules differ
+  expect_equal(full[1], pln$loglik, tolerance = 5e-4)
+})
+
+test_that("PLNmixture: with one component and covariates, the PLN model", {
+  ## the covariate effects and the latent means must not zigzag
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  formula <- Abundance ~ 1 + Temperature + Wind + offset(log(Offset))
+  for (covariance in c("spherical", "full")) {
+    mix <- PLNmixture(formula, data = tr, clusters = 1,
+                      control = PLNmixture_param(covariance = covariance, trace = 0))
+    pln <- PLN(formula, data = tr, control = PLN_param(covariance = covariance, trace = 0))
+    expect_equal(mix$models[[1]]$loglik, pln$loglik, tolerance = 1e-4)
+  }
+})
+
+test_that("PLNmixture: accelerated fits with tied covariances", {
+  data_env <- new.env(); data("trichoptera", package = "PLNmodels", envir = data_env)
+  tr <- suppressMessages(prepare_data(data_env$trichoptera$Abundance, data_env$trichoptera$Covariate))
+  for (covariance in c("diagonal_proportional", "full_shared")) {
+    set.seed(1)
+    fam <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = tr, clusters = 1:2,
+                      control = PLNmixture_param(covariance = covariance, trace = 0))
+    for (model in fam$models) {
+      ## the bound never decreases, and converges well before maxit_out
+      expect_true(all(diff(model$optim_par$objective) <= 1e-8 * abs(model$optim_par$objective[-1])))
+      expect_lt(model$optim_par$outer_iterations, 120)
+    }
+  }
+})

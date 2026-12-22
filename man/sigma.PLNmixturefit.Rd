@@ -12,11 +12,12 @@
 \item{...}{additional parameters for S3 compatibility. Not used}
 }
 \value{
-A semi definite positive matrix of size p, assuming there are p species in the model.
+A list of semi definite positive matrices of size p, one per component, assuming there are p species in
+the model.
 }
 \description{
-Extract the variance-covariance matrix of the residuals, usually noted \deqn{\Sigma} in PLN models. This captures the correlation between the species in the latent space.
-or PLNmixture, it is a weighted mean of the variance-covariance matrices of each component.
+Extract the variance-covariance matrices of the residuals, usually noted \deqn{\Sigma} in PLN models,
+one per component of the mixture. They capture the correlations between the species in the latent space.
 }
 \examples{
 data(trichoptera)
