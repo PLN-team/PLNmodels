@@ -21,10 +21,7 @@
 #' @export
 PLNLDA <- function(formula, data, subset, weights, grouping, control = PLNLDA_param()) {
 
-  ## Temporary test for deprecated use of list()
-  if (!inherits(control, "PLNmodels_param"))
-    stop("We now use the function PLNLDA_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLNLDA_param(my_arg = xx) and see the documentation of PLNLDA_param().")
+  check_control(control, "PLNLDA_param")
 
   ## look for grouping in the data or the parent frame
   if (inherits(try(eval(grouping), silent = TRUE), "try-error")) {
@@ -83,9 +80,7 @@ PLNLDA_param <- function(
   if (!is.null(inception)) stopifnot(isPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLNLDA
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLNLDA, config_post, trace)
 
   ## optimization config
   config_opt <- make_config_optim(backend, config_optim, trace,

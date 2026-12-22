@@ -52,12 +52,8 @@ Networkfamily <- R6Class(
         list_penalty_weights <- control$penalty_weights
 
       ## Check consistency of weights and optionally silent diagonal penalties
-      list_penalty_weights <-
-        map(list_penalty_weights, function(penalty_weights) {
-          stopifnot(isSymmetric(penalty_weights), all(penalty_weights >= 0))
-          if (!control$penalize_diagonal) diag(penalty_weights) <- 0
-          penalty_weights
-        })
+      list_penalty_weights <- map(list_penalty_weights, check_penalty_weights,
+                                  p = private$p, penalize_diagonal = control$penalize_diagonal)
 
       ## Get an appropriate grid of penalties
       on_correlation <- identical(control$penalty_scale, "correlation")
@@ -162,12 +158,12 @@ Networkfamily <- R6Class(
     #' @param precision Logical. Should the regularization path be extracted from the precision matrix Omega (`TRUE`, default) or from the variance matrix Sigma (`FALSE`)
     #' @param corr Logical. Should the matrix be transformed to (partial) correlation matrix before extraction? Defaults to `TRUE`
     coefficient_path = function(precision = TRUE, corr = TRUE) {
-      lapply(self$penalties, function(x) {
+      Map(function(model, x) {
         if (precision) {
-          G <- self$getModel(x)$model_par$Omega
+          G <- model$model_par$Omega
         } else {
-          G <- self$getModel(x)$model_par$Sigma
-          dimnames(G) <- dimnames(self$getModel(x)$model_par$Omega)
+          G <- model$model_par$Sigma
+          dimnames(G) <- dimnames(model$model_par$Omega)
         }
         if (corr) {
           G <- ifelse(precision, -1, 1) * G / tcrossprod(sqrt(diag(G)))
@@ -182,7 +178,7 @@ Networkfamily <- R6Class(
                  Node2   = as.character(Node2),
                  Edge    = paste0(Node1, "|", Node2)) %>%
           filter(Node1 < Node2)
-      }) %>% bind_rows()
+      }, self$models, self$penalties) %>% bind_rows()
     },
 
     #' @description Extract the best network in the family according to some criteria
@@ -339,7 +335,7 @@ Networkfamily <- R6Class(
       cat("\nStability Selection for ", sub("family$", "", family$classname), ": ", sep = "")
       cat("\nsubsampling: ")
 
-      stabs_out <- parallel::mclapply(subsamples, function(subsample) {
+      stabs_out <- parallel_lapply(subsamples, function(subsample) {
         cat("+")
         inception_ <- self$getModel(self$penalties[1])
         var_par <- inception_$var_par[intersect(c("R", "M", "S2"), names(inception_$var_par))]
@@ -367,7 +363,7 @@ Networkfamily <- R6Class(
           }
           support[upper.tri(diag(private$p))]
         }))
-      }, mc.cores = getOption("mc.cores", 1L))
+      })
 
       prob <- Reduce("+", stabs_out, accumulate = FALSE) / length(subsamples)
       node_set <- colnames(self$getModel(index = 1)$model_par$B)
@@ -567,11 +563,11 @@ ZIPLNnetworkfamily <- R6Class(
     #' @return Update current [`PLNnetworkfit`] with smart starting values
     initialize = function(penalties, data, control) {
 
-      ## A basic model for inception, useless one is defined by the user
+      ## A basic model for inception, unless one is defined by the user
       if (is.null(control$inception)) {
         ## The inception starts from scratch: it is fitted with the budget of a
-        ## standalone ZIPLN(), not with the truncated one of the path (maxit_ve = 1,
-        ## maxit_out = 50), meant for warm-started fits, with which it stalls at a
+        ## standalone ZIPLN(), not with the truncated VE step of the path (maxit_ve = 1),
+        ## meant for warm-started fits, with which it stalls at a
         ## worse optimum that the warm starts then carry down the whole path
         cfg_inception <- modifyList(
           control$config_optim,

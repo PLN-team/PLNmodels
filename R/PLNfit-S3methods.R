@@ -450,6 +450,16 @@ ICL.PLNfit <- function(object, ...) {
   object$ICL
 }
 
+## Standard errors for the models where they are not available: NA for B, an error for Omega
+standard_error_not_available <- function(object, parameter, model) {
+  if (parameter == "Omega")
+    stop("Omega is not estimated as such in ", model, " models")
+  warning("Standard error of B is not implemented yet for ", model, " models")
+  theta_sd <- coef.PLNfit(object)
+  theta_sd[ , ] <- NA
+  theta_sd
+}
+
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNfit_fixedcov`]
 #' @export
 standard_error.PLNfit_fixedcov <- function(object, type = c("sandwich", "variational", "jackknife", "bootstrap"), parameter = c("B", "Omega")) {

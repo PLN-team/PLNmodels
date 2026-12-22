@@ -104,89 +104,23 @@ PLNfit <- R6Class(
     },
 
     torch_optimize = function(data, params, config) {
-
-      if (config$trace >  1)
-        message (paste("optimizing with device: ", config$device))
-      ## Conversion of data and parameters to torch tensors (pointers)
       ## X is already column-normalized by optimize() before this call.
-      data    <- lapply(data, torch_tensor, dtype = torch_float32(), device = config$device)  # Y, X, O, w
-      ## psi = log(S2), unconstrained, replaces S2 (as in the other backends)
-      S2_init <- params$S2
-      params$S2 <- NULL
-      params  <- lapply(params, torch_tensor, dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-      params$psi <- torch_tensor(log(S2_init), dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-
-      ## Initialize optimizer
-      optimizer <- switch(config$algorithm,
-          "RPROP"   = optim_rprop(params  , lr = config$lr, etas = config$etas, step_sizes = config$step_sizes),
-          "RMSPROP" = optim_rmsprop(params, lr = config$lr, weight_decay = config$weight_decay, momentum = config$momentum, centered = config$centered),
-          "ADAM"    = optim_adam(params   , lr = config$lr, weight_decay = config$weight_decay),
-          "ADAGRAD" = optim_adagrad(params, lr = config$lr, weight_decay = config$weight_decay)
-      )
-
-      ## Optimization loop
-      status <- 5
-      num_epoch  <- config$num_epoch
-      num_batch  <- config$num_batch
-      batch_size <- floor(self$n/num_batch)
-
-      objective <- double(length = config$num_epoch + 1)
-      for (iterate in 1:num_epoch) {
-        # rearrange the data each epoch
-        permute = torch::torch_tensor(sample.int(self$n), dtype = torch_long(), device=config$device)
-
-        for (batch_idx in 1:num_batch) {
-          # here index is a vector of the indices in the batch
-          index <- permute[(batch_size*(batch_idx - 1) + 1):(batch_idx*batch_size)]
-
-          ## Optimization
-          optimizer$zero_grad() # reinitialize gradients
-          loss <- private$torch_elbo(data, params, index) # compute current ELBO
-          loss$backward()                   # backward propagation
-          optimizer$step()                  # optimization
-        }
-
-        ## assess convergence
-        objective[iterate + 1] <- loss$item()
-        delta_f   <- abs(objective[iterate] - objective[iterate + 1]) / abs(objective[iterate + 1])
-
-        ## Error message if objective diverges
-        if (!is.finite(loss$item())) {
-          stop(sprintf("The ELBO diverged during the optimization procedure.\nConsider using:\n* a different optimizer (current optimizer: %s)\n* a smaller learning rate (current rate: %.3f)\nwith `control = PLN_param(backend = 'torch', config_optim = list(algorithm = ..., lr = ...))`",
-                       config$algorithm, config$lr))
-        }
-
-        ## display progress
-        if (config$trace >  1 && (iterate %% 50 == 1))
-          cat('\niteration: ', iterate, 'objective', objective[iterate + 1],
-              'delta_f'  , round(delta_f, 6))
-
-        ## Check for convergence
-        if (delta_f < config$ftol_rel) status <- 3
-        if (status == 3) {
-          objective <- objective[1:iterate + 1]
-          break
-        }
-      }
+      tensors <- torch_tensors(data, params, config)
+      data    <- tensors$data
+      params  <- tensors$params
+      optim_out <- torch_minimize(params, function(index) private$torch_elbo(data, params, index),
+                                  self$n, config, "PLN_param")
 
       params$Sigma <- private$torch_Sigma(data, params)
       params$Omega <- private$torch_Omega(data, params)
       params$Z     <- data$O + params$M
       params$A     <- torch_exp(params$Z + torch_exp(params$psi)/2)
 
-      out <- lapply(params, function(x) {
-        x = x$cpu()
-        as.matrix(x)}
-        )
+      out <- lapply(params, function(x) as.matrix(x$cpu()))
       out$S2  <- exp(out$psi)
       out$psi <- NULL
       out$Ji <- private$torch_vloglik(data, params)
-      out$monitoring <- list(
-          objective  = objective,
-          iterations = iterate,
-          status     = status,
-          backend = "torch"
-        )
+      out$monitoring <- c(optim_out, backend = "torch")
       out
     },
 
@@ -309,7 +243,7 @@ PLNfit <- R6Class(
           config[[tol]] <- min(config[[tol]], 1e-8)
         S2 <- matrix(private$S2, nrow(Y), ncol(Y))
       }
-      parallel::mclapply(subsets, function(subset) {
+      parallel_lapply(subsets, function(subset) {
         data <- list(Y = Y[subset, , drop = FALSE],
                      X = X[subset, , drop = FALSE],
                      O = O[subset, , drop = FALSE],
@@ -323,7 +257,7 @@ PLNfit <- R6Class(
                      config = config)
         ## only the resampled parameters are sent back (Omega is p x p)
         do.call(private$optimizer_fn("main"), args)[private$resampled_params]
-      }, mc.cores = getOption("mc.cores", 1L))
+      }, preschedule = TRUE)
     },
 
     variance_jackknife = function(Y, X, O, w, config = config_default_nlopt) {
@@ -605,10 +539,9 @@ PLNfit <- R6Class(
       }
 
       ## Extract the model matrices from the new data set with initial formula
-      X <- model.matrix(formula(private$formula)[-2], newdata, xlev = attr(private$formula, "xlevels"))
-      O <- model.offset(model.frame(formula(private$formula)[-2], newdata))
-      if (is.null(O)) O <- matrix(0, n_new, self$p)
-      if (is.vector(O)) O <- O %o% rep(1, self$p)  # one offset per sample
+      design <- new_design(formula(private$formula)[-2], newdata, attr(private$formula, "xlevels"), self$p)
+      X <- design$X
+      O <- design$O
 
       ## Optimize M and S if responses are provided,
       if (level == 1) {
@@ -663,10 +596,9 @@ PLNfit <- R6Class(
       cond <- sp_names %in% colnames(Yc)
 
       ## Extract the model matrices from the new data set with initial formula
-      X <- model.matrix(formula(private$formula)[-2], newdata, xlev = attr(private$formula, "xlevels"))
-      O <- model.offset(model.frame(formula(private$formula)[-2], newdata))
-      if (is.null(O)) O <- matrix(0, n_new, self$p)
-      if (is.vector(O)) O <- O %o% rep(1, self$p)  # one offset per sample
+      design <- new_design(formula(private$formula)[-2], newdata, attr(private$formula, "xlevels"), self$p)
+      X <- design$X
+      O <- design$O
 
       # Parameters of the conditional law (dense: Sigma is a sparse Matrix for
       # the diagonal and spherical models)

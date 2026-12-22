@@ -454,12 +454,12 @@ ZIPLNfit <- R6Class(
 
       terms <- .extract_terms_zi(as.formula(private$formula))
 
-      ## Extract the model matrices from the new data set with initial formula, without
-      ## its response: the responses are given apart, and their missing values (NA) would
-      ## drop rows of the model frame
+      ## Extract the model matrices from the new data set with initial formula
       # PLN part
-      pln_formula <- update(as.formula(terms$PLN), NULL ~ .)
-      X <- model.matrix(pln_formula, newdata, xlev = attr(private$formula, "xlevels")$PLN)
+      design <- new_design(update(as.formula(terms$PLN), NULL ~ .), newdata,
+                           attr(private$formula, "xlevels")$PLN, self$p)
+      X <- design$X
+      O <- design$O
 
       # ZI part
       if (!is.null(terms$ZI)) {
@@ -468,10 +468,6 @@ ZIPLNfit <- R6Class(
       } else {
         X0 <- matrix(NA,0,0)
       }
-
-      O <- model.offset(model.frame(pln_formula, newdata))
-      if (is.null(O)) O <- 0
-      O <- matrix(O, n_new, self$p)
 
       ## Optimize M and S if responses are provided,
       if (level == 1) {

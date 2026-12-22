@@ -22,6 +22,8 @@
 #' @export
 ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row", "col"), penalties = NULL, control = ZIPLNnetwork_param()) {
 
+  check_control(control, "ZIPLNnetwork_param")
+
   ## extract the data matrices and weights
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
   inform_missing(data_$Y)
@@ -91,9 +93,7 @@ ZIPLNnetwork_param <- function(
   if (!is.null(inception)) stopifnot(isZIPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLNnetwork
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLNnetwork, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)
@@ -121,5 +121,5 @@ ZIPLNnetwork_param <- function(
     config_post       = config_pst       ,
     config_optim      = config_opt       ,
     inception         = inception        ,
-    init              = init            ), class = "ZIPLNmodels_param")
+    init              = init            ), class = "PLNmodels_param")
 }

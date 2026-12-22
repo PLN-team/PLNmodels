@@ -31,10 +31,7 @@
 #' @export
 PLNPCA <- function(formula, data, subset, weights, ranks = 1:5, control = PLNPCA_param()) {
 
-  ## Temporary test for deprecated use of list()
-  if (!inherits(control, "PLNmodels_param"))
-    stop("We now use the function PLNPCA_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLNPCA_param().")
+  check_control(control, "PLNPCA_param")
 
   ## extract the data matrices and weights
   args <- extract_model(match.call(expand.dots = FALSE), parent.frame())
@@ -128,14 +125,10 @@ PLNPCA_param <- function(
   init_method <- match.arg(init_method)
 
   ## post-treatment config
-  config_pst <- config_post_default_PLNPCA
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLNPCA, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)
-  if (backend == "torch")
-    message("torch backend is experimental: may converge to suboptimal solutions or fail on some datasets.")
   config_opt <- make_config_optim(backend, config_optim, trace,
                                   builtin_default = config_default_plnpca,
                                   extra = if (backend == "builtin")

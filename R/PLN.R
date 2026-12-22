@@ -36,10 +36,7 @@
 #' @export
 PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 
-  ## Temporary test for deprecated use of list()
-  if (!inherits(control, "PLNmodels_param"))
-    stop("We now use the function PLN_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLN_param().")
+  check_control(control, "PLN_param")
 
   ## extract the data matrices and weights
   args <- extract_model(match.call(expand.dots = FALSE), parent.frame())
@@ -182,14 +179,10 @@ PLN_param <- function(
   if (!is.null(inception)) stopifnot(isPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLN
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLN, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)
-  if (backend == "torch")
-    message("torch backend is experimental: may converge to suboptimal solutions or fail on some datasets.")
   ## builtin backend: two-level preconditioner of the VE step (directions of B, see
   ## inst/devlog); fixed covariance: the VE step is the whole optimization, where the
   ## Newton-CG step pays off (the cell-wise step stalls on the coupling through Omega)

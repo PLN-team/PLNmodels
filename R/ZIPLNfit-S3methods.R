@@ -184,9 +184,6 @@ ICL.ZIPLNfit <- function(object, ...) {
 ##
 ## =========================================================================================
 
-## Auxiliary functions to check the given class of an objet
-isZIPLNfit_sparse <- function(Robject) {inherits(Robject, "ZIPLNfit_sparse")}
-
 #' Extract and plot the network (partial correlation, support or inverse covariance) from a [`ZIPLNfit_sparse`] object
 #'
 #' @name plot.ZIPLNfit_sparse
@@ -203,18 +200,4 @@ isZIPLNfit_sparse <- function(Robject) {inherits(Robject, "ZIPLNfit_sparse")}
 #' plot(fit)
 #' }
 #' @export
-plot.ZIPLNfit_sparse <-
-  function(x,
-           type            = c("partial_cor", "support"),
-           output          = c("igraph", "corrplot"),
-           edge.color      = c("#F8766D", "#00BFC4"),
-           remove.isolated = FALSE,
-           node.labels     = NULL,
-           layout          = layout_in_circle,
-           edge.alpha      = 0.2,
-           plot            = TRUE, ...) {
-    stopifnot(isZIPLNfit_sparse(x))
-    invisible(x$plot_network(type = type, output = output, edge.color = edge.color,
-                             remove.isolated = remove.isolated, node.labels = node.labels,
-                             layout = layout, edge.alpha = edge.alpha, plot = plot))
-  }
+plot.ZIPLNfit_sparse <- plot.PLNnetworkfit

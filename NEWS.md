@@ -204,6 +204,11 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * `getBestModel(crit = "StARS")` and `plot_stars()` could select different networks, and
   failed when no network reached the target stability. `plot()` of a `PLNLDAfit` ignored
   `axes`, and showed no criteria.
+* The starting point of the weighted fits squared the weights.
+* `ZIPLN()` and `ZIPLNnetwork()` now reject a `control` given as a plain list, like the
+  other models. Errors in parallel workers (jackknife, bootstrap, stability selection) are
+  now raised instead of being silently returned.
+* The one-axis correlation circle of `PLNPCA()` no longer draws random numbers.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 * A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from

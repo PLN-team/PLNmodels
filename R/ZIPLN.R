@@ -42,6 +42,8 @@
 #' @export
 ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control = ZIPLN_param()) {
 
+  check_control(control, "ZIPLN_param")
+
   ## extract the data matrices and weights
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
   inform_missing(data_$Y)
@@ -134,9 +136,7 @@ ZIPLN_param <- function(
   if (!is.null(inception)) stopifnot(isZIPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLN
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLN, config_post, trace)
 
   ## optimization config — mirrors PLN_param: "builtin" = Newton, "nlopt" = CCSAQ/etc.
   backend    <- match.arg(backend)
