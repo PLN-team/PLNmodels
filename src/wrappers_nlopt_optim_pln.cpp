@@ -29,7 +29,7 @@ Rcpp::List nlopt_optimize_full(
     const arma::mat M_res_init = init_M - d.X * init_B;
     FullCovTraits::State state(M_res_init, init_S2, d.w, arma::accu(d.w));
 
-    return nlopt_optimize_em_impl<FullCovTraits>(data, init_M, init_S2, state, config);
+    return nlopt_optimize_em_impl<FullCovTraits>(d, init_M, init_S2, state, config);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -70,12 +70,13 @@ Rcpp::List nlopt_optimize_fixed(
     const Rcpp::List & params,
     const Rcpp::List & config
 ) {
+    const PlnData d(data);
     const auto init_M  = Rcpp::as<arma::mat>(params["M"]);
     const auto init_S2 = Rcpp::as<arma::mat>(params["S2"]);
     const auto Omega   = Rcpp::as<arma::mat>(params["Omega"]);
 
     FixedCovTraits::State state(Omega);  // Omega given externally, never updated (has_em = false)
-    return nlopt_optimize_em_impl<FixedCovTraits>(data, init_M, init_S2, state, config);
+    return nlopt_optimize_em_impl<FixedCovTraits>(d, init_M, init_S2, state, config);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -100,7 +101,7 @@ Rcpp::List nlopt_optimize_genetic(
     GeneticCovTraits::State state = GeneticCovTraits::State::from_correlation(C);
     state.update(M_res_init, init_S2, d.w, arma::accu(d.w));
 
-    return nlopt_optimize_em_impl<GeneticCovTraits>(data, init_M, init_S2, state, config);
+    return nlopt_optimize_em_impl<GeneticCovTraits>(d, init_M, init_S2, state, config);
 }
 
 // ---------------------------------------------------------------------------------------

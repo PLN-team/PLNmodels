@@ -69,7 +69,7 @@ PLNPCA <- function(formula, data, subset, weights, ranks = 1:5, control = PLNPCA
 #'   Steihaug-CG preconditioned by the species blocks of the Hessian in `(B, C)`). It
 #'   reaches a higher variational bound than `"nlopt"` on most data sets, faster on small and
 #'   moderate data;
-#'   tuning keys in `config_optim`: `cg_maxit`, `maxit_out`, `ftol_out`, `gtol`, `delta0`,
+#'   tuning keys in `config_optim`: `cg_maxit`, `maxit_out`, `ftol_out`, `gtol`,
 #'   `precond` (`"block"`, default, or `"jacobi"`, its diagonal only, the former default).
 #'   On large data (many samples and variables) the reduced-Hessian landscape is indefinite
 #'   and the outer trust-region iteration converges slowly but keeps improving the bound, so
@@ -133,7 +133,7 @@ PLNPCA_param <- function(
                                   builtin_default = config_default_plnpca,
                                   extra = if (backend == "builtin")
                                     list(maxit_out = 150L, ftol_out = 1e-8, cg_maxit = 8L,
-                                         gtol = 1e-3, delta0 = 1.0, precond = "block")
+                                         gtol = 1e-3, precond = "block")
                                   else list())
   config_opt$sequential <- sequential
 

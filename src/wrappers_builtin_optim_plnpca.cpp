@@ -41,7 +41,7 @@ inline Th Pinv(const Th & r, const Precond & p) { return p.inv(r); }
 Rcpp::List builtin_optimize_rank(
     const Rcpp::List & data  , // List(Y, X, O, w)
     const Rcpp::List & params, // List(B, C, M, S2)
-    const Rcpp::List & config  // List(maxit_out, ftol_out, cg_maxit, gtol, delta0, precond, trace)
+    const Rcpp::List & config  // List(maxit_out, ftol_out, cg_maxit, gtol, precond, trace)
 ) {
     const PlnData d(data);
     mat B   = Rcpp::as<mat>(params["B"]);
@@ -49,11 +49,12 @@ Rcpp::List builtin_optimize_rank(
     mat M   = Rcpp::as<mat>(params["M"]);
     mat psi = arma::log(Rcpp::as<mat>(params["S2"]));
 
-    const int    maxit_out = config.containsElementNamed("maxit_out") ? Rcpp::as<int>(config["maxit_out"]) : 50;
+    // defaults: those of PLNPCA_param()
+    const int    maxit_out = config.containsElementNamed("maxit_out") ? Rcpp::as<int>(config["maxit_out"]) : 150;
     const double ftol_out  = config.containsElementNamed("ftol_out")  ? Rcpp::as<double>(config["ftol_out"]) : 1e-8;
-    const int    cg_maxit  = config.containsElementNamed("cg_maxit")  ? Rcpp::as<int>(config["cg_maxit"]) : 25;
-    const double gtol      = config.containsElementNamed("gtol")      ? Rcpp::as<double>(config["gtol"]) : 1e-4;
-    double       Delta     = config.containsElementNamed("delta0")    ? Rcpp::as<double>(config["delta0"]) : 1.0;
+    const int    cg_maxit  = config.containsElementNamed("cg_maxit")  ? Rcpp::as<int>(config["cg_maxit"]) : 8;
+    const double gtol      = config.containsElementNamed("gtol")      ? Rcpp::as<double>(config["gtol"]) : 1e-3;
+    double       Delta     = 0.0;   // trust-region radius, set from the first gradient
     const int    trace     = config.containsElementNamed("trace")     ? Rcpp::as<int>(config["trace"]) : 0;
     const std::string precond = config.containsElementNamed("precond") ? Rcpp::as<std::string>(config["precond"]) : "block";
     if (precond != "block" && precond != "jacobi") Rcpp::stop("precond must be \"block\" or \"jacobi\".");
@@ -66,7 +67,7 @@ Rcpp::List builtin_optimize_rank(
     const mat Xw = d.X.each_col() % d.w;
 
     std::vector<double> objective_vec;
-    int status = 5;
+    int status = STATUS_MAXIT;
 
     mat XB = d.X * B, C2 = C % C;   // kept in sync with B, C across accepted steps
     const mat XX = d.X % d.X;       // for the Jacobi preconditioner (diag L_BB, precond = "jacobi")
@@ -149,11 +150,10 @@ Rcpp::List builtin_optimize_rank(
             gnorm = nrm(g);
             if (it == 0) g0norm = gnorm;
             // relative tolerance: absolute ‖g‖ scales with n and the counts.
-            if (gnorm <= gtol * std::max(g0norm, 1.0)) { status = 3; break; }
+            if (gnorm <= gtol * std::max(g0norm, 1.0)) { status = STATUS_FTOL; break; }
             {
                 const mat S2cur = arma::exp(psi);
-                hp = builtin::HessPoint(d, arma::exp(arma::clamp(d.O + XB + M * C.t() + 0.5 * S2cur * C2.t(),
-                                                                 -arma::datum::inf, 30.0)), S2cur);
+                hp = builtin::HessPoint(d, rank_expected(d.O + XB + M * C.t() + 0.5 * S2cur * C2.t()), S2cur);
             }
             Hinv  = builtin::inner_blocks_inv(d, C, C2, hp.A, hp.S2);
             if (pcond.block) builtin::precond_block(d, C, M, hp.A, hp.S2, pcond.P, pcond.Pinv);
@@ -188,14 +188,14 @@ Rcpp::List builtin_optimize_rank(
             double df = f - f_new; f = f_new;
             objective_vec.push_back(f);
             recompute = true;
-            if (std::abs(df) <= ftol_out * std::abs(f + f_shift)) { status = 3; break; }
+            if (std::abs(df) <= ftol_out * std::abs(f + f_shift)) { status = STATUS_FTOL; ++it; break; }
         }
         // trust-region radius update (in the P-norm): shrink to a fraction of the failed step,
         // grow only on strong agreement at the boundary.
         double snorm = std::sqrt(dotP(s, s, pcond));
         if (rho < 0.25)                             Delta = 0.25 * snorm;
         else if (rho > 0.75 && snorm > 0.9 * Delta) Delta = std::min(2.0 * Delta, 1e8);
-        if (Delta < 1e-12) { status = 4; break; }
+        if (Delta < 1e-12) { status = STATUS_XTOL; ++it; break; }
         if (trace > 1) Rcpp::Rcout << "  TR it " << it << " f=" << f << " |g|=" << gnorm
                                    << " rho=" << rho << " Delta=" << Delta
                                    << " cg=" << cg_it_out << " ex=" << cg_exit_out

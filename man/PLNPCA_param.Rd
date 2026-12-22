@@ -28,7 +28,7 @@ trust-region Newton on the resulting objective (analytic Schur Hessian-vector pr
 Steihaug-CG preconditioned by the species blocks of the Hessian in \verb{(B, C)}). It
 reaches a higher variational bound than \code{"nlopt"} on most data sets, faster on small and
 moderate data;
-tuning keys in \code{config_optim}: \code{cg_maxit}, \code{maxit_out}, \code{ftol_out}, \code{gtol}, \code{delta0},
+tuning keys in \code{config_optim}: \code{cg_maxit}, \code{maxit_out}, \code{ftol_out}, \code{gtol},
 \code{precond} (\code{"block"}, default, or \code{"jacobi"}, its diagonal only, the former default).
 On large data (many samples and variables) the reduced-Hessian landscape is indefinite
 and the outer trust-region iteration converges slowly but keeps improving the bound, so

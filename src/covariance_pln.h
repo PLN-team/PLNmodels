@@ -130,9 +130,29 @@ struct CovTraitsBase {
         arma::mat & gM, arma::mat & gPS,
         const arma::mat & mask = arma::mat())
     {
+        return vestep_obj_grad_A(M_res, Z, S2, logS2, expected(Z, S2, mask), s, Y, w, gM, gPS);
+    }
+
+    // The same at given expected counts A (ZIPLN: A_eff = (1-R) ⊙ A, see covariance_zipln.h)
+    template <typename State>
+    static double vestep_obj_grad_A(
+        const arma::mat & M_res, const arma::mat & Z,
+        const arma::mat & S2,   const arma::mat & logS2,
+        const arma::mat & A,    const State & s,
+        const arma::mat & Y,    const arma::vec & w,
+        arma::mat & gM, arma::mat & gPS)
+    {
         arma::mat MO;
-        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO, mask);
+        const double data_term = vestep_core(M_res, Z, S2, logS2, A, s, Y, w, gM, gPS, MO);
         return data_term + penalty_M(MO, M_res, w) + Derived::penalty_S(S2, s, w);
+    }
+
+    // M step: Omega profiled from (M_res, S2) by State::update (the fixed covariance
+    // overrides it by a no-op)
+    template <typename State>
+    static void mstep(State & s, const arma::mat & M_res, const arma::mat & S2,
+                      const arma::vec & w, double w_bar, arma::uword /*p*/) {
+        s.update(M_res, S2, w, w_bar);
     }
 
     // Profiled joint objective + gradient: Omega is profiled from (M_res, S2) at
@@ -150,7 +170,7 @@ struct CovTraitsBase {
     {
         s.update(M_res, S2, w, w_bar);
         arma::mat MO;
-        const double data_term = vestep_core(M_res, Z, S2, logS2, s, Y, w, gM, gPS, MO, mask);
+        const double data_term = vestep_core(M_res, Z, S2, logS2, expected(Z, S2, mask), s, Y, w, gM, gPS, MO);
         return data_term - Derived::elbo_cov(s, w_bar, p);
     }
 
@@ -297,26 +317,70 @@ struct CovTraitsBase {
     }
 
 private:
-    // Shared core: A, MO, gradients and the data-fit term (no covariance penalty —
-    // callers above add either the explicit penalty_M/penalty_S or -elbo_cov). A is
-    // masked on the missing counts, if any (see PlnData).
+    // Expected counts A = exp(Z + S2/2), masked on the missing counts, if any (see PlnData)
+    static arma::mat expected(const arma::mat & Z, const arma::mat & S2, const arma::mat & mask) {
+        arma::mat A = arma::exp(Z + 0.5 * S2);
+        if (mask.n_elem > 0) A %= mask;
+        return A;
+    }
+
+    // Shared core: MO, gradients and the data-fit term (no covariance penalty —
+    // callers above add either the explicit penalty_M/penalty_S or -elbo_cov)
     template <typename State>
     static double vestep_core(
         const arma::mat & M_res, const arma::mat & Z,
         const arma::mat & S2,   const arma::mat & logS2,
-        const State & s,
+        const arma::mat & A,    const State & s,
         const arma::mat & Y,    const arma::vec & w,
-        arma::mat & gM, arma::mat & gPS, arma::mat & MO,
-        const arma::mat & mask)
+        arma::mat & gM, arma::mat & gPS, arma::mat & MO)
     {
-        arma::mat A = arma::exp(Z + 0.5 * S2);
-        if (mask.n_elem > 0) A %= mask;
         MO  = Derived::times_Omega(M_res, s);
         gM  = MO + A - Y;                                            gM.each_col()  %= w;
         gPS = 0.5 * (Derived::diag_scale(S2, s) + S2 % A - 1.0);   gPS.each_col() %= w;
         return arma::accu(w.t() * (A - Y % Z - 0.5 * logS2));
     }
 };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Line search of the Newton VE steps (builtin_optim_pln.h, builtin_optim_zipln.h).
+//
+// VePoint: a point (M, M_res = M - X B, psi = log S2) and the quantities derived from
+// it, S2 = exp(psi), Z = O + M and the expected counts A, carried along instead of
+// recomputed: the point accepted by the line search becomes the current point as is.
+//
+// armijo_line_search: backtracking along a Newton step (step_M on M, Q_step on M_res,
+// step_psi on psi) from the objective f0 and the directional derivative slope at pt,
+// halving the step until a sufficient decrease (Armijo), at most 20 times; the last
+// halved step is taken otherwise. expected(Z, S2) gives A, objective(t, alpha) the
+// objective at the trial point t, for a step of length alpha. Returns the objective
+// at the new point.
+// ─────────────────────────────────────────────────────────────────────────────
+struct VePoint { arma::mat M, M_res, psi, S2, Z, A; };
+
+template <typename Expected, typename Objective>
+double armijo_line_search(VePoint & pt, const arma::mat & O,
+                          const arma::mat & step_M, const arma::mat & Q_step, const arma::mat & step_psi,
+                          double f0, double slope, Expected && expected, Objective && objective)
+{
+    constexpr double c1 = 1e-4;
+    VePoint t;
+    auto trial = [&](double alpha) -> double {
+        t.M_res = pt.M_res - alpha * Q_step;
+        t.psi   = pt.psi   - alpha * step_psi;
+        t.S2    = arma::exp(t.psi);
+        t.M     = pt.M     - alpha * step_M;
+        t.Z     = O + t.M;
+        t.A     = expected(t.Z, t.S2);
+        return objective(t, alpha);
+    };
+    double alpha = 1.0, obj = trial(alpha);
+    for (int ls = 1; ls <= 20 && !(obj <= f0 + c1 * alpha * slope); ls++) {   // (a NaN is no decrease)
+        alpha *= 0.5;
+        obj = trial(alpha);
+    }
+    pt = std::move(t);
+    return obj;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Shared base for the dense Omega variants (Full, Fixed, Genetic): the
@@ -380,11 +444,6 @@ struct FullCovTraits : DenseOmegaImpl, CovTraitsBase<FullCovTraits> {
         }
     };
 
-    static void mstep(State & s, const arma::mat & M, const arma::mat & S2,
-                      const arma::vec & w, double w_bar, arma::uword /*p*/) {
-        s.update(M, S2, w, w_bar);
-    }
-
     static double elbo_cov(const State & s, double w_bar, arma::uword /*p*/) {
         return -0.5 * w_bar * s.log_det_Sigma;
     }
@@ -429,11 +488,6 @@ struct DiagonalCovTraits : CovTraitsBase<DiagonalCovTraits> {
 
     static double penalty_S(const arma::mat & S2, const State & s, const arma::vec & w) {
         return 0.5 * arma::as_scalar((w.t() * S2) * s.omega2.t());
-    }
-
-    static void mstep(State & s, const arma::mat & M, const arma::mat & S2,
-                      const arma::vec & w, double w_bar, arma::uword /*p*/) {
-        s.update(M, S2, w, w_bar);
     }
 
     static double elbo_cov(const State & s, double w_bar, arma::uword /*p*/) {
@@ -488,11 +542,6 @@ struct SphericalCovTraits : CovTraitsBase<SphericalCovTraits> {
 
     static double penalty_S(const arma::mat & S2, const State & s, const arma::vec & w) {
         return 0.5 * s.omega2 * arma::dot(w, arma::sum(S2, 1));
-    }
-
-    static void mstep(State & s, const arma::mat & M, const arma::mat & S2,
-                      const arma::vec & w, double w_bar, arma::uword /*p*/) {
-        s.update(M, S2, w, w_bar);
     }
 
     static double elbo_cov(const State & s, double w_bar, arma::uword p) {
@@ -617,11 +666,6 @@ struct GeneticCovTraits : DenseOmegaImpl, CovTraitsBase<GeneticCovTraits> {
             return 0.5 * (lo + hi);
         }
     };
-
-    static void mstep(State & s, const arma::mat & M, const arma::mat & S2,
-                      const arma::vec & w, double w_bar, arma::uword /*p*/) {
-        s.update(M, S2, w, w_bar);
-    }
 
     static double elbo_cov(const State & s, double w_bar, arma::uword p) {
         const arma::vec u = arma::clamp(s.rho * s.Lambda + (1.0 - s.rho), 1e-12, arma::datum::inf);

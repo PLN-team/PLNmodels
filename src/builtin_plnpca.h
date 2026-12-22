@@ -19,33 +19,18 @@
 
 namespace builtin {
 
-// Objective (minimisation convention, matching rank_obj_grad) at fixed (B,C).
+// Objective (see rank_objective) at fixed (B,C), from (M, ψ); per observation in
+// ve_obj_rows, with Z = O + XB + M Cᵀ given.
 inline double ve_obj(const PlnData & d, const arma::mat & XB, const arma::mat & C,
                      const arma::mat & C2, const arma::mat & M, const arma::mat & psi) {
     const arma::mat S2 = arma::exp(psi);
     const arma::mat Z  = d.O + XB + M * C.t();
-    const arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
-    return arma::accu(d.w.t() * (A - d.Y % Z)) + 0.5 * arma::accu(d.w.t() * (M % M + S2 - psi - 1.));
+    return rank_objective(d, Z, rank_expected(Z + 0.5 * S2 * C2.t()), M, S2, psi);
 }
-
-// Same objective from Z = O + XB + M Cᵀ, A and S2 = exp(ψ) already at hand.
-inline double ve_obj_at(const PlnData & d, const arma::mat & Z, const arma::mat & A,
-                        const arma::mat & M, const arma::mat & S2, const arma::mat & psi) {
-    return arma::accu(d.w.t() * (A - d.Y % Z)) + 0.5 * arma::accu(d.w.t() * (M % M + S2 - psi - 1.));
-}
-
-// Same objective, per observation, with Z = O + XB + M Cᵀ given.
 inline arma::vec ve_obj_rows(const PlnData & d, const arma::mat & Z, const arma::mat & C2,
                              const arma::mat & M, const arma::mat & psi) {
     const arma::mat S2 = arma::exp(psi);
-    const arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
-    return d.w % (arma::sum(A - d.Y % Z, 1) + 0.5 * arma::sum(M % M + S2 - psi - 1., 1));
-}
-
-// Same, with A and S2 = exp(ψ) also given.
-inline arma::vec ve_obj_rows_at(const PlnData & d, const arma::mat & Z, const arma::mat & A,
-                                const arma::mat & M, const arma::mat & S2, const arma::mat & psi) {
-    return d.w % (arma::sum(A - d.Y % Z, 1) + 0.5 * arma::sum(M % M + S2 - psi - 1., 1));
+    return rank_objective_rows(d, Z, rank_expected(Z + 0.5 * S2 * C2.t()), M, S2, psi);
 }
 
 // VE-step: minimise over (M, ψ) at fixed (B, C). Per-observation Newton on M
@@ -63,7 +48,7 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
     if (!std::isfinite(f0)) { M.zeros(); psi.fill(std::log(0.1)); f0 = ve_obj(d, XB, C, C2, M, psi); }
     arma::mat S2 = arma::exp(psi);
     arma::mat Z  = d.O + XB + M * C.t();
-    arma::mat A  = arma::exp(arma::clamp(Z + 0.5 * S2 * C2.t(), -arma::datum::inf, 30.0));
+    arma::mat A  = rank_expected(Z + 0.5 * S2 * C2.t());
     for (int it = 0; it < maxit; ++it) {
         // fixed-point for S² given M (∂/∂ψ = 0 at fixed A). A depends on S², so it is not
         // exact and may increase the objective: the step is halved, then undone, per
@@ -71,7 +56,7 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
         // starting point: the profiled objective would not be continuous, and the trust
         // region would collapse on vanishing steps (mollusk).
         const arma::mat dpsi = arma::log(1.0 / (1.0 + A * C2)) - psi;
-        const arma::vec fr0  = ve_obj_rows_at(d, Z, A, M, S2, psi);
+        const arma::vec fr0  = rank_objective_rows(d, Z, A, M, S2, psi);
         arma::vec tp = arma::ones(n);
         arma::mat trial = psi + dpsi;
         arma::vec fr = ve_obj_rows(d, Z, C2, M, trial);
@@ -88,8 +73,8 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
         psi += dpsi.each_col() % tp;
         S2  = arma::exp(psi);
         const arma::mat H = 0.5 * S2 * C2.t();      // fixed along the line search on M
-        A   = arma::exp(arma::clamp(Z + H, -arma::datum::inf, 30.0));
-        f0  = ve_obj_at(d, Z, A, M, S2, psi);
+        A   = rank_expected(Z + H);
+        f0  = rank_objective(d, Z, A, M, S2, psi);
         // Newton step on M, per observation (weights cancel in the step)
         const arma::mat gM = (A - d.Y) * C + M;      // gradient of the (min) objective
         arma::mat dM(n, q);
@@ -106,8 +91,8 @@ inline double ve_solve(const PlnData & d, const arma::mat & XB, const arma::mat 
         // objective at M - t dM, ψ fixed; Z and A of the evaluated point are kept
         auto eval_M = [&](double t) {
             Z = d.O + XB + (M - t * dM) * C.t();
-            A = arma::exp(arma::clamp(Z + H, -arma::datum::inf, 30.0));
-            return ve_obj_at(d, Z, A, M - t * dM, S2, psi);
+            A = rank_expected(Z + H);
+            return rank_objective(d, Z, A, M - t * dM, S2, psi);
         };
         double t = 1.0, f1 = eval_M(t);
         while ((!std::isfinite(f1) || f1 > f0 + 1e-12) && t > 1e-6) { t *= 0.5; f1 = eval_M(t); }

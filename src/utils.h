@@ -31,11 +31,12 @@ inline bool converged(double val, double prev, double tol) {
     return std::abs(val - prev) < tol * (1.0 + std::abs(prev));
 }
 
-// ---- Config extraction for builtin Newton optimizers ----
-// Centralises the containsElementNamed pattern used by builtin_optim_pln.*, nlopt_optim_pln.h
-// and builtin_optim_plnpca.cpp. Defaults are constructor arguments (not in-class initializers)
-// so callers with different historical defaults (e.g. PLNPCA's 10000/1e-9) can opt in without
-// changing behavior for the rest of the codebase.
+// ---- Status codes of the optimizers: those of nlopt ----
+// converged on the relative change of the objective (3) or on the steps (4), stopped at the
+// maximal number of iterations (5)
+constexpr int STATUS_FTOL = 3, STATUS_XTOL = 4, STATUS_MAXIT = 5;
+
+// ---- Config extraction for the builtin Newton optimizers (PLN, ZIPLN) and the EM loop of nlopt ----
 // Options of the builtin PLN solver beyond the tolerances: Newton-CG VE step (cg_max > 1,
 // see CovTraitsBase::newton_cg_step) and SQUAREM acceleration of the EM loop (accelerate).
 struct SolverOptions {
@@ -56,10 +57,8 @@ struct NewtonConfig {
     double em_tol;
     bool   objective_constant = false;   // see objective_shift()
     SolverOptions opts;
-    explicit NewtonConfig(const Rcpp::List & cfg,
-                           int default_maxiter = 200, double default_ftol = 1e-8,
-                           int default_max_em = 50,    double default_em_tol = 1e-8)
-        : maxiter(default_maxiter), ftol(default_ftol), max_em(default_max_em), em_tol(default_em_tol) {
+    explicit NewtonConfig(const Rcpp::List & cfg)
+        : maxiter(200), ftol(1e-8), max_em(50), em_tol(1e-8) {
         if (cfg.containsElementNamed("maxeval"))  maxiter = Rcpp::as<int>(cfg["maxeval"]);
         if (cfg.containsElementNamed("ftol_in"))  ftol    = Rcpp::as<double>(cfg["ftol_in"]);
         if (cfg.containsElementNamed("maxit_em")) max_em  = Rcpp::as<int>(cfg["maxit_em"]);
@@ -88,7 +87,8 @@ struct NewtonConfig {
 // vector. They are recorded in `mask` (1 = observed, 0 = missing; empty when every count
 // is observed) and set to 0 in Y. Every expression of the bound in A = exp(O + M + S2/2)
 // then holds with A replaced by mask ⊙ A (see expected()): data term, gradient, Hessian
-// blocks, final log-likelihood; log(0!) = 0 leaves the constants unchanged.
+// blocks, final log-likelihood; their constants log(0!) = 0 vanish (up to the
+// approximation of log(Y!) in ki()).
 struct PlnData {
     arma::mat Y, X, O;
     arma::vec w;
@@ -143,7 +143,15 @@ inline double objective_shift(const Rcpp::List & cfg, const PlnData & d) {
 }
 
 // ---- Result assembly for PLN optimizers ----
-// Centralises the two Rcpp::List::create shapes replicated across all PLN optimizers.
+inline Rcpp::List make_monitoring(int status, const char * backend,
+                                  const std::vector<double> & objective_vec, int iterations) {
+    return Rcpp::List::create(
+        Rcpp::Named("status",     status        ),
+        Rcpp::Named("backend",    backend       ),
+        Rcpp::Named("objective",  objective_vec ),
+        Rcpp::Named("iterations", iterations    ));
+}
+
 // "Full" result: joint (B, Sigma/Omega) optimizers (nlopt EM/profiled, builtin Newton).
 inline Rcpp::List make_pln_result(
     const arma::mat & B, const arma::mat & M, const arma::mat & S2,
@@ -162,12 +170,7 @@ inline Rcpp::List make_pln_result(
         Rcpp::Named("Sigma", cov_out["Sigma"]),
         Rcpp::Named("Omega", cov_out["Omega"]),
         Rcpp::Named("Ji",    loglik          ),
-        Rcpp::Named("monitoring", Rcpp::List::create(
-            Rcpp::Named("status",     status        ),
-            Rcpp::Named("backend",    backend       ),
-            Rcpp::Named("objective",  objective_vec ),
-            Rcpp::Named("iterations", iterations    )
-        ))
+        Rcpp::Named("monitoring", make_monitoring(status, backend, objective_vec, iterations))
     );
 }
 
@@ -190,12 +193,7 @@ inline Rcpp::List make_plnpca_result(
         Rcpp::Named("Sigma", cov_out["Sigma"]),
         Rcpp::Named("Omega", cov_out["Omega"]),
         Rcpp::Named("Ji",    loglik          ),
-        Rcpp::Named("monitoring", Rcpp::List::create(
-            Rcpp::Named("status",     status        ),
-            Rcpp::Named("backend",    backend       ),
-            Rcpp::Named("objective",  objective_vec ),
-            Rcpp::Named("iterations", iterations    )
-        ))
+        Rcpp::Named("monitoring", make_monitoring(status, backend, objective_vec, iterations))
     );
 }
 
@@ -210,20 +208,13 @@ inline Rcpp::List make_vestep_result(
         Rcpp::Named("M")  = M,
         Rcpp::Named("S2") = S2,
         Rcpp::Named("Ji") = loglik,
-        Rcpp::Named("monitoring", Rcpp::List::create(
-            Rcpp::Named("status",     status        ),
-            Rcpp::Named("backend",    backend       ),
-            Rcpp::Named("objective",  objective_vec ),
-            Rcpp::Named("iterations", iterations    )
-        ))
+        Rcpp::Named("monitoring", make_monitoring(status, backend, objective_vec, iterations))
     );
 }
 
 // "ZIPLN VE-step" result: like the "VE-step" shape above, but for the joint
 // (M, S2, R) VE-step (B and Omega fixed): R replaces Ji (the R caller computes
-// the log-likelihood separately via zipln_vloglik). No B field: the converged
-// B was only ever re-profiled for an "informational" return value that no R
-// call site reads — dropped along with the solve()/P_X*M that computed it.
+// the log-likelihood with zipln_vloglik).
 inline Rcpp::List make_zipln_vestep_result(
     const arma::mat & M, const arma::mat & S2, const arma::mat & R,
     int status, const char * backend,
@@ -233,11 +224,6 @@ inline Rcpp::List make_zipln_vestep_result(
         Rcpp::Named("M")  = M,
         Rcpp::Named("S2") = S2,
         Rcpp::Named("R")  = R,
-        Rcpp::Named("monitoring", Rcpp::List::create(
-            Rcpp::Named("status",     status        ),
-            Rcpp::Named("backend",    backend       ),
-            Rcpp::Named("objective",  objective_vec ),
-            Rcpp::Named("iterations", iterations    )
-        ))
+        Rcpp::Named("monitoring", make_monitoring(status, backend, objective_vec, iterations))
     );
 }

@@ -9,8 +9,8 @@
 // At fixed R and with unit weights, the objective, gradient and Newton step of
 // the ZIPLN VE step are those of CovTraitsBase with A replaced by
 // A_eff = (1-R) ⊙ A. The ZIPLN ELBO also weights Y⊙Z by (1-R), which changes
-// nothing: R is zero wherever Y > 0. zipln_vestep_obj_grad below is the nlopt
-// path; the Newton path calls CovTraitsBase directly.
+// nothing: R is zero wherever Y > 0. Both backends call CovTraitsBase directly
+// (vestep_obj_grad_A for nlopt).
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Quantities derived from (Y, Pi) that stay constant through a VE-step call —
@@ -45,21 +45,4 @@ inline arma::mat zipln_update_R(const arma::mat & A, const ZiplnRContext & ctx) 
     arma::mat R = (1.0 / (1.0 + arma::exp(-(A + ctx.logit_Pi)))) % ctx.Y_zero;
     if (ctx.masked()) R += ctx.Pi_missing;
     return R;
-}
-
-// VE-step objective + gradient for fixed R: as CovTraitsBase's vestep_core,
-// with A_eff = (1-R) ⊙ A passed in by the caller
-template <typename Traits>
-inline double zipln_vestep_obj_grad(
-    const arma::mat & M_res, const arma::mat & Z,
-    const arma::mat & S2,   const arma::mat & logS2,
-    const arma::mat & A_eff, const typename Traits::State & s,
-    const arma::mat & Y,    const arma::vec & w,
-    arma::mat & gM, arma::mat & gPS)
-{
-    const arma::mat MO = Traits::times_Omega(M_res, s);
-    gM  = MO + A_eff - Y;                                        gM.each_col()  %= w;
-    gPS = 0.5 * (Traits::diag_scale(S2, s) + S2 % A_eff - 1.0);  gPS.each_col() %= w;
-    return arma::accu(w.t() * (A_eff - Y % Z - 0.5 * logS2))
-         + CovTraitsBase<Traits>::penalty_M(MO, M_res, w) + Traits::penalty_S(S2, s, w);
 }
