@@ -7,7 +7,12 @@ produces a collection of models which are instances of object with class
 collection of k `PLNfit`.
 
 This class comes with a set of methods, some of them being useful for
-the user: See the documentation for ...
+the user: see the documentation of
+[`predict.PLNmixturefit()`](https://pln-team.github.io/PLNmodels/reference/predict.PLNmixturefit.md),
+[`coef.PLNmixturefit()`](https://pln-team.github.io/PLNmodels/reference/coef.PLNmixturefit.md),
+[`sigma.PLNmixturefit()`](https://pln-team.github.io/PLNmodels/reference/sigma.PLNmixturefit.md)
+and
+[`plot.PLNmixturefit()`](https://pln-team.github.io/PLNmodels/reference/plot.PLNmixturefit.md).
 
 ## See also
 
@@ -174,8 +179,6 @@ the class
 ------------------------------------------------------------------------
 
 ### `PLNmixturefit$new()`
-
-Optimize a the
 
 Initialize a `PLNmixturefit` model
 
@@ -363,9 +366,9 @@ Predict group of new samples
 - `type`:
 
   The type of prediction required. The default `posterior` are posterior
-  probabilities for each group , `response` is the group with maximal
-  posterior probability and `latent` is the averaged latent coordinate
-  (without offset and nor covariate effects), with weights equal to the
+  probabilities for each group, `response` is the group with maximal
+  posterior probability and `position` is the averaged latent position
+  (without offsets nor covariate effects), with weights equal to the
   posterior probabilities.
 
 - `prior`:

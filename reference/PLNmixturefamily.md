@@ -101,10 +101,6 @@ Initialize all models in the collection, for each start.
 
   a list for controlling the optimization. See details.
 
-- `control`:
-
-  a list for controlling the optimization. See details.
-
 ------------------------------------------------------------------------
 
 ### `PLNmixturefamily$optimize()`

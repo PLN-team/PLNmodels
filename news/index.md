@@ -1,56 +1,11 @@
 # Changelog
 
-## PLNmodels (development version)
-
-### Breaking changes
-
-- [`prepare_data()`](https://pln-team.github.io/PLNmodels/reference/prepare_data.md)
-  keeps the missing counts (`NA`), with a message, instead of replacing
-  them with 0 (an `NA` was then taken as an observed zero).
-
-### New features
-
-- **Missing counts** (`NA`, assumed missing at random) in
-  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md),
-  every covariance model,
-  [`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md),
-  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md),
-  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
-  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
-  and
-  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md),
-  backends `"builtin"` and `"nlopt"`. They are left out of the
-  likelihood, and
-  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) gives their
-  expected values. In the zero-inflated models, a missing count is not a
-  zero: it is also left out of the estimation of the zero inflation. The
-  variance estimators, the tests and the criteria only count the
-  observed counts.
-  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
-  and the `"torch"` backend stop with an informative error. Fits without
-  missing counts are unchanged.
-- [`compute_offset()`](https://pln-team.github.io/PLNmodels/reference/compute_offset.md)
-  and
-  [`prepare_data()`](https://pln-team.github.io/PLNmodels/reference/prepare_data.md)
-  compute the offsets on the observed counts. With missing counts, TSS
-  estimates the total count of a sample by maximum likelihood (it
-  reduces to the row sums otherwise), so that a sample missing an
-  abundant species is not given a smaller offset; GMPR, RLE, CSS and TMM
-  compare the samples on the species they share; Wrench stops with an
-  error.
-
-### Bug fixes
-
-- [`predict()`](https://rdrr.io/r/stats/predict.html) and
-  [`predict_cond()`](https://pln-team.github.io/PLNmodels/reference/predict_cond.md)
-  failed with responses when the formula had an offset.
-
 ## PLNmodels 1.4.0
 
 Most fits change in this version: better optimizers by default, network
-penalties on the correlation scale, and new tools for the uncertainty of
-the regression coefficients. Each breaking change says how to get the
-former behavior back.
+penalties on the correlation scale, missing counts, and new tools for
+the uncertainty of the regression coefficients. Each breaking change
+says how to get the former behavior back.
 
 ### Breaking changes
 
@@ -202,6 +157,48 @@ Fits, criteria and selected numbers of clusters differ from version
   the most promising candidates (`max_candidates = 5`); the models kept
   are polished at the end. Bounds are better, and depend less on the
   random seed.
+- **Faster fits with covariates or tied covariances**, reaching better
+  bounds. Fits no longer depend on the coding of factors (contrasts or
+  not).
+- [`PLNmixture_param()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture_param.md)
+  no longer has an `inception` argument, which failed with covariates.
+
+#### `prepare_data()`
+
+- [`prepare_data()`](https://pln-team.github.io/PLNmodels/reference/prepare_data.md)
+  keeps the missing counts (`NA`), with a message, instead of replacing
+  them with 0 (an `NA` was then taken as an observed zero).
+
+### Missing counts
+
+- **Missing counts** (`NA`, assumed missing at random) in
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md),
+  every covariance model,
+  [`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md),
+  [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md),
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+  and
+  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md),
+  backends `"builtin"` and `"nlopt"`. They are left out of the
+  likelihood, and
+  [`fitted()`](https://rdrr.io/r/stats/fitted.values.html) gives their
+  expected values. In the zero-inflated models, a missing count is not a
+  zero: it is also left out of the estimation of the zero inflation. The
+  variance estimators, the tests and the criteria only count the
+  observed counts.
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  and the `"torch"` backend stop with an informative error. Fits without
+  missing counts are unchanged.
+- [`compute_offset()`](https://pln-team.github.io/PLNmodels/reference/compute_offset.md)
+  and
+  [`prepare_data()`](https://pln-team.github.io/PLNmodels/reference/prepare_data.md)
+  compute the offsets on the observed counts. With missing counts, TSS
+  estimates the total count of a sample by maximum likelihood (it
+  reduces to the row sums otherwise), so that a sample missing an
+  abundant species is not given a smaller offset; GMPR, RLE, CSS and TMM
+  compare the samples on the species they share; Wrench stops with an
+  error.
 
 ### Uncertainty of the regression coefficients
 
@@ -312,9 +309,12 @@ Fits, criteria and selected numbers of clusters differ from version
   failed when given its initial clusterings (`init_cl`).
 - [`predict()`](https://rdrr.io/r/stats/predict.html) of a
   `PLNmixturefit` ignored the effect of the covariates when there was
-  only one.
+  only one, and stopped its iterations on a wrong criterion.
   [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
   failed with a formula stored in a variable, e.g. inside a function.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) and
+  [`predict_cond()`](https://pln-team.github.io/PLNmodels/reference/predict_cond.md)
+  failed with responses when the formula had an offset.
 - [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
   now refits the subsamples with the settings of the collection.
 - `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.

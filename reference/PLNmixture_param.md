@@ -13,8 +13,7 @@ PLNmixture_param(
   init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
-  config_post = list(),
-  inception = NULL
+  config_post = list()
 )
 ```
 
@@ -62,12 +61,12 @@ PLNmixture_param(
   The smoothing to apply. Either 'none', 'forward', 'backward' or
   'both'. Default is 'both'. Going forward, the model with k clusters is
   proposed to the slot k + 1 after splitting one of its components;
-  going backward, after merging two of its components (among the 30
-  pairs with the closest means). Each candidate keeps the parameters of
-  the components left unchanged and starts the new ones from scratch; it
-  replaces the model of its slot if its bound is better (by more than
-  1e-4, relative). A model is a source of candidates again only after it
-  changed.
+  going backward, after merging two of its components. The candidates
+  tried are the most promising ones (see `max_candidates` below). Each
+  candidate keeps the parameters of the components left unchanged and
+  starts the new ones from scratch; it replaces the model of its slot if
+  its bound is better (by more than 1e-4, relative). A model is a source
+  of candidates again only after it changed.
 
 - config_optim:
 
@@ -78,14 +77,6 @@ PLNmixture_param(
 
   a list for controlling the post-treatments (optional bootstrap,
   jackknife, R2, etc.). See details
-
-- inception:
-
-  Set up the parameters initialization: by default, the model is
-  initialized with a multivariate linear model applied on
-  log-transformed data, and with the same formula as the one provided by
-  the user. However, the user can provide a PLNfit (typically obtained
-  from a previous fit), which sometimes speeds up the inference.
 
 ## Value
 

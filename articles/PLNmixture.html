@@ -67,7 +67,7 @@
       <img src="../logo.png" class="logo" alt=""><h1>Clustering of multivariate count data with PLN-mixture</h1>
                         <h4 data-toc-skip class="author">PLN team</h4>
             
-            <h4 data-toc-skip class="date">2026-12-21</h4>
+            <h4 data-toc-skip class="date">2026-12-22</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/pln-team/PLNmodels/blob/master/vignettes/PLNmixture.Rmd" class="external-link"><code>vignettes/PLNmixture.Rmd</code></a></small>
       <div class="d-none name"><code>PLNmixture.Rmd</code></div>
@@ -361,7 +361,7 @@ number of clusters, the model with the best bound is kept (see
 <span><span class="co">##  number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4   number of cluster = 1   number of cluster = 2   number of cluster = 3   number of cluster = 4 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">##  Smoothing PLN mixture models.</span></span>
-<span><span class="co">##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                     </span></span>
+<span><span class="co">##    Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward                                                                                                        Going forward                                                                                                        Going backward +++                                                                                                       Going forward +++                                                                                                       Going backward +                                                                                                       Going forward                                                                                                     </span></span>
 <span><span class="co">##  Post-treatments</span></span>
 <span><span class="co">##  DONE!</span></span></code></pre>
 <p>Note the use of the <code>formula</code> object to specify the model,
@@ -400,30 +400,30 @@ the collection</p>
 <tr class="odd">
 <td align="right">1</td>
 <td align="right">34</td>
-<td align="right">-1109.6981</td>
-<td align="right">-1175.859</td>
-<td align="right">-1175.859</td>
+<td align="right">-1109.6726</td>
+<td align="right">-1175.834</td>
+<td align="right">-1175.834</td>
 </tr>
 <tr class="even">
 <td align="right">2</td>
 <td align="right">53</td>
-<td align="right">-1057.3984</td>
-<td align="right">-1160.532</td>
-<td align="right">-1160.532</td>
+<td align="right">-1057.3691</td>
+<td align="right">-1160.502</td>
+<td align="right">-1161.199</td>
 </tr>
 <tr class="odd">
 <td align="right">3</td>
 <td align="right">72</td>
-<td align="right">-1021.1079</td>
-<td align="right">-1161.213</td>
-<td align="right">-1161.982</td>
+<td align="right">-1021.0962</td>
+<td align="right">-1161.202</td>
+<td align="right">-1161.965</td>
 </tr>
 <tr class="even">
 <td align="right">4</td>
 <td align="right">91</td>
-<td align="right">-999.2296</td>
-<td align="right">-1176.307</td>
-<td align="right">-1180.274</td>
+<td align="right">-999.2043</td>
+<td align="right">-1176.282</td>
+<td align="right">-1180.244</td>
 </tr>
 </tbody>
 </table>
@@ -445,33 +445,33 @@ the collection</p>
 <td align="left">out</td>
 <td align="right">1</td>
 <td align="left">34</td>
-<td align="left">1109.698</td>
-<td align="left">1.02651e-06</td>
-<td align="left">199</td>
+<td align="left">1109.673</td>
+<td align="left">8.958347e-07</td>
+<td align="left">46</td>
 </tr>
 <tr class="even">
 <td align="left">elt</td>
 <td align="right">2</td>
 <td align="left">53</td>
-<td align="left">1058.081</td>
-<td align="left">9.876114e-07</td>
-<td align="left">109</td>
+<td align="left">1057.775</td>
+<td align="left">9.258485e-07</td>
+<td align="left">74</td>
 </tr>
 <tr class="odd">
 <td align="left">elt.1</td>
 <td align="right">3</td>
 <td align="left">72</td>
-<td align="left">1022.898</td>
-<td align="left">9.97458e-07</td>
-<td align="left">135</td>
+<td align="left">1022.891</td>
+<td align="left">9.417323e-07</td>
+<td align="left">29</td>
 </tr>
 <tr class="even">
 <td align="left">elt.2</td>
 <td align="right">4</td>
 <td align="left">91</td>
-<td align="left">1001.628</td>
-<td align="left">9.985833e-07</td>
-<td align="left">158</td>
+<td align="left">1001.608</td>
+<td align="left">7.614553e-07</td>
+<td align="left">35</td>
 </tr>
 </tbody>
 </table>
@@ -529,13 +529,13 @@ way, by the best BIC of each collection:</p>
 <tr class="odd">
 <td align="left">BIC</td>
 <td align="right">-1176.2</td>
-<td align="right">-1161</td>
+<td align="right">-1160.9</td>
 <td align="right">-1160.5</td>
 </tr>
 <tr class="even">
 <td align="left">clusters</td>
 <td align="right">2.0</td>
-<td align="right">2</td>
+<td align="right">2.0</td>
 <td align="right">2.0</td>
 </tr>
 </tbody>
@@ -557,7 +557,7 @@ A good place to start is the <code>show/print</code> method:</p>
 <span><span class="co">##     $component[[i]] (a PLNfit with associated methods and fields)</span></span>
 <span><span class="co">## * Useful S3 methods</span></span>
 <span><span class="co">##     print(), coef(), sigma(), fitted(), predict() </span></span>
-<span><span class="co">## * 2 species absent from at least one cluster, where their group means are set by the ridge penalty: see $absent_species</span></span></code></pre>
+<span><span class="co">## * 1 species absent from at least one cluster, where their group means are set by the ridge penalty: see $absent_species</span></span></code></pre>
 </div>
 <div class="section level4">
 <h4 id="specific-fields">Specific fields<a class="anchor" aria-label="anchor" href="#specific-fields"></a>
@@ -570,14 +570,14 @@ A good place to start is the <code>show/print</code> method:</p>
 </ul>
 <div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">memberships</span></span></code></pre></div>
-<pre><code><span><span class="co">##  [1] 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 1 1 1 1 1 1 1</span></span>
-<span><span class="co">## [39] 1 1 1 1 1 1 1 1 1 1 1</span></span></code></pre>
+<pre><code><span><span class="co">##  [1] 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 1 2 1 1 1 1 1 1 1 2 2 2 2 2 2 2</span></span>
+<span><span class="co">## [39] 2 2 2 2 2 2 2 2 2 2 1</span></span></code></pre>
 <ul>
 <li>the group proportions:</li>
 </ul>
 <div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">mixtureParam</span></span></code></pre></div>
-<pre><code><span><span class="co">## [1] 0.95918367 0.04081633</span></span></code></pre>
+<pre><code><span><span class="co">## [1] 0.1877794 0.8122206</span></span></code></pre>
 <ul>
 <li>the posterior probabilities (often close to the boundaries
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{0,1\}</annotation></semantics></math>):</li>
@@ -586,28 +586,28 @@ A good place to start is the <code>show/print</code> method:</p>
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">posteriorProb</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><tbody>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.024</td>
+<td align="right">0.976</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.000</td>
+<td align="right">1.000</td>
 </tr>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.000</td>
+<td align="right">1.000</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.000</td>
+<td align="right">1.000</td>
 </tr>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.000</td>
+<td align="right">1.000</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.000</td>
+<td align="right">1.000</td>
 </tr>
 </tbody></table>
 <ul>
@@ -621,19 +621,19 @@ covariance matrices
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/stats/sigma.html" class="external-link">sigma</a></span><span class="op">(</span><span class="va">myMix_BIC</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">as.matrix</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">purrr</span><span class="fu">::</span><span class="fu"><a href="https://purrr.tidyverse.org/reference/map.html" class="external-link">map</a></span><span class="op">(</span><span class="va">diag</span><span class="op">)</span></span></code></pre></div>
 <pre><code><span><span class="co">## [[1]]</span></span>
 <span><span class="co">##        Che        Hyc        Hym        Hys        Psy        Aga        Glo </span></span>
-<span><span class="co">## 1.16571435 0.86379467 0.73657593 1.13684863 0.06986683 0.30786912 0.98792713 </span></span>
+<span><span class="co">## 1.83720082 1.63192813 1.59070515 3.46437296 0.10376430 0.35493445 0.07908720 </span></span>
 <span><span class="co">##        Ath        Cea        Ced        Set        All        Han        Hfo </span></span>
-<span><span class="co">## 0.94044612 0.67762796 0.70471002 1.77754265 0.86419705 4.57696639 2.30372392 </span></span>
+<span><span class="co">## 1.74532451 0.03656019 1.43717259 2.52128542 1.65245734 6.59833686 0.36586957 </span></span>
 <span><span class="co">##        Hsp        Hve        Sta </span></span>
-<span><span class="co">## 3.50678694 0.90579628 0.48955344 </span></span>
+<span><span class="co">## 0.49074366 0.30412309 1.36104657 </span></span>
 <span><span class="co">## </span></span>
 <span><span class="co">## [[2]]</span></span>
-<span><span class="co">##         Che         Hyc         Hym         Hys         Psy         Aga </span></span>
-<span><span class="co">## 0.152373276 0.112908641 0.096279579 0.148600170 0.009132459 0.040242300 </span></span>
-<span><span class="co">##         Glo         Ath         Cea         Ced         Set         All </span></span>
-<span><span class="co">## 0.129134288 0.122927933 0.088574351 0.092114311 0.232346798 0.112961237 </span></span>
-<span><span class="co">##         Han         Hfo         Hsp         Hve         Sta </span></span>
-<span><span class="co">## 0.598266088 0.301125195 0.458380404 0.118398770 0.063990687</span></span></code></pre>
+<span><span class="co">##        Che        Hyc        Hym        Hys        Psy        Aga        Glo </span></span>
+<span><span class="co">## 0.95909622 0.85193523 0.83041510 1.80854863 0.05416934 0.18529074 0.04128685 </span></span>
+<span><span class="co">##        Ath        Cea        Ced        Set        All        Han        Hfo </span></span>
+<span><span class="co">## 0.91113292 0.01908596 0.75026463 1.31621720 0.86265234 3.44460980 0.19099933 </span></span>
+<span><span class="co">##        Hsp        Hve        Sta </span></span>
+<span><span class="co">## 0.25618886 0.15876506 0.71052364</span></span></code></pre>
 <ul>
 <li>the regression coefficient matrix and other model of parameters
 (results not shown here, redundant with other fields)</li>
@@ -661,33 +661,33 @@ matrix of group means
 <tbody>
 <tr class="odd">
 <td align="left">Che</td>
-<td align="right">-7.45</td>
-<td align="right">-11.89</td>
+<td align="right">-13.21</td>
+<td align="right">-7.26</td>
 </tr>
 <tr class="even">
 <td align="left">Hyc</td>
-<td align="right">-7.77</td>
-<td align="right">-8.46</td>
+<td align="right">-7.75</td>
+<td align="right">-8.39</td>
 </tr>
 <tr class="odd">
 <td align="left">Hym</td>
-<td align="right">-2.79</td>
-<td align="right">-6.08</td>
+<td align="right">-4.79</td>
+<td align="right">-2.69</td>
 </tr>
 <tr class="even">
 <td align="left">Hys</td>
-<td align="right">-6.62</td>
-<td align="right">-11.73</td>
+<td align="right">-8.51</td>
+<td align="right">-6.97</td>
 </tr>
 <tr class="odd">
 <td align="left">Psy</td>
-<td align="right">-0.53</td>
-<td align="right">-0.21</td>
+<td align="right">-0.79</td>
+<td align="right">-0.45</td>
 </tr>
 <tr class="even">
 <td align="left">Aga</td>
-<td align="right">-3.66</td>
-<td align="right">-7.30</td>
+<td align="right">-7.01</td>
+<td align="right">-3.48</td>
 </tr>
 </tbody>
 </table>
@@ -697,8 +697,8 @@ matrix of group means
 <code class="sourceCode R"><span><span class="va">myMix_BIC</span><span class="op">$</span><span class="va">components</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span></code></pre></div>
 <pre><code><span><span class="co">## A multivariate Poisson Lognormal fit with fixed covariance model.</span></span>
 <span><span class="co">## ==================================================================</span></span>
-<span><span class="co">##  nb_param   loglik      BIC      AIC      ICL</span></span>
-<span><span class="co">##        17 -957.192 -990.272 -974.192 -1887.64</span></span>
+<span><span class="co">##  nb_param   loglik      BIC      AIC       ICL</span></span>
+<span><span class="co">##        17 -244.642 -277.722 -261.642 -1117.722</span></span>
 <span><span class="co">## ==================================================================</span></span>
 <span><span class="co">## * Useful fields</span></span>
 <span><span class="co">##     $model_par, $latent, $latent_pos, $var_par, $optim_par</span></span>
@@ -742,28 +742,28 @@ probabilities
 <span><span class="va">predicted.class</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op"><a href="../reference/pipe.html">%&gt;%</a></span> <span class="fu">knitr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">kable</a></span><span class="op">(</span>digits <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
 <table class="table"><tbody>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.03</td>
+<td align="right">0.97</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.00</td>
+<td align="right">1.00</td>
 </tr>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.00</td>
+<td align="right">1.00</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.00</td>
+<td align="right">1.00</td>
 </tr>
 <tr class="odd">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.00</td>
+<td align="right">1.00</td>
 </tr>
 <tr class="even">
-<td align="right">1</td>
-<td align="right">0</td>
+<td align="right">0.00</td>
+<td align="right">1.00</td>
 </tr>
 </tbody></table>
 <p>Setting <code>type = "response"</code>, we can predict the most
@@ -775,9 +775,9 @@ instead:</p>
 <span>                           prior <span class="op">=</span> <span class="va">myMix_BIC</span><span class="op">$</span><span class="va">posteriorProb</span>,  type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
 <span><span class="va">predicted.class</span></span></code></pre></div>
 <pre><code><span><span class="co">##  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 </span></span>
-<span><span class="co">##  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 </span></span>
+<span><span class="co">##  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1  2  1  1 </span></span>
 <span><span class="co">## 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 </span></span>
-<span><span class="co">##  1  1  1  2  2  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1  1 </span></span>
+<span><span class="co">##  1  1  1  1  1  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1 </span></span>
 <span><span class="co">## Levels: 1 2</span></span></code></pre>
 <p>We can assess that the predictions are quite similar to the real
 group (<em>this is not a proper validation of the method as we used data
