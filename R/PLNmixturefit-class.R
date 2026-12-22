@@ -37,6 +37,7 @@ PLNmixturefit <-
       absent     = NULL, # species x clusters: whether the species has no count in the samples of the cluster
       ridge      = 0,    # weight kappa of the ridge penalty on the group means
       xi         = NULL, # common mean towards which the ridge penalty shrinks the group means
+      squarem    = NULL, # SQUAREM state of the tied covariances: last M steps and bound on the step
       ## tied covariances: one matrix shared by all components, or proportional matrices
       tied       = function() grepl("_(shared|proportional)$", private$covariance),
       structure  = function() sub("_(shared|proportional)$", "", private$covariance),
@@ -52,39 +53,52 @@ PLNmixturefit <-
                "full"      = PLNfit$new(responses, mu_k, offsets, w, NULL, control),
                "spherical" = PLNfit_spherical$new(responses, mu_k, offsets, w, NULL, control))
       },
-      ## M step of the tied covariances Sigma_k = lambda_k D (lambda_k = 1 when shared), the
-      ## lambda_k of unit geometric mean; D a vector unless full
-      tied_estimate = function() {
-        n_k  <- colSums(private$tau)
+      ## components, then E step (posterior probabilities)
+      fit_components = function(responses, offsets, config) {
+        intercept <- matrix(1, nrow(responses), ncol = 1)
+        for (k in seq.int(self$k))
+          self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config)
+        if (self$k > 1) {
+          private$tau <-
+            sapply(private$comp, function(comp) comp$loglik_vec) %>% # Jik
+            sweep(2, log(self$mixtureParam), "+") %>% # computation in log space
+            apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
+            t() %>% .check_boundaries()   # bound away probabilities from 0/1
+        }
+      },
+      ## Tied covariances Sigma_k = lambda_k D (see src/optim_mixture.cpp), then the components.
+      ## Every third M step is extrapolated (SQUAREM), and replaced by the plain one if the
+      ## bound decreases below `previous`. Returns TRUE when the step kept is extrapolated.
+      tied_step = function(responses, offsets, config, previous) {
         full <- private$structure() == "full"
-        ## weighted residual covariances (diagonal only, unless full)
-        W <- lapply(seq_len(self$k), function(k) {
-          tau_k <- private$tau[, k]
-          comp  <- private$comp[[k]]
-          S2    <- r6_private(comp)$S2
-          dev   <- if (private$ridge > 0) sqrt(private$ridge) * (as.numeric(comp$model_par$B) - private$xi) else rep(0, self$p)
-          if (full) crossprod(comp$latent_pos * sqrt(tau_k)) + diag(colSums(tau_k * S2), self$p) + tcrossprod(dev)
-          else      colSums(tau_k * (comp$latent_pos^2 + S2)) + dev^2
-        })
-        shape <- function(lambda) {
-          D <- Reduce(`+`, Map(`/`, W, lambda)) / self$n
-          if (private$structure() == "spherical") D[] <- mean(D)
-          D
+        tied <- mixture_tied_estimate(
+          private$tau,
+          lapply(private$comp, function(C) C$latent_pos),
+          lapply(private$comp, function(C) r6_private(C)$S2),
+          private$mu_k(), if (is.null(private$xi)) rep(0, self$p) else private$xi, private$ridge,
+          full = full, spherical = private$structure() == "spherical",
+          proportional = endsWith(private$covariance, "_proportional"))
+        sq <- private$squarem
+        sq$history <- c(sq$history, list(tied))
+        extrapolated <- length(sq$history) == 3
+        if (extrapolated) {
+          saved <- list(comp = lapply(private$comp, function(C) C$clone(deep = TRUE)), tau = private$tau)
+          ext <- mixture_tied_extrapolate(sq$history[[1]], sq$history[[2]], sq$history[[3]], full, sq$step_max)
+          sq$history <- list()
+          private$set_tied(ext$tied)
+          private$fit_components(responses, offsets, config)
+          if (-self$pen_loglik > previous) {
+            private$comp <- saved$comp; private$tau <- saved$tau
+            extrapolated <- FALSE
+            sq$step_max <- max(1, sq$step_max / 4)
+          } else if (ext$alpha == -sq$step_max) sq$step_max <- 4 * sq$step_max
         }
-        lambda <- rep(1, self$k)
-        D <- shape(lambda)
-        if (endsWith(private$covariance, "_proportional")) {
-          for (i in 1:100) {
-            D_inv  <- if (full) solve(D) else 1 / D
-            lambda_new <- map_dbl(W, function(W_k) sum(D_inv * W_k)) / (n_k * self$p)
-            D <- shape(lambda_new)
-            done <- max(abs(lambda_new - lambda) / lambda) < 1e-8
-            lambda <- lambda_new
-            if (done) break
-          }
+        if (!extrapolated) {
+          private$set_tied(tied)
+          private$fit_components(responses, offsets, config)
         }
-        scale <- exp(mean(log(lambda)))
-        list(lambda = lambda / scale, D = D * scale)
+        private$squarem <- sq
+        extrapolated
       },
       set_tied = function(tied) {
         full   <- private$structure() == "full"
@@ -95,47 +109,25 @@ PLNmixturefit <-
         dimnames(D) <- dimnames(D_inv) <- list(names_, names_)
         for (k in seq_len(self$k)) private$comp[[k]]$update(Sigma = tied$lambda[k] * D, Omega = D_inv / tied$lambda[k])
       },
-      ## SQUAREM step (Varadhan and Roland, 2008) on (log lambda, log D), D itself when full
-      tied_extrapolate = function(t0, t1, t2, step_max) {
-        full <- private$structure() == "full"
-        vec  <- function(t) c(log(t$lambda), if (full) as.vector(t$D) else log(t$D))
-        x0 <- vec(t0); r <- vec(t1) - x0; v <- vec(t2) - 2 * vec(t1) + x0
-        alpha <- max(min(-sqrt(sum(r^2) / sum(v^2)), -1), -step_max)
-        if (!is.finite(alpha)) return(list(tied = t2, alpha = -1))
-        repeat {
-          x <- x0 - 2 * alpha * r + alpha^2 * v
-          tied <- list(lambda = exp(x[seq_len(self$k)]), D = x[-seq_len(self$k)])
-          if (full) tied$D <- matrix(tied$D, self$p) else tied$D <- exp(tied$D)
-          if (!full || alpha == -1 || !inherits(try(chol(tied$D), silent = TRUE), "try-error"))
-            return(list(tied = tied, alpha = alpha))
-          alpha <- min((alpha - 1) / 2, -1)
-        }
-      },
-      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): kappa sets its weight,
-      ## xi is the common mean the mu_k are shrunk towards (estimated). It keeps finite the means of species
-      ## absent from a cluster.
+      ## group means of the components (K x p)
       mu_k = function() do.call(rbind, lapply(private$comp, function(C) as.numeric(C$model_par$B))),
-      ## precision matrix of component k, as a p x p matrix
-      Omega_k = function(k) {
-        Omega <- as.matrix(private$comp[[k]]$model_par$Omega)
-        if (length(Omega) == 1) diag(as.numeric(Omega), self$p) else Omega
-      },
-      update_xi = function() {
-        mu <- private$mu_k()
-        Omega <- lapply(seq_len(self$k), private$Omega_k)
-        ## components not fitted yet: plain mean
+      ## precision matrices of the components (p x p), identity while they are not fitted
+      Omegas = function() {
+        Omega <- lapply(private$comp, function(C) {
+          Omega <- as.matrix(C$model_par$Omega)
+          if (length(Omega) == 1) diag(as.numeric(Omega), self$p) else Omega
+        })
         if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, self$p)), self$k)
-        private$xi <- if (private$structure() == "full")
-          as.numeric(solve(Reduce(`+`, Omega), Reduce(`+`, Map(`%*%`, Omega, asplit(mu, 1)))))
-        else {
-          omega <- sapply(Omega, diag)
-          rowSums(omega * t(mu)) / rowSums(omega)
-        }
+        Omega
+      },
+      ## Ridge penalty on the group means, kappa/2 sum_k (mu_k - xi)' Omega_k (mu_k - xi): it keeps
+      ## finite the means of species absent from a cluster (see src/optim_mixture.cpp)
+      update_xi = function() {
+        private$xi <- mixture_ridge_center(private$mu_k(), private$Omegas(), full = private$structure() == "full")
       },
       ridge_penalty = function() {
         if (private$ridge == 0 || is.null(private$xi)) return(0)
-        dev <- sweep(private$mu_k(), 2, private$xi)
-        .5 * private$ridge * sum(map_dbl(seq_len(self$k), function(k) sum(dev[k, ] * (private$Omega_k(k) %*% dev[k, ]))))
+        mixture_ridge_penalty(private$mu_k(), private$xi, private$Omegas(), private$ridge)
       },
       ## number of parameters of the tied covariance matrices
       nb_param_tied = function() {
@@ -163,7 +155,7 @@ PLNmixturefit <-
           reduce(`+`)
       },
       ## M step of the covariate effects Theta shared by the components (see
-      ## src/optim_mixture_covariates.cpp). Theta and the latent means M_k of the components
+      ## src/optim_mixture.cpp). Theta and the latent means M_k of the components
       ## enter the Poisson part of the bound the same way: a step on Theta at fixed M_k alone
       ## zigzags with the VE steps. optimize() chains a step on the Poisson part at fixed
       ## M_k (optimize_covariates) and a step on the Gaussian part at fixed full latent means
@@ -190,13 +182,10 @@ PLNmixturefit <-
         invisible(private$Theta)
       },
       profile_covariates = function(X) {
-        Omega <- lapply(seq_len(self$k), private$Omega_k)
-        ## components not fitted yet: identity
-        if (anyNA(unlist(Omega))) Omega <- rep(list(diag(1, self$p)), self$k)
         xi <- if (private$ridge > 0 && !is.null(private$xi)) private$xi else rep(0, self$p)
         out <- optim_mixture_theta_profiled(
           X, private$tau, lapply(private$comp, function(C) r6_private(C)$M), private$Theta,
-          Omega, private$ridge, xi,
+          private$Omegas(), private$ridge, xi,
           diagonal = private$structure() != "full", proportional = self$k == 1 || private$tied())
         ## the group means at their optimum, the latent means shifted by X (Theta_old - Theta)
         for (k in seq_len(self$k)) {
@@ -232,8 +221,6 @@ PLNmixturefit <-
       #' @param config a list for controlling the optimization
       optimize = function(responses, covariates, offsets, config) {
 
-        ## The intercept term will serve as the mean in each group/component
-        intercept <- matrix(1, nrow(responses), ncol = 1)
         ## We make a copy of the offset, for accounting for fixed
         ## covariates effects during the alternative algorithm
         offsets_ <- offsets
@@ -243,7 +230,7 @@ PLNmixturefit <-
         cond <- FALSE; iter <- 1
         objective   <- numeric(config$maxit_out); objective[iter]   <- Inf
         convergence <- numeric(config$maxit_out); convergence[iter] <- NA
-        history <- list(); step_max <- 1
+        private$squarem <- list(history = list(), step_max = 1)
         ## ===========================================
         ## OPTIMISATION
         while (!cond) {
@@ -267,42 +254,12 @@ PLNmixturefit <-
             config_k$ridge_kappa <- private$ridge
             config_k$ridge_xi    <- matrix(private$xi, 1)
           }
-          ## components, then E step (posterior probabilities)
-          fit_components <- function() {
-            for (k in seq.int(self$k))
-              self$components[[k]]$optimize(responses, intercept, offsets, private$tau[, k], config_k)
-            if (self$k > 1) {
-              private$tau <-
-                sapply(private$comp, function(comp) comp$loglik_vec) %>% # Jik
-                sweep(2, log(self$mixtureParam), "+") %>% # computation in log space
-                apply(1, .softmax) %>%        # exponentiation + normalization with soft-max
-                t() %>% .check_boundaries()   # bound away probabilities from 0/1
-            }
+          extrapolated <- if (private$tied())
+            private$tied_step(responses, offsets, config_k, previous = objective[iter - 1])
+          else {
+            private$fit_components(responses, offsets, config_k)
+            FALSE
           }
-          extrapolated <- FALSE
-          if (private$tied()) {
-            ## every third M step of the tied covariances is extrapolated (SQUAREM), and
-            ## replaced by the plain one if the bound decreases
-            tied <- private$tied_estimate()
-            history <- c(history, list(tied))
-            if (length(history) == 3) {
-              saved <- list(comp = lapply(private$comp, function(C) C$clone(deep = TRUE)), tau = private$tau)
-              ext <- do.call(private$tied_extrapolate, c(unname(history), step_max = step_max))
-              private$set_tied(ext$tied)
-              fit_components()
-              history <- list(); extrapolated <- TRUE
-              if (-self$pen_loglik > objective[iter - 1]) {
-                private$comp <- saved$comp; private$tau <- saved$tau
-                private$set_tied(tied)
-                fit_components()
-                extrapolated <- FALSE
-                step_max <- max(1, step_max / 4)
-              } else if (ext$alpha == -step_max) step_max <- 4 * step_max
-            } else {
-              private$set_tied(tied)
-              fit_components()
-            }
-          } else fit_components()
 
           ## Assess convergence
           objective[iter]   <- -self$pen_loglik

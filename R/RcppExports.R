@@ -21,6 +21,22 @@ optim_mixture_theta_profiled <- function(X, tau, M, Theta, Omega, kappa, xi, dia
     .Call('_PLNmodels_optim_mixture_theta_profiled', PACKAGE = 'PLNmodels', X, tau, M, Theta, Omega, kappa, xi, diagonal, proportional)
 }
 
+mixture_tied_estimate <- function(tau, M, S2, mu, xi, kappa, full, spherical, proportional) {
+    .Call('_PLNmodels_mixture_tied_estimate', PACKAGE = 'PLNmodels', tau, M, S2, mu, xi, kappa, full, spherical, proportional)
+}
+
+mixture_tied_extrapolate <- function(t0, t1, t2, full, step_max) {
+    .Call('_PLNmodels_mixture_tied_extrapolate', PACKAGE = 'PLNmodels', t0, t1, t2, full, step_max)
+}
+
+mixture_ridge_center <- function(mu, Omega, full) {
+    .Call('_PLNmodels_mixture_ridge_center', PACKAGE = 'PLNmodels', mu, Omega, full)
+}
+
+mixture_ridge_penalty <- function(mu, xi, Omega, kappa) {
+    .Call('_PLNmodels_mixture_ridge_penalty', PACKAGE = 'PLNmodels', mu, xi, Omega, kappa)
+}
+
 zipln_vloglik <- function(Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y) {
     .Call('_PLNmodels_zipln_vloglik', PACKAGE = 'PLNmodels', Y, X, O, Pi, Omega, B, R, M, S2, logfact_Y)
 }

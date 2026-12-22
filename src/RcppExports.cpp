@@ -94,6 +94,67 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// mixture_tied_estimate
+Rcpp::List mixture_tied_estimate(const arma::mat& tau, const Rcpp::List& M, const Rcpp::List& S2, const arma::mat& mu, const arma::rowvec& xi, double kappa, bool full, bool spherical, bool proportional);
+RcppExport SEXP _PLNmodels_mixture_tied_estimate(SEXP tauSEXP, SEXP MSEXP, SEXP S2SEXP, SEXP muSEXP, SEXP xiSEXP, SEXP kappaSEXP, SEXP fullSEXP, SEXP sphericalSEXP, SEXP proportionalSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type tau(tauSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type M(MSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type S2(S2SEXP);
+    Rcpp::traits::input_parameter< const arma::mat& >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type xi(xiSEXP);
+    Rcpp::traits::input_parameter< double >::type kappa(kappaSEXP);
+    Rcpp::traits::input_parameter< bool >::type full(fullSEXP);
+    Rcpp::traits::input_parameter< bool >::type spherical(sphericalSEXP);
+    Rcpp::traits::input_parameter< bool >::type proportional(proportionalSEXP);
+    rcpp_result_gen = Rcpp::wrap(mixture_tied_estimate(tau, M, S2, mu, xi, kappa, full, spherical, proportional));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mixture_tied_extrapolate
+Rcpp::List mixture_tied_extrapolate(const Rcpp::List& t0, const Rcpp::List& t1, const Rcpp::List& t2, bool full, double step_max);
+RcppExport SEXP _PLNmodels_mixture_tied_extrapolate(SEXP t0SEXP, SEXP t1SEXP, SEXP t2SEXP, SEXP fullSEXP, SEXP step_maxSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type t0(t0SEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type t1(t1SEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type t2(t2SEXP);
+    Rcpp::traits::input_parameter< bool >::type full(fullSEXP);
+    Rcpp::traits::input_parameter< double >::type step_max(step_maxSEXP);
+    rcpp_result_gen = Rcpp::wrap(mixture_tied_extrapolate(t0, t1, t2, full, step_max));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mixture_ridge_center
+Rcpp::NumericVector mixture_ridge_center(const arma::mat& mu, const Rcpp::List& Omega, bool full);
+RcppExport SEXP _PLNmodels_mixture_ridge_center(SEXP muSEXP, SEXP OmegaSEXP, SEXP fullSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type Omega(OmegaSEXP);
+    Rcpp::traits::input_parameter< bool >::type full(fullSEXP);
+    rcpp_result_gen = Rcpp::wrap(mixture_ridge_center(mu, Omega, full));
+    return rcpp_result_gen;
+END_RCPP
+}
+// mixture_ridge_penalty
+double mixture_ridge_penalty(const arma::mat& mu, const arma::rowvec& xi, const Rcpp::List& Omega, double kappa);
+RcppExport SEXP _PLNmodels_mixture_ridge_penalty(SEXP muSEXP, SEXP xiSEXP, SEXP OmegaSEXP, SEXP kappaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const arma::mat& >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< const arma::rowvec& >::type xi(xiSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type Omega(OmegaSEXP);
+    Rcpp::traits::input_parameter< double >::type kappa(kappaSEXP);
+    rcpp_result_gen = Rcpp::wrap(mixture_ridge_penalty(mu, xi, Omega, kappa));
+    return rcpp_result_gen;
+END_RCPP
+}
 // zipln_vloglik
 arma::vec zipln_vloglik(const arma::mat& Y, const arma::mat& X, const arma::mat& O, const arma::mat& Pi, const arma::mat& Omega, const arma::mat& B, const arma::mat& R, const arma::mat& M, const arma::mat& S2, const arma::mat& logfact_Y);
 RcppExport SEXP _PLNmodels_zipln_vloglik(SEXP YSEXP, SEXP XSEXP, SEXP OSEXP, SEXP PiSEXP, SEXP OmegaSEXP, SEXP BSEXP, SEXP RSEXP, SEXP MSEXP, SEXP S2SEXP, SEXP logfact_YSEXP) {
@@ -624,6 +685,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_PLNmodels_nlopt_optimize_genetic_modeling", (DL_FUNC) &_PLNmodels_nlopt_optimize_genetic_modeling, 7},
     {"_PLNmodels_optim_mixture_theta_poisson", (DL_FUNC) &_PLNmodels_optim_mixture_theta_poisson, 9},
     {"_PLNmodels_optim_mixture_theta_profiled", (DL_FUNC) &_PLNmodels_optim_mixture_theta_profiled, 9},
+    {"_PLNmodels_mixture_tied_estimate", (DL_FUNC) &_PLNmodels_mixture_tied_estimate, 9},
+    {"_PLNmodels_mixture_tied_extrapolate", (DL_FUNC) &_PLNmodels_mixture_tied_extrapolate, 5},
+    {"_PLNmodels_mixture_ridge_center", (DL_FUNC) &_PLNmodels_mixture_ridge_center, 3},
+    {"_PLNmodels_mixture_ridge_penalty", (DL_FUNC) &_PLNmodels_mixture_ridge_penalty, 4},
     {"_PLNmodels_zipln_vloglik", (DL_FUNC) &_PLNmodels_zipln_vloglik, 10},
     {"_PLNmodels_optim_zipln_Omega_full", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_full, 4},
     {"_PLNmodels_optim_zipln_Omega_spherical", (DL_FUNC) &_PLNmodels_optim_zipln_Omega_spherical, 4},
