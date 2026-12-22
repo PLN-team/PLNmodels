@@ -480,18 +480,19 @@ is oversubscribed, and the time explodes (4 BLAS threads $\times$ 14 workers mad
 jackknife 3.5 times slower than 4 workers in a first run, and 20 $\times$ 4 did not
 finish within an hour).
 
-- **With a single worker**, two BLAS threads are no faster than one; five are 15 to 35%
-  slower, and twenty about three times slower, sequential fits included (`PLNnetwork()`:
-  4.4 s with one thread, 13 s with twenty).
+- **With a single worker**, two BLAS threads are no faster than one; five are 15 to 30%
+  slower, and twenty 2.5 to 3 times slower, sequential fits included (`PLNnetwork()`:
+  3.6 s with one thread, 9.3 s with twenty).
 - **For a given number of threads**, workers are much more efficient than BLAS threads: on
-  20 threads, 20 workers $\times$ 1 BLAS thread run `PLNPCA()` in 4.3 s, the jackknife
-  in 5.0 s and the stability selection in 12 s, against 13 s, 15 s and 50 s for 4 workers
+  20 threads, 20 workers $\times$ 1 BLAS thread run `PLNPCA()` in 3.7 s, the jackknife
+  in 3.9 s and the stability selection in 11 s, against 11 s, 11 s and 45 s for 4 workers
   $\times$ 5 BLAS threads.
-- **With a single BLAS thread**, the time decreases with the number of workers: from 18 s
-  to 4.3 s for `PLNPCA()` on 20 ranks, from 72 s to 12 s for a stability selection on 20
-  subsamples, from 24 s to 5 s for the jackknife. The gain slows down beyond 10 workers:
+- **With a single BLAS thread**, the time decreases with the number of workers: from 14 s
+  to 3.3 s for `PLNPCA()` on 20 ranks, from 65 s to 11 s for a stability selection on 20
+  subsamples, from 18 s to 3.9 s for the jackknife. The gain slows down beyond 10 workers:
   the fits are of unequal cost (the largest ranks of `PLNPCA()` set the pace), and the
-  workers beyond the 14 physical cores share them.
+  workers beyond the 14 physical cores share them. `PLNmixture()` gains less (from 11 s
+  to 7.5 s), since its smoothing step uses at most two workers.
 
 ![Elapsed time against the number of workers (`mc.cores`), for several numbers of BLAS threads, on `oaks`. Scripts and results in `inst/benchmark/parallel/`.](figures/parallel_blas.png){#fig-parallel}
 
