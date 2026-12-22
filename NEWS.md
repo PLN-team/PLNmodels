@@ -108,6 +108,7 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   kept are polished at the end. Bounds are better, and depend less on the random seed.
 * **Faster fits with covariates or tied covariances**, reaching better bounds. Fits no
   longer depend on the coding of factors (contrasts or not).
+* `PLNmixture_param()` no longer has an `inception` argument, which failed with covariates.
 
 ### `prepare_data()`
 

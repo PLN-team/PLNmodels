@@ -93,7 +93,7 @@ PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixt
 #'   model with the fewest clusters, proposing this chain of splits to each number of clusters. Each start is
 #'   fitted and smoothed on its own, and the collection keeps, for each number of clusters, the model with the
 #'   best bound. Default is `c("kmeans", "chain")`.
-#' @inheritParams PLN_param trace config_optim config_post inception
+#' @inheritParams PLN_param trace config_optim config_post
 #'
 #' @return list of parameters configuring the fit.
 #' @inherit PLN_param details
@@ -125,10 +125,8 @@ PLNmixture_param <- function(
     init_cl       = c("kmeans", "chain"),
     smoothing     = "both"     ,
     config_optim  = list()     ,
-    config_post   = list()     ,
-    inception     = NULL # pretrained PLNfit used as initialization
+    config_post   = list()
 ) {
-  if (!is.null(inception)) stopifnot(isPLNfit(inception))
   covariance <- match.arg(covariance, c("spherical", "diagonal", "full", "spherical_shared", "diagonal_shared", "full_shared",
                                                  "diagonal_proportional", "full_proportional"))
 
@@ -152,6 +150,5 @@ PLNmixture_param <- function(
     init_cl       = init_cl    ,
     smoothing     = smoothing  ,
     config_optim  = config_opt ,
-    config_post   = config_pst ,
-    inception     = inception   ), class = "PLNmodels_param")
+    config_post   = config_pst ), class = "PLNmodels_param")
 }

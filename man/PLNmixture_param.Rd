@@ -11,8 +11,7 @@ PLNmixture_param(
   init_cl = c("kmeans", "chain"),
   smoothing = "both",
   config_optim = list(),
-  config_post = list(),
-  inception = NULL
+  config_post = list()
 )
 }
 \arguments{
@@ -46,10 +45,6 @@ A model is a source of candidates again only after it changed.}
 \item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
 \item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
-
-\item{inception}{Set up the parameters initialization: by default, the model is initialized with a multivariate linear model applied on
-log-transformed data, and with the same formula as the one provided by the user. However, the user can provide a PLNfit (typically obtained from a previous fit),
-which sometimes speeds up the inference.}
 }
 \value{
 list of parameters configuring the fit.
