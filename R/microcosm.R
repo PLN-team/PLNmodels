@@ -24,7 +24,10 @@
 #' @examples
 #' data(microcosm)
 #' \donttest{
-#' my_ZIPLN <- ZIPLN(formula = Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
+#' ## the 30 most prevalent species
+#' prevalence <- colMeans(microcosm$Abundance > 0)
+#' microcosm$Abundance <- microcosm$Abundance[, order(prevalence, decreasing = TRUE)[1:30]]
+#' my_ZIPLN <- ZIPLN(Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
 #' }
 #' @source Data from M. Mariadassou and coauthors.
 "microcosm"
