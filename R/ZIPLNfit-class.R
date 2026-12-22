@@ -878,6 +878,7 @@ ZIPLNfit_sparse <- R6Class(
     ## for 20 to 45 % more time (December 2026)
     accelerable = FALSE,
     n_floor = 0L,   # cells at the floor in the last iteration
+    at_floor = NULL, # species with such cells (logical)
     ## As in PLNnetworkfit, the floor applies to a species once its latent
     ## variance has exceeded the threshold of the degenerate species. On the
     ## cells set to the bound, S2 is set to its optimum given M and R, then R to
@@ -891,12 +892,14 @@ ZIPLNfit_sparse <- R6Class(
       private$newly_floored <- any(degenerate & !private$floored)
       private$floored <- private$floored | degenerate
       private$n_floor <- 0L
+      private$at_floor <- rep(FALSE, ncol(M))
       if (!any(private$floored)) return(NULL)
       bound <- log(private$floor) - data$O
       bound[, !private$floored] <- -Inf
       clipped <- M < bound
       if (!any(clipped)) return(NULL)
       private$n_floor <- sum(clipped)
+      private$at_floor <- colSums(clipped) > 0
       M[clipped] <- bound[clipped]
       Z <- (data$O + M)[clipped]
       omega <- diag(as.matrix(Omega))[col(M)[clipped]]
@@ -932,12 +935,14 @@ ZIPLNfit_sparse <- R6Class(
       ## species bounded by the floor so far along the path (see Networkfamily$optimize)
       private$floored <- if (is.null(control$floored)) rep(FALSE, self$p) else control$floored
       private$n_floor <- 0L
+      private$at_floor <- rep(FALSE, self$p)
       control$floored <- NULL
       private$scale_min <- control$scale_min; control$scale_min <- NULL
       refits <- if (is.null(control$refit)) 0L else as.integer(control$refit); control$refit <- NULL
       private$rho_glasso <- NULL # set at the first M step
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
+      private$monitoring$at_floor <- private$at_floor
       private$monitoring$scale   <- private$pen_scale
       ## the same scale at the end of the fit, and the number of refits at this penalty
       ## (see Networkfamily$optimize)

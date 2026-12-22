@@ -149,7 +149,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * A species often absent but abundant when present can have its latent means sent to
   minus infinity and its latent variance blow up; in a network it becomes a hub. Fits now
   warn about such species (`$degenerate_species`), and network fits bound their latent
-  means (`latent_floor`; bounded species in `$floored_species`).
+  means (`latent_floor`; bounded species in `$floored_species`). A bounded species is
+  only reported if the bound still holds some of its latent means at the end of the fit.
 * **New `structural_zeros()`** lists the species absent from all the samples of a level
   of a factor covariate while present elsewhere; `prepare_data()` reports them.
 * The builtin optimizer accepts a ridge penalty on the regression coefficients

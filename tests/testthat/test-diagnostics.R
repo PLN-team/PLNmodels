@@ -83,3 +83,19 @@ test_that("species with a degenerate latent variance are reported, once per call
   expect_warning(ZIPLNnetwork(Abundance ~ 1, tri, control = ZIPLNnetwork_param(trace = 0, n_penalties = 3)),
                  "of the 3 models")
 })
+
+test_that("a species bounded by the latent floor is reported only if the floor still holds it", {
+  data(trichoptera)
+  tri <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
+  ## Hve (rare) crosses the threshold of the floor during the optimization along the
+  ## path, but the floor holds none of its cells at the end of the fits
+  warns <- capture_warnings(nets <- PLNnetwork(Abundance ~ 1, tri, control = PLNnetwork_param(trace = 0)))
+  expect_length(grep("degenerate", warns), 0)
+  for (m in nets$models) {
+    held <- m$optim_par$at_floor
+    expect_length(held, ncol(tri$Abundance))
+    expect_true(all(m$optim_par$floored[held]))  # held => bounded
+    expect_equal(any(held), m$optim_par$n_floor > 0)
+  }
+  expect_gt(length(unique(unlist(lapply(nets$models, function(m) m$floored_species)))), 0)
+})

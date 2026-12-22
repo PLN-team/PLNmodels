@@ -287,6 +287,7 @@ optimal_variational_variance <- function(z, omega, weight = 1) {
 project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TRUE, ncol(data$Y)),
                                  log_factorial = .logfactorial(data$Y)) {
   optim_out$n_floor <- 0L
+  optim_out$at_floor <- rep(FALSE, ncol(data$Y))
   cols <- which(species)
   if (length(cols) == 0L) return(optim_out)
   bound <- log(floor) - data$O[, cols, drop = FALSE]
@@ -296,6 +297,7 @@ project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TR
   ## species and linear index, in the n x p matrices, of the cells below the bound
   n <- nrow(data$Y)
   j <- cols[(below - 1L) %/% n + 1L]
+  optim_out$at_floor[j] <- TRUE
   cells <- (below - 1L) %% n + 1L + (j - 1L) * n
   optim_out$M[cells] <- bound[below]
   ## at the bound O + M = log(floor): the optimal variance only depends on the species
@@ -335,8 +337,14 @@ degenerate_species <- function(Sigma) {
 ## in the fits of a collection
 warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
   if (!is.list(fits)) fits <- list(fits)
-  ## the latent floor is what keeps the variance of a floored species under the threshold
-  degenerate <- lapply(fits, function(fit) union(fit$degenerate_species, fit$floored_species))
+  ## the latent floor keeps the variance of a floored species under the threshold: such a
+  ## species is degenerate if the floor still holds some of its cells at the end of the fit
+  ## (not if its variance only crossed the threshold during the optimization)
+  degenerate <- lapply(fits, function(fit) {
+    held <- fit$optim_par$at_floor
+    held <- if (is.null(held)) character(0) else flagged_species(held, colnames(as.matrix(fit$model_par$Omega)))
+    union(fit$degenerate_species, held)
+  })
   species <- unique(unlist(degenerate))
   if (length(species) == 0) return(invisible(character(0)))
   n_fits  <- sum(lengths(degenerate) > 0)
@@ -346,7 +354,7 @@ warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
     c(
       "!" = "{length(species)} species {?is/are} degenerate{if (length(fits) > 1) paste0(', in ', n_fits, ' of the ', length(fits), ' models')}: {.val {species}}.",
       "i" = if (network)
-        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is kept from growing by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
+        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is held by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
       else
         "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}.",
       "i" = if (network && any(scales != "correlation"))

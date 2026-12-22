@@ -104,11 +104,12 @@ PLNnetworkfit <- R6Class(
                                             params = list(B = B, M = par$M, S2 = par$S2, Omega = Omega))
         ## the floor applies to a species once its latent variance has exceeded
         ## floor_threshold
-        floored <- par$floored; n_floor <- 0L
+        floored <- par$floored; n_floor <- 0L; at_floor <- rep(FALSE, self$p)
         if (!is.null(private$floor)) {
           floored <- floored | diag(as.matrix(optim_out$Sigma)) > floor_threshold
           optim_out <- project_latent_floor(optim_out, ve_data, Omega, private$floor, floored, log_factorial)
-          n_floor <- optim_out$n_floor; optim_out$n_floor <- NULL
+          n_floor <- optim_out$n_floor; at_floor <- optim_out$at_floor
+          optim_out$n_floor <- NULL; optim_out$at_floor <- NULL
         }
         loglik_obj <- -sum(w[w_pos] * optim_out$Ji[w_pos])
         if (!is.finite(loglik_obj))
@@ -116,7 +117,7 @@ PLNnetworkfit <- R6Class(
         list(parameters = list(M = optim_out$M, S2 = optim_out$S2, floored = floored),
              objective  = loglik_obj + .5 * sum(w) * sum(abs(rho * as.matrix(Omega))),
              loglik_obj = loglik_obj, Omega = Omega, optim_out = optim_out, glasso_out = glasso_out,
-             n_floor = n_floor, new_floor = any(floored & !par$floored))
+             n_floor = n_floor, at_floor = at_floor, new_floor = any(floored & !par$floored))
       }
 
       par <- list(M = private$M, S2 = private$S2, floored = floored)
@@ -128,7 +129,7 @@ PLNnetworkfit <- R6Class(
       objective.old <- Inf
       ## (SQUAREM does not speed this loop up: the map of the turns is only piecewise smooth,
       ## the support of the graphical Lasso changing along the turns)
-      iter <- 0L; n_floor <- 0L
+      iter <- 0L; n_floor <- 0L; at_floor <- rep(FALSE, self$p)
       last_glasso <- NULL # graphical Lasso output of the last iterate kept
       failure <- NULL
       repeat {
@@ -141,7 +142,7 @@ PLNnetworkfit <- R6Class(
         accepted_Omega <- new$Omega
         last_glasso <- new$glasso_out
         private$rho_glasso <- rho
-        n_floor <- new$n_floor
+        n_floor <- new$n_floor; at_floor <- new$at_floor
 
         ## Check convergence
         objective[iter]     <- new$loglik_obj
@@ -172,6 +173,7 @@ PLNnetworkfit <- R6Class(
       private$monitoring$glasso_stalled      <- glasso_stalled
       private$monitoring$glasso_indefinite   <- glasso_indefinite
       private$monitoring$n_floor             <- n_floor # cells at the floor in the last iteration
+      private$monitoring$at_floor            <- at_floor # species with such cells
       private$monitoring$floored             <- floored # species bounded by the floor
       private$monitoring$scale               <- pen_scale # scale of the correlation-scale penalty
       ## the same scale at the end of the fit, and the number of refits at this penalty

@@ -46,8 +46,9 @@ test_that("ZIPLN: the zi argument is validated, and ignored with a message under
   expect_message(fit <- ZIPLN(Abundance ~ 1 | Wind, data = trichoptera, zi = "row", control = ctrl), "ignored")
   expect_equal(fit$zi_model, "covar")
   expect_equal(ZIPLN(Abundance ~ 1, data = trichoptera, zi = "co", control = ctrl)$zi_model, "col")
-  expect_message(net <- ZIPLNnetwork(Abundance ~ 1 | Wind, data = trichoptera, zi = "col", penalties = 0.5,
-                                     control = ZIPLNnetwork_param(trace = 0)), "ignored")
+  ## (slow convergence at this single penalty: warning not relevant here)
+  expect_message(net <- suppressWarnings(ZIPLNnetwork(Abundance ~ 1 | Wind, data = trichoptera, zi = "col", penalties = 0.5,
+                                                      control = ZIPLNnetwork_param(trace = 0))), "ignored")
   expect_equal(net$models[[1]]$zi_model, "covar")
   expect_error(ZIPLNnetwork(Abundance ~ 1, data = trichoptera, zi = "foo"), "must be one of")
 })
@@ -283,7 +284,7 @@ test_that("ZIPLN: the Newton-CG VE step reaches a better bound than the cell-wis
   expect_null(ZIPLNnetwork_param()$config_optim$coarse)
 
   ## structural zeros (mollusk): finite, and at least as good as without the coarse correction
-  mol <- suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate))
+  mol <- suppressWarnings(suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate)))
   fits <- lapply(c(cellwise = FALSE, coarse = TRUE), function(co)
     suppressWarnings(ZIPLN(Abundance ~ site + season, data = mol,
                            control = ZIPLN_param(trace = 0, config_optim = list(coarse = co)))))
