@@ -119,7 +119,7 @@ bool cpp_test_nlopt() {
     check(nlopt_get_ftol_rel(optimizer.get()) == 0.0, "optim ftol_rel");
     check(nlopt_get_xtol_rel(optimizer.get()) == 1e-12, "optim xtol_rel");
 
-    auto f_and_grad = [check](const double * x, double * grad) -> double {
+    auto f_and_grad = [](const double * x, double * grad) -> double {
         double x1sq = x[0] * x[0] ;
         double obj = 100*std::pow(x[1] - x1sq,2) + std::pow(1-x[0],2);
 
@@ -132,9 +132,6 @@ bool cpp_test_nlopt() {
 
     check(std::abs(x[0]-1) < 1e-8, "optim convergence");
     check(r.status != NLOPT_FAILURE, "optim status");
-
-    x = std::vector<double>{1.5, -2};
-    r = minimize_objective_on_parameters(optimizer.get(), f_and_grad, x);
 
     return success;
 }

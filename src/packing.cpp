@@ -52,16 +52,5 @@ bool cpp_test_packing() {
     check(metadata.map<1>(packed.data()).memptr() == packed.data(), "map 1 no-copy");
     check(metadata.copy<1>(packed.data()).memptr() != packed.data(), "copy 1 did copy");
 
-    // set_from_r_value on temporary mapped packed buffer
-    set_from_r_sexp(metadata.map<1>(packed.data()), Rcpp::wrap(0.));
-    check(metadata.map<1>(packed.data()).is_zero(), "pack_double_or_arma double(0.) in mat");
-    set_from_r_sexp(metadata.map<1>(packed.data()), Rcpp::wrap(a));
-    check(arma::approx_equal(a, metadata.map<1>(packed.data()), "absdiff", epsilon), "pack_double_or_arma mat");
-
-    set_from_r_sexp(metadata.map<2>(packed.data()), Rcpp::wrap(0.));
-    check(metadata.map<2>(packed.data()).is_zero(), "pack_double_or_arma double(0.) in vec");
-    set_from_r_sexp(metadata.map<2>(packed.data()), Rcpp::wrap(b));
-    check(arma::approx_equal(b, metadata.map<2>(packed.data()), "absdiff", epsilon), "pack_double_or_arma vec");
-
     return success;
 }

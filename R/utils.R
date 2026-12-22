@@ -491,7 +491,6 @@ config_post_default_PLNnetwork$rsquared <- FALSE
   exp(x - b) / sum(exp(x - b))
 }
 
-.logit <- function(x) log(x/(1 - x))
 
 .check_boundaries <- function(x, zero = .Machine$double.eps) {
   x[is.nan(x)] <- zero

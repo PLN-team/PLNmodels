@@ -197,7 +197,7 @@ Rcpp::List builtin_optimize_pln_impl(
         double step_max = 1.0;
         while (n_em < max_em) {
             Point P1 = cur;
-            const double e1 = em_map(P1);
+            em_map(P1);
             Point P2 = P1;
             double e_new = em_map(P2);
             n_em += 2;
@@ -229,7 +229,6 @@ Rcpp::List builtin_optimize_pln_impl(
                 }
             } else if (alpha == step_max) step_max *= 4.0;
             if (keep_2) cur = std::move(P2);
-            (void) e1;
             const bool done = converged(e_new - f_shift, elbo - f_shift, em_tol);
             elbo = e_new;
             if (done) { last_status = 3; break; }

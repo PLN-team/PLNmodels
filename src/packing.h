@@ -109,32 +109,3 @@ template <typename... Types> TuplePackingMetadata<Types...> tuple_metadata(const
         current_offset,
     };
 }
-
-// Set value from an R SEXP.
-// Uniformly fill a vec/mat if given a float value.
-// If given a vec/mat, set individual values, expecting the same dimensions.
-inline void set_from_r_sexp(double & v, SEXP sexp) {
-    v = Rcpp::as<double>(sexp);
-}
-
-inline void set_from_r_sexp(arma::vec & v, SEXP sexp) {
-    if(Rcpp::is<double>(sexp)) {
-        v.fill(Rcpp::as<double>(sexp));
-    } else {
-        v = Rcpp::as<arma::vec>(sexp);
-    }
-}
-inline void set_from_r_sexp(arma::vec && v, SEXP sexp) {
-    set_from_r_sexp(v, sexp); // Allow set of temporary
-}
-
-inline void set_from_r_sexp(arma::mat & m, SEXP sexp) {
-    if(Rcpp::is<double>(sexp)) {
-        m.fill(Rcpp::as<double>(sexp));
-    } else {
-        m = Rcpp::as<arma::mat>(sexp);
-    }
-}
-inline void set_from_r_sexp(arma::mat && m, SEXP sexp) {
-    set_from_r_sexp(m, sexp); // Allow set of temporary
-}

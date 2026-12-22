@@ -9,10 +9,6 @@ cpp_test_nlopt <- function() {
     .Call('_PLNmodels_cpp_test_nlopt', PACKAGE = 'PLNmodels')
 }
 
-nlopt_optimize_genetic_modeling <- function(init_parameters, Y, X, O, w, C, configuration) {
-    .Call('_PLNmodels_nlopt_optimize_genetic_modeling', PACKAGE = 'PLNmodels', init_parameters, Y, X, O, w, C, configuration)
-}
-
 optim_mixture_theta_poisson <- function(X, Y, O, tau, M, S2, Theta, maxit = 50L, tol = 1e-12) {
     .Call('_PLNmodels_optim_mixture_theta_poisson', PACKAGE = 'PLNmodels', X, Y, O, tau, M, S2, Theta, maxit, tol)
 }

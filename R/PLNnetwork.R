@@ -241,8 +241,6 @@ PLNnetwork_param <- function(
     penalty_scale     = penalty_scale    ,
     penalty_scale_implicit = penalty_scale_implicit,
     latent_floor      = latent_floor     ,
-    jackknife         = FALSE            ,
-    bootstrap         = 0                ,
     config_post       = config_pst       ,
     config_optim      = config_opt       ,
     inception         = inception       ), class = "PLNmodels_param")

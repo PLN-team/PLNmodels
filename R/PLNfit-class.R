@@ -163,7 +163,7 @@ PLNfit <- R6Class(
 
         ## Check for convergence
         if (delta_f < config$ftol_rel) status <- 3
-        if (status %in% c(3,4)) {
+        if (status == 3) {
           objective <- objective[1:iterate + 1]
           break
         }

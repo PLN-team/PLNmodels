@@ -108,7 +108,6 @@ ZIPLNfit <- R6Class(
       ## save the formula call as specified by the user
       private$formula <- data$formula
       private$X       <- data$X
-      private$X0      <- data$X0
       ## initialize the covariance model
       private$covariance <- control$covariance
       private$ziparam    <- control$ziparam
@@ -133,7 +132,6 @@ ZIPLNfit <- R6Class(
                            "row"    = matrix(zi_means(private$R, private$observed, "row")   , n, p)              ,
                            "col"    = matrix(zi_means(private$R, private$observed, "col")   , n, p, byrow = TRUE),
                            "covar"  = private$R)
-      private$zeros <- 1 * (!is.na(data$Y) & data$Y == 0)
 
       ## Link to functions performing the optimization
       private$optimizer$B     <- optim_zipln_B_dense
@@ -317,7 +315,6 @@ ZIPLNfit <- R6Class(
           converged   = stop_reason == "converged")
       )
 
-      ### TODO: Should be in post-treatment
       colnames_Y <- colnames(data$Y)
       if (is.null(colnames_Y)) colnames_Y <- paste0("Y", 1:self$p)
       colnames(private$B0) <- colnames(private$B) <- colnames_Y
@@ -541,7 +538,6 @@ ZIPLNfit <- R6Class(
   private = list(
     formula    = NA, # the formula call for the model as specified by the user
     X          = NA, # design matrix for the PLN component
-    X0         = NA, # design matrix for the ZI component
     B          = NA, # the model parameters for the covariate effects (PLN part)
     B0         = NA, # the model parameters for the covariate effects (ZI part)
     Pi         = NA, # the probability parameters for the ZI part
@@ -550,8 +546,6 @@ ZIPLNfit <- R6Class(
     S2         = NA, # the variational parameters for the variance
     M          = NA, # the variational parameters for the means
     Z          = NA, # the matrix of latent variable
-    P          = NA, # the matrix of latent variable without covariates effect
-    zeros      = NA, # an indicator of the (observed) zeros
     observed   = NULL, # 1 for the observed counts, 0 for the missing ones; NULL if none is missing
     A          = NA, # the matrix of expected counts
     R          = NA, # probabilities for being observed

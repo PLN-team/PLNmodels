@@ -123,7 +123,7 @@ PLNPCAfit <- R6Class(
                 'delta_f', round(delta_f, 6))
 
           if (delta_f < config$ftol_rel) status <- 3
-          if (status %in% c(3, 4)) {
+          if (status == 3) {
             objective <- objective[seq_len(iterate + 1)]
             break
           }

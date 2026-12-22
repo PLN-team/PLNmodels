@@ -307,7 +307,6 @@ offset_tmm <- function(
   ## Compute TMM normalization factor
   ref <- as.numeric(counts[refColumn, ])
   nR <- lib_size[refColumn]
-  # rel_counts <- counts/lib_size
   f <- vapply(seq(nsamples), FUN.VALUE = numeric(1), FUN = function(i) {
     calcFactorTMM(
       obs = counts[i, ],
@@ -401,7 +400,6 @@ offset_css <- function(counts, reference = median) {
 }
 
 ## Wrench normalization (from \doi{10.1186/s12864-018-5160-5}) in its simplest form
-## @importFrom matrixStats rowWeightedMeans rowVars
 #' @importFrom stats binomial var
 offset_wrench <- function(
   counts,

@@ -39,23 +39,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// nlopt_optimize_genetic_modeling
-Rcpp::List nlopt_optimize_genetic_modeling(const Rcpp::List& init_parameters, const arma::mat& Y, const arma::mat& X, const arma::mat& O, const arma::vec& w, const arma::mat& C, const Rcpp::List& configuration);
-RcppExport SEXP _PLNmodels_nlopt_optimize_genetic_modeling(SEXP init_parametersSEXP, SEXP YSEXP, SEXP XSEXP, SEXP OSEXP, SEXP wSEXP, SEXP CSEXP, SEXP configurationSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::List& >::type init_parameters(init_parametersSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type Y(YSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type X(XSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type O(OSEXP);
-    Rcpp::traits::input_parameter< const arma::vec& >::type w(wSEXP);
-    Rcpp::traits::input_parameter< const arma::mat& >::type C(CSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::List& >::type configuration(configurationSEXP);
-    rcpp_result_gen = Rcpp::wrap(nlopt_optimize_genetic_modeling(init_parameters, Y, X, O, w, C, configuration));
-    return rcpp_result_gen;
-END_RCPP
-}
 // optim_mixture_theta_poisson
 arma::mat optim_mixture_theta_poisson(const arma::mat& X, const arma::mat& Y, const arma::mat& O, const arma::mat& tau, const Rcpp::List& M, const Rcpp::List& S2, const arma::mat& Theta, int maxit, double tol);
 RcppExport SEXP _PLNmodels_optim_mixture_theta_poisson(SEXP XSEXP, SEXP YSEXP, SEXP OSEXP, SEXP tauSEXP, SEXP MSEXP, SEXP S2SEXP, SEXP ThetaSEXP, SEXP maxitSEXP, SEXP tolSEXP) {
@@ -682,7 +665,6 @@ END_RCPP
 static const R_CallMethodDef CallEntries[] = {
     {"_PLNmodels_cpp_graphical_lasso", (DL_FUNC) &_PLNmodels_cpp_graphical_lasso, 8},
     {"_PLNmodels_cpp_test_nlopt", (DL_FUNC) &_PLNmodels_cpp_test_nlopt, 0},
-    {"_PLNmodels_nlopt_optimize_genetic_modeling", (DL_FUNC) &_PLNmodels_nlopt_optimize_genetic_modeling, 7},
     {"_PLNmodels_optim_mixture_theta_poisson", (DL_FUNC) &_PLNmodels_optim_mixture_theta_poisson, 9},
     {"_PLNmodels_optim_mixture_theta_profiled", (DL_FUNC) &_PLNmodels_optim_mixture_theta_profiled, 9},
     {"_PLNmodels_mixture_tied_estimate", (DL_FUNC) &_PLNmodels_mixture_tied_estimate, 9},
