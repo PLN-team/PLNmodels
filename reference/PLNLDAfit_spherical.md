@@ -128,12 +128,32 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera,
                    control = PLNLDA_param(covariance = "spherical"))
+#> 
+#>  Performing discriminant Analysis...
+#>  DONE!
 class(myPLNLDA)
+#> [1] "PLNLDAfit_spherical" "PLNLDAfit"           "PLNfit"             
+#> [4] "R6"                 
 print(myPLNLDA)
-} # }
+#> Linear Discriminant Analysis for Poisson Lognormal distribution
+#> ==================================================================
+#>  nb_param    loglik       BIC       AIC       ICL
+#>       205 -1030.486 -1429.398 -1235.486 -2261.776
+#> ==================================================================
+#> * Useful fields
+#>     $model_par, $latent, $latent_pos, $var_par, $optim_par
+#>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), vcov(), fitted()
+#>     predict(), predict_cond(), standard_error()
+#> * Additional fields for LDA
+#>     $percent_var, $corr_map, $scores, $group_means
+#> * Additional S3 methods for LDA
+#>     plot.PLNLDAfit(), predict.PLNLDAfit()
+# }
 ```

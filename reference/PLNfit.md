@@ -2,14 +2,15 @@
 
 The function
 [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) fit a
-model which is an instance of a object with class `PLNfit`. Objects
-produced by the functions
+model which is an instance of a object with class `PLNfit`. The models
+fitted by
 [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
-[`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md),
-[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
+[`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
 and
-[`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md)
-also enjoy the methods of `PLNfit()` by inheritance.
+[`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md),
+and the components of the models fitted by
+[`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md),
+also enjoy the methods of `PLNfit` by inheritance.
 
 This class comes with a set of R6 methods, some of them being useful for
 the user and exported as S3 methods. See the documentation for
@@ -648,11 +649,28 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ 1, data = trichoptera)
+#> 
+#>  Initialization...
+#>  Adjusting a full covariance PLN model with builtin optimizer
+#>  Post-treatments...
+#>  DONE!
 class(myPLN)
+#> [1] "PLNfit" "R6"    
 print(myPLN)
-} # }
+#> A multivariate Poisson Lognormal fit with full covariance model.
+#> ==================================================================
+#>  nb_param    loglik       BIC       AIC       ICL
+#>       170 -1129.544 -1460.349 -1299.544 -2309.065
+#> ==================================================================
+#> * Useful fields
+#>     $model_par, $latent, $latent_pos, $var_par, $optim_par
+#>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), vcov(), fitted()
+#>     predict(), predict_cond(), standard_error()
+# }
 ```

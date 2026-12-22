@@ -125,7 +125,7 @@ data.frame(
 | ZIPLN (single)         | -48785.9 | -50772.5 |  -91272.1 |
 | ZIPLN (row)            | -46794.2 | -51760.5 |  -90880.5 |
 | ZIPLN (col)            | -48559.1 | -50644.0 |  -85170.4 |
-| ZIPLN (site-dependent) | -46918.9 | -49308.8 |  -79791.9 |
+| ZIPLN (site-dependent) | -46918.9 | -49308.8 |  -79789.8 |
 
 Accounting for zero-inflation brings a large improvement over plain
 `PLN`, and letting the zero-inflation probability depend on the body

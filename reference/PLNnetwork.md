@@ -1,9 +1,12 @@
 # Sparse Poisson lognormal model for network inference
 
-Perform sparse inverse covariance estimation for the Zero Inflated
-Poisson lognormal model using a variational algorithm. Iterate over a
-range of logarithmically spaced sparsity parameter values. Use the (g)lm
-syntax to specify the model (including covariates and offsets).
+Perform sparse inverse covariance estimation for the Poisson lognormal
+model using a variational algorithm. Iterate over a range of
+logarithmically spaced sparsity parameter values. Use the (g)lm syntax
+to specify the model (including covariates and offsets). The counts may
+have missing values (`NA`), assumed missing at random: see the section
+"Missing counts" of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md).
 
 ## Usage
 
@@ -79,7 +82,7 @@ The classes
 [`PLNnetworkfamily`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfamily.md)
 and
 [`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md),
-and the and the configuration function
+and the configuration function
 [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md).
 
 ## Examples
@@ -125,13 +128,4 @@ fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 
 #>  Post-treatments
 #>  DONE!
-#> Warning: ! 1 species is degenerate, in 15 of the 30 models: "Hve".
-#> ℹ Their zeros are fitted by latent means going to minus infinity: their latent
-#>   variance exceeds 100, or is kept from growing by the latent floor (see
-#>   `latent_floor` in `PLNnetwork_param()`).
-#> ℹ This happens to species that are often absent but abundant when present,
-#>   notably those absent from a whole group of samples: adding the covariate that
-#>   explains the absences helps for these (see `structural_zeros()`).
-#> ℹ See the fields degenerate_species and floored_species of a fit, and
-#>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.
 ```

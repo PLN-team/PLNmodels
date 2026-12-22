@@ -49,6 +49,12 @@ an R6 object with class
 which contains a collection of models with class
 [`PLNmixturefit`](https://pln-team.github.io/PLNmodels/reference/PLNmixturefit.md)
 
+## Details
+
+The counts may have missing values (`NA`), assumed missing at random:
+see the section "Missing counts" of
+[`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md).
+
 ## See also
 
 The classes
@@ -62,10 +68,10 @@ and
 ``` r
 ## Use parallel to dispatch the computations on 2 workers, with a single BLAS
 ## thread so that the threads of the linear algebra do not compete with them
-if (FALSE) { # \dontrun{
+# \donttest{
 RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)
-} # }
+# }
 
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -75,19 +81,19 @@ myMixtures <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, da
 #>  Initialization...
 #> 
 #>  Adjusting 4 PLN mixture models (2 starts) 
-#>  number of cluster = 1 
-    number of cluster = 2 
-    number of cluster = 3 
+#>  number of cluster = 4 
     number of cluster = 4 
+    number of cluster = 3 
+    number of cluster = 3 
+    number of cluster = 2 
+    number of cluster = 2 
     number of cluster = 1 
-    number of cluster = 2 
-    number of cluster = 3 
-    number of cluster = 4 
+    number of cluster = 1 
 
 #>  Post-treatments
 #>  DONE!
 
-if (FALSE) { # \dontrun{
+# \donttest{
 options(mc.cores = 1)
-} # }
+# }
 ```

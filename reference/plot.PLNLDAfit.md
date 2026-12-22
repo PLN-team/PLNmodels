@@ -79,7 +79,8 @@ myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera)
 #> 
 #>  Performing discriminant Analysis...
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 plot(myPLNLDA, map = "individual", nb_axes = 2)
-} # }
+
+# }
 ```

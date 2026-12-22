@@ -368,6 +368,54 @@ nrow(prepare_data(trichoptera$Abundance[-1, ], ## remove first sample
 
     ## [1] 47
 
+### Missing counts
+
+Missing counts are coded `NA`. `prepare_data` keeps them, with a
+message, and computes the offsets on the observed counts only (Wrench is
+not available in that case). The models then treat them as missing at
+random: they are left out of the likelihood, and
+[`fitted()`](https://rdrr.io/r/stats/fitted.values.html) gives their
+expected values. All models but `PLNPCA` handle them, with the backends
+`"builtin"` and `"nlopt"` (see the section “Missing counts” of
+[`?PLN`](https://pln-team.github.io/PLNmodels/reference/PLN.md)).
+
+``` r
+
+counts <- trichoptera$Abundance
+counts[1:3, 1] <- NA
+trichoptera_NA <- prepare_data(counts, trichoptera$Covariate)
+```
+
+    ## ℹ 3 NA values in `counts`: kept as missing counts.
+    ## ℹ The models treat them as missing at random (`PLNPCA()` excepted). The offsets
+    ##   are computed on the observed counts.
+
+### Structural zeros
+
+A species absent from all the samples of a level of a factor covariate
+(a site, a host, a treatment…), while present elsewhere, cannot be
+fitted by a model without this covariate: its latent mean goes to minus
+infinity and its latent variance blows up, which distorts the estimated
+covariance, and the networks in particular. `prepare_data` reports such
+species in a message, and the function
+[`structural_zeros()`](https://pln-team.github.io/PLNmodels/reference/structural_zeros.md)
+lists them. Adding the corresponding factor to the model usually solves
+the problem.
+
+``` r
+
+data(oaks)
+head(structural_zeros(oaks$Abundance, oaks[c("tree", "branch")]))
+```
+
+    ##      species covariate       level n_samples prevalence_elsewhere      p_value
+    ## 1   f_OTU_63      tree susceptible        39            1.0000000 2.984898e-29
+    ## 2   f_OTU_30      tree susceptible        39            0.9740260 2.447616e-26
+    ## 3   f_OTU_65      tree   resistant        39            0.7142857 6.608189e-13
+    ## 4 f_OTU_1011      tree susceptible        39            0.4935065 8.124001e-07
+    ## 5 f_OTU_1011      tree   resistant        39            0.4935065 8.124001e-07
+    ## 6 f_OTU_1090      tree susceptible        39            0.4935065 8.124001e-07
+
 ## Importing data from biom and phyloseq objects using `prepare_data_from_[phyloseq|biom]`
 
 Community composition data are quite popular in microbial ecology and

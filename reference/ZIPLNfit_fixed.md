@@ -74,13 +74,27 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- ZIPLN(Abundance ~ 1, data = trichoptera,
     control = ZIPLN_param(Omega = diag(ncol(trichoptera$Abundance))))
+#> 
+#>  Adjusting a ZI-PLN model with fixed covariance model and single specific parameter(s) in Zero inflation component.
+#>  DONE!
 class(myPLN)
+#> [1] "ZIPLNfit_fixed" "ZIPLNfit"       "R6"            
 print(myPLN)
-} # }
+#> A multivariate Zero Inflated Poisson Lognormal fit with fixed covariance model.
+#> ================================================================================
+#>  nb_param    loglik       BIC       AIC       ICL
+#>        18 -1357.516 -1392.542 -1375.516 -2545.106
+#> ================================================================================
+#> * Useful fields
+#>     $model_par, $var_par, $optim_par, $nb_param
+#>     $loglik, $BIC, $ICL, $loglik_vec, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), fitted()
+# }
 ```

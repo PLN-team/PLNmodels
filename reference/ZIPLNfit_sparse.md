@@ -38,7 +38,7 @@ with sparse inverse residual covariance
 
 - `n_edges`:
 
-  number of edges if the network (non null coefficient of the sparse
+  number of edges of the network (non-null coefficients of the sparse
   precision matrix)
 
 - `nb_param_pln`:
@@ -202,13 +202,13 @@ plot the latent network.
 
 - `remove.isolated`:
 
-  if `TRUE`, isolated node are remove before plotting. Only relevant for
-  igraph output.
+  if `TRUE`, isolated nodes are removed before plotting. Only relevant
+  for igraph output.
 
 - `node.labels`:
 
-  vector of character. The labels of the nodes. The default will use the
-  column names ot the response matrix.
+  vector of character. The labels of the nodes. The default uses the
+  column names of the response matrix.
 
 - `layout`:
 
@@ -245,13 +245,40 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- ZIPLN(Abundance ~ 1, data = trichoptera, control=  ZIPLN_param(penalty = 1))
+#> ℹ The penalty now applies on the correlation scale by default: the penalties
+#>   given are taken as such, between 0 and 1. Until version 1.3.2 they were on
+#>   the covariance scale.
+#> ℹ Set `penalty_scale = "covariance"` in the control parameters to get the
+#>   former behavior back, or `penalty_scale = "correlation"` to keep the
+#>   penalties as they are, without this message.
+#> This message is displayed once per session.
+#> 
+#>  Adjusting a ZI-PLN model with sparse covariance model and single specific parameter(s) in Zero inflation component.
+#>  DONE!
 class(myPLN)
+#> [1] "ZIPLNfit_sparse" "ZIPLNfit"        "R6"             
 print(myPLN)
+#> A multivariate Zero Inflated Poisson Lognormal fit with sparse covariance model.
+#> ================================================================================
+#>  nb_param    loglik       BIC       AIC       ICL n_edges      EBIC pen_loglik
+#>        35 -1320.365 -1388.472 -1355.365 -2396.159       0 -1388.472  -1320.365
+#>  density
+#>        0
+#> ================================================================================
+#> * Useful fields
+#>     $model_par, $var_par, $optim_par, $nb_param
+#>     $loglik, $BIC, $ICL, $loglik_vec, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), fitted()
 plot(myPLN)
-} # }
+#> Warning: no non-missing arguments to max; returning -Inf
+#> Warning: vertex attribute size contains NAs. Replacing with default value 15
+#> Warning: vertex attribute label.cex contains NAs. Replacing with default value 1
+
+# }
 ```

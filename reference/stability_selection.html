@@ -72,7 +72,7 @@
 
 
 <dt id="arg-control">control<a class="anchor" aria-label="anchor" href="#arg-control"></a></dt>
-<dd><p>a list controlling the main optimization process in each call to <code><a href="PLNnetwork.html">PLNnetwork()</a></code> or <code><a href="ZIPLNnetwork.html">ZIPLNnetwork()</a></code>. See <code><a href="PLN_param.html">PLN_param()</a></code> or <code><a href="ZIPLN_param.html">ZIPLN_param()</a></code> for details.</p></dd>
+<dd><p>a list controlling the main optimization process in each call to <code><a href="PLNnetwork.html">PLNnetwork()</a></code> or <code><a href="ZIPLNnetwork.html">ZIPLNnetwork()</a></code>. See <code><a href="PLNnetwork_param.html">PLNnetwork_param()</a></code> or <code><a href="ZIPLNnetwork_param.html">ZIPLNnetwork_param()</a></code> (the default for a <code><a href="ZIPLNnetworkfamily.html">ZIPLNnetworkfamily</a></code>) for details.</p></dd>
 
 
 <dt id="arg-force">force<a class="anchor" aria-label="anchor" href="#arg-force"></a></dt>
@@ -131,24 +131,18 @@
 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span><span style="color: #BBBB00;">!</span> 1 species is degenerate, in 15 of the 30 models: <span style="color: #0000BB;">"Hve"</span>.</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Their zeros are fitted by latent means going to minus infinity: their latent</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   variance exceeds 100, or is kept from growing by the latent floor (see</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `latent_floor` in `PLNnetwork_param()`).</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This happens to species that are often absent but abundant when present,</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   notably those absent from a whole group of samples: adding the covariate that</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   explains the absences helps for these (see `structural_zeros()`).</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> See the fields <span style="color: #00BB00;">degenerate_species</span> and <span style="color: #00BB00;">floored_species</span> of a fit, and</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.</span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co">## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread</span></span></span>
 <span class="r-in"><span><span class="fu">RhpcBLASctl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/RhpcBLASctl/man/RhpcBLASctl-package.html" class="external-link">blas_set_num_threads</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">subs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">replicate</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample.int</a></span><span class="op">(</span><span class="va">n</span>, size <span class="op">=</span> <span class="va">n</span><span class="op">/</span><span class="fl">2</span><span class="op">)</span>, simplify <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">stability_selection</span><span class="op">(</span><span class="va">fits</span>, subsamples <span class="op">=</span> <span class="va">subs</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Stability Selection for PLNnetwork: </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> subsampling: ++++++++++</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>mc.cores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

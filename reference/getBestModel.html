@@ -74,23 +74,27 @@
 
 
 <dl><dt id="arg-robject">Robject<a class="anchor" aria-label="anchor" href="#arg-robject"></a></dt>
-<dd><p>an object with class PLNPCAfamilly ot PLNnetworkfamily</p></dd>
+<dd><p>an R6 object with class <code><a href="PLNPCAfamily.html">PLNPCAfamily</a></code>, <code><a href="PLNmixturefamily.html">PLNmixturefamily</a></code>, <code><a href="PLNnetworkfamily.html">PLNnetworkfamily</a></code> or
+<code><a href="ZIPLNnetworkfamily.html">ZIPLNnetworkfamily</a></code></p></dd>
 
 
 <dt id="arg-crit">crit<a class="anchor" aria-label="anchor" href="#arg-crit"></a></dt>
-<dd><p>a character for the criterion used to performed the selection. Either
-"BIC", "ICL", "EBIC", "StARS", "R_squared". Default is <code>ICL</code> for <code>PLNPCA</code>, and <code>BIC</code> for <code>PLNnetwork</code>.
-If StARS (Stability Approach to Regularization Selection) is chosen and stability selection
-was not yet performed, the function will call the method <code><a href="stability_selection.html">stability_selection()</a></code> with default argument.</p></dd>
+<dd><p>a character for the criterion used to perform the selection:</p><ul><li><p><code>"ICL"</code> (default) or <code>"BIC"</code> for <code>PLNPCA</code>;</p></li>
+<li><p><code>"ICL"</code> (default), <code>"BIC"</code> or <code>"loglik"</code> for <code>PLNmixture</code>;</p></li>
+<li><p><code>"BIC"</code> (default), <code>"EBIC"</code> or <code>"StARS"</code> for <code>PLNnetwork</code> and <code>ZIPLNnetwork</code>. If StARS (Stability Approach
+to Regularization Selection) is chosen and stability selection was not yet performed, the function calls
+<code><a href="stability_selection.html">stability_selection()</a></code> with its default arguments.</p></li>
+</ul></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>additional parameters for StARS criterion (only for <code>PLNnetwork</code>). <code>stability</code>, a scalar indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is <code>0.9</code>.</p></dd>
+<dd><p>additional parameters for the StARS criterion (only for the networks): <code>stability</code>, a scalar
+indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is <code>0.9</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>Send back an object with class <code><a href="PLNPCAfit.html">PLNPCAfit</a></code> or <code><a href="PLNnetworkfit.html">PLNnetworkfit</a></code></p>
+    <p>an R6 object with class <code><a href="PLNPCAfit.html">PLNPCAfit</a></code>, <code><a href="PLNmixturefit.html">PLNmixturefit</a></code>, <code><a href="PLNnetworkfit.html">PLNnetworkfit</a></code> or <code><a href="ZIPLNfit_sparse.html">ZIPLNfit_sparse</a></code></p>
     </div>
     <div class="section level2">
     <h2 id="methods-by-class-">Methods (by class)<a class="anchor" aria-label="anchor" href="#methods-by-class-"></a></h2>
@@ -104,12 +108,23 @@ was not yet performed, the function will call the method <code><a href="stabilit
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trichoptera</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_data.html">prepare_data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">$</span><span class="va">Abundance</span>, <span class="va">trichoptera</span><span class="op">$</span><span class="va">Covariate</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">myPCA</span> <span class="op">&lt;-</span> <span class="fu"><a href="PLNPCA.html">PLNPCA</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">trichoptera</span>, ranks <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting 4 PLN models for PCA analysis.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	 Rank approximation = 1 
+	 Rank approximation = 2 
+	 Rank approximation = 3 
+	 Rank approximation = 4 
+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
 <span class="r-in"><span><span class="va">myModel</span> <span class="op">&lt;-</span> <span class="fu">getBestModel</span><span class="op">(</span><span class="va">myPCA</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

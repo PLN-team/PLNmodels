@@ -1,6 +1,6 @@
 # Control of PLNnetwork fit
 
-Helper to define list of parameters to control the PLN fit. All
+Helper to define list of parameters to control the PLNnetwork fit. All
 arguments have defaults.
 
 ## Usage
@@ -59,12 +59,9 @@ PLNnetwork_param(
   integer or `NULL`. Limits the inception PLN to at most this many
   iterations (EM iterations for `"builtin"`, function evaluations × 10
   for `"nlopt"`). Default is `5L` when `backend = "builtin"` and
-  `inception_cov = "full"`, `NULL` (full convergence) otherwise: for a
-  full inception, fewer iterations keep the latent mean M from
-  over-converging toward the unconstrained optimum, which would make it
-  harder to warm-start the sparse penalty models (values above ~20
-  typically hurt); a diagonal inception is the empty network, which is
-  better converged.
+  `inception_cov = "full"`, `NULL` (full convergence) otherwise: an
+  over-converged full inception is a poorer warm start for the sparse
+  models.
 
 - maxit_ve:
 
@@ -72,14 +69,8 @@ PLNnetwork_param(
   of the alternating loop (graphical Lasso, then VE step at fixed
   Omega): Newton steps for `"builtin"`, function evaluations / 10 for
   `"nlopt"`, `NULL` for a VE step to convergence. Default is `1L` when
-  `backend = "builtin"`, `NULL` otherwise. `maxit_ve = 1` implements a
-  **partial E-step** (generalized EM). Until version 1.3.2, `maxit_ve`
-  capped `maxit_em` with `"builtin"`, which the VE step at fixed Omega
-  ignores: the VE steps ran to convergence. In simulations with a known
-  network, the partial and complete VE steps recover the network equally
-  well, in about the same time, and so does an alternating loop run to a
-  tighter tolerance, in twice the time (see
-  `inst/simus_PLNnetwork/optim_settings/`).
+  `backend = "builtin"` (a **partial E-step**, which recovers the
+  network as well as complete VE steps), `NULL` otherwise.
 
 - trace:
 
@@ -99,11 +90,8 @@ PLNnetwork_param(
 
   boolean: should the diagonal terms be penalized in the
   graphical-Lasso? Default is `FALSE`. Penalizing the diagonal inflates
-  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\_{ii}\\, with
-  \\\rho\_{ii}\\ the penalty on the diagonal), which the VE step then
-  feeds back into the residual covariance \\S\\: along the path, the
-  network may then never become empty, and the latent variances diverge
-  (#180).
+  the latent variances, which may then diverge along the path, the
+  network never becoming empty.
 
 - penalty_weights:
 
@@ -114,47 +102,33 @@ PLNnetwork_param(
 - penalty_scale:
 
   character, the scale on which the l1 penalty applies. `"correlation"`
-  (default) penalizes the entries of the precision matrix on the scale
-  of the variables, with a penalty \\\lambda \sqrt{S\_{ii} S\_{jj}}\\ on
-  the pair \\(i, j)\\, where \\S\\ is the residual covariance at the
-  start of the fit (bounded below along the path for the semi-degenerate
-  species: see the section on the scale of the penalty of
-  `PLNnetwork_param()`). This amounts to applying the graphical-Lasso to
-  the residual *correlation* matrix and rescaling the result, the
-  correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008),
-  and makes the penalties dimensionless, between 0 and 1.
-  `"covariance"`, the only behavior until version 1.3.2, penalizes the
-  entries of the precision matrix as they are. These are not scale
-  invariant: a species with a large latent variance then has nearly free
-  edges, and one that is often absent but abundant when present ends up
-  connected to most of the others (see the field `degenerate_species` of
-  a
-  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)).
-  See the section on the scale of the penalty.
+  (default) applies the graphical-Lasso to the residual *correlation*
+  matrix (Rothman et al., 2008): the penalties are dimensionless,
+  between 0 and 1, and the network does not depend on the scale of the
+  latent variables. `"covariance"`, the only behavior until version
+  1.3.2, penalizes the entries of the precision matrix as they are: a
+  species with a large latent variance then has nearly free edges, and
+  becomes a hub. See the section on the scale of the penalty.
 
 - latent_floor:
 
   a positive number \\\epsilon\\ (default `1e-3`), or `NULL` for no
-  floor: a floor on the variational means of the degenerate species. As
-  soon as the latent variance of a species exceeds a threshold during
-  the optimization, its variational means are kept above \\\log
-  \epsilon - O\\, that is \\\exp(O + M) \geq \epsilon\\, in this fit and
-  in the following ones along the penalty path. The species concerned
-  are in the field `floored_species` of the fits. This needs no
-  preparation of the data: the species are found by the optimization
-  itself. The floor restricts the variational family, not the model, and
-  stops the latent variances from diverging. It leaves a fit without
-  degenerate species exactly as it is. The threshold is
-  `floor_threshold` in
-  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
-  (an entry of `config_optim`, 30 by default), and that of the field
-  `degenerate_species` of a
-  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)
+  floor: a floor on the variational means of the degenerate species,
+  often absent but abundant when present, whose latent variances
+  diverge. As soon as the latent variance of a species exceeds a
+  threshold during the optimization, its variational means are kept such
+  that \\\exp(O + M) \geq \epsilon\\, in this fit and in the following
+  ones along the penalty path. The species concerned are in the field
+  `floored_species` of the fits. The floor restricts the variational
+  family, not the model, and leaves a fit without degenerate species as
+  it is. The threshold is `floor_threshold` (an entry of `config_optim`)
   in
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
+  and that of the field `degenerate_species` of the fits (see
+  `options(PLNmodels.latent_variance_threshold = )`) in
   [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)
   and
-  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
-  (100, see `options(PLNmodels.latent_variance_threshold = )`).
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md).
 
 - config_post:
 
@@ -210,51 +184,43 @@ The list of parameters `config_optim` controls the optimizers. When
 - "profiled" (full covariance only) if TRUE, profile both B and Omega at
   every nlopt evaluation instead of running an EM loop (Omega fixed for
   the duration of each inner nlopt solve, B profiled in closed form at
-  every evaluation). Despite the extra `O(n*p^2 + p^3)` cost per
-  evaluation, benchmarks found it consistently faster than the EM loop
-  (and with a slightly better loglik) across a range of problem sizes.
-  Default is TRUE; set to FALSE to recover the EM loop.
+  every evaluation). Despite its extra cost per evaluation, it is
+  usually faster than the EM loop, with a slightly better bound. Default
+  is TRUE; set to FALSE to recover the EM loop.
 
-When "torch" backend is used (only for PLN and PLNLDA for now), the
-following entries are relevant:
+When the "torch" backend is used (experimental, not for the
+zero-inflated models), the following entries are relevant:
 
 - "algorithm" the optimizer used by torch among RPROP (default),
   RMSPROP, ADAM and ADAGRAD
 
-- "maxeval" stop when the number of iteration exceeds maxeval. Default
-  is 10 000
-
-- "numepoch" stop training once this number of epochs exceeds numepoch.
-  Set to -1 to enable infinite training. Default is 1 000
+- "num_epoch" maximal number of epochs. Default is 1000
 
 - "num_batch" number of batches to use during training. Defaults to 1
   (use full dataset at each epoch)
 
-- "ftol_rel" stop when an optimization step changes the objective
-  function by less than ftol multiplied by the absolute value of the
-  parameter. Default is 1e-8
-
-- "xtol_rel" stop when an optimization step changes every parameters by
-  less than xtol multiplied by the absolute value of the parameter.
-  Default is 1e-6
+- "ftol_rel" stop when the objective changes by less than ftol_rel
+  (relative) between two epochs. Default is 1e-8
 
 - "lr" learning rate. Default is 0.1.
 
-- "momentum" momentum factor. Default is 0 (no momentum). Only used in
-  RMSPROP
+- "momentum" momentum factor. Default is 0.05. Only used in RMSPROP
 
 - "weight_decay" Weight decay penalty. Default is 0 (no decay). Not used
   in RPROP
 
-- "step_sizes" pair of minimal (default: 1e-6) and maximal (default: 50)
+- "step_sizes" pair of minimal (default: 1e-3) and maximal (default: 50)
   allowed step sizes. Only used in RPROP
 
-- "etas" pair of multiplicative increase and decrease factors. Default
+- "etas" pair of multiplicative decrease and increase factors. Default
   is (0.5, 1.2). Only used in RPROP
 
 - "centered" if TRUE, compute the centered RMSProp where the gradient is
-  normalized by an estimation of its variance weight_decay (L2 penalty).
-  Default to FALSE. Only used in RMSPROP
+  normalized by an estimation of its variance. Default to FALSE. Only
+  used in RMSPROP
+
+- "device" the device on which the computations are made, e.g. "cpu"
+  (default) or "cuda"
 
 When "builtin" backend is used, the following entries are relevant
 (defaults of
@@ -358,111 +324,57 @@ compute the one requested when it is missing.
 
 ## Outer-loop optimization parameters
 
-`PLNnetwork_param()` adds two parameters controlling the alternating
-GLASSO/VEM loop; the other entries of `config_optim` control the
-inception PLN and the VE steps, with the defaults of
+`PLNnetwork_param()` adds the following entries to `config_optim`, which
+control the alternating graphical Lasso / VE step loop; the other
+entries control the inception PLN and the VE steps, with the defaults of
 [`PLN_param()`](https://pln-team.github.io/PLNmodels/reference/PLN_param.md):
 
-- "ftol_out" outer alternating solver stops when the penalized objective
-  (see the field `pen_loglik` of a
+- "ftol_out" the loop stops when the penalized bound (the field
+  `pen_loglik` of a
   [`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md))
   changes by less than ftol_out (relative). Default is 1e-5
 
-- "maxit_out" outer alternating solver stops when the number of
-  iterations exceeds maxit_out. Default is 200. Fits stopped by
-  `maxit_out` are reported (see
-  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md));
-  stopping them early (20 turns until version 1.4.0) made the criteria
-  irregular along the penalty path
+- "maxit_out" the loop stops when the number of iterations exceeds
+  maxit_out. Default is 200. The fits stopped this way are reported (see
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)):
+  their criteria may be irregular along the path
 
-- "scale_ratchet" logical: on the correlation scale, should the scale of
-  the penalty of a semi-degenerate species never decrease along the
-  penalty path? Default is `TRUE`, see the section on the scale of the
-  penalty
-
-- "ratchet_threshold" latent variance above which a species is
-  semi-degenerate, for `scale_ratchet` and `scale_refit`. Default is 5;
-  0 applies the ratchet to all the species
-
-- "scale_refit" logical: should a fit be made again at the same penalty
-  when the latent variance of a semi-degenerate species jumped during
-  the fit? Default is `TRUE`, see the section on the scale of the
-  penalty. The number of refits is in the field `optim_par$refits` of
-  the fits
+- "scale_ratchet", "ratchet_threshold" and "scale_refit": see the
+  section on the scale of the penalty. Defaults are `TRUE`, 5 and `TRUE`
 
 - "floor_threshold" latent variance above which a species is bounded by
   the latent floor (see `latent_floor`). Default is 30
-
-Until version 1.3.2, the alternating loop was controlled by `ftol_em`
-and `maxit_em`, which the inception PLN then shared.
 
 ## Scale of the penalty
 
 With `penalty_scale = "correlation"`, the penalty on the pair \\(i, j)\\
 is \\\lambda w\_{ij} \sqrt{S\_{ii} S\_{jj}}\\, where \\S\\ is the
 residual covariance at the start of the fit, that is of the previous fit
-along the path (warm start). A semi-degenerate species, often absent but
-abundant when present, has a latent variance that grows during the fit:
-its penalty then lags behind its variance, and it alternates, from one
-penalty to the next, between a hub connected to most of the others and
-an isolated node, so that the criteria oscillate along the path. With
-`scale_ratchet = TRUE` (the default), once the latent variance of a
-species has exceeded `ratchet_threshold` (5), \\\sqrt{S\_{ii}}\\ is
-replaced by its maximum over the fits so far along the path: the scale
-of such a species never decreases. The ratchet acts from the next fit
-on, but the latent variance of a species may also jump during a fit, its
-edges being nearly free on the scale of the start. With
-`scale_refit = TRUE` (the default), when the scale of a semi-degenerate
-species at the end of a fit exceeds 1.5 times the scale used, the fit is
-made again at the same penalty, from where it ended, the scale of this
-species raised to its value at the end (at most 5 times). The two are
-needed: refitting alone lets the scale of a species fall back after its
-jump. Without weights, the precision matrix is \\\Omega = D^{-1/2} K
-D^{-1/2}\\, where \\D\\ is the diagonal of \\S\\ and \\K\\ the
-graphical-Lasso estimate on the correlation matrix \\D^{-1/2} S
-D^{-1/2}\\: this is the correlation-based estimator of Rothman et al.
-(2008), who show that it has a better rate of convergence in operator
-norm than the estimator on the covariance scale. The grid of penalties
-is built on the residual correlation of the inception, and lies between
-0 and 1. The scale is set once per fit, so that the alternating
-optimization maximizes a fixed penalized criterion, the field
-`pen_loglik` of the fit; it would look for a fixed point if the scale
-followed the residual covariance along the iterations. In the
-simulations of `inst/simus_PLNnetwork/frozen_scale/`, the two give the
-same networks, and the fixed scale halves the number of iterations. The
-criterion is fixed within a fit, not along the path: the scale depends
-on the fits before (warm start, ratchet, refits), so that a penalty
-fitted alone does not give the same network as within a path, and the
-values of `pen_loglik` of a fit and of its refits, on different scales,
-are not comparable. Within a fit, the criterion also changes when a new
-species reaches the latent floor (field `optim_par$new_floor`).
+along the path. The scale is fixed within a fit, which then maximizes a
+fixed penalized criterion, the field `pen_loglik`. It depends on the
+fits before along the path: a penalty fitted alone does not give exactly
+the same network as within a path. The grid of penalties is built on the
+residual correlation of the inception.
 
-It is the default since version 1.4.0. In simulations with a known
-network (a hundred configurations of graph, sample size, dimension,
-latent variances and abundances, with or without species absent from
-groups of samples), the edges were recovered better on the correlation
-scale in every configuration, the more so as the latent variances
-differed between species, and the time was the same.
+A semi-degenerate species, often absent but abundant when present, has a
+latent variance that grows during the fit: its penalty lags behind, and
+it may alternate along the path between a hub and an isolated node. Two
+remedies are applied by default to the species whose latent variance
+exceeds `ratchet_threshold`:
+
+- `scale_ratchet = TRUE`: their scale never decreases along the path;
+
+- `scale_refit = TRUE`: when their scale jumped during a fit, the fit is
+  made again at the same penalty with the scale raised (at most a few
+  times; their number is in the field `optim_par$refits`).
 
 **To get the behavior of version 1.3.2 back**, use
-`PLNnetwork_param(penalty_scale = "covariance")`; penalties are then on
-the covariance scale. Penalties given through `penalties` are otherwise
-taken on the correlation scale. Since values above 1 cannot be on that
-scale (they all give the empty network), when some are given while
-`penalty_scale` is left to its default they are taken as penalties on
-the covariance scale and converted, with a warning: they are divided by
-the ratio of the largest residual covariance of the inception to its
-largest residual correlation, so that the penalty giving the empty
-network on one scale gives it on the other. This is exact when all
-latent variances are equal, and only a guide otherwise: the two scales
-do not give the same networks. Setting `penalty_scale` explicitly, to
-either value, leaves the penalties as given.
-
-On either scale, the latent variance of a species absent from whole
-groups of samples diverges along the path without `latent_floor`. On the
-covariance scale, the floor stabilizes the fit without repairing the
-network: the degenerate species have fewer edges, but the edges still
-concentrate on them.
+`PLNnetwork_param(penalty_scale = "covariance")`. Penalties given
+through `penalties` are otherwise taken on the correlation scale; when
+values above 1 are given while `penalty_scale` is left to its default,
+they are taken on the covariance scale and converted, with a warning.
+Setting `penalty_scale` explicitly, to either value, leaves the
+penalties as given.
 
 ## References
 

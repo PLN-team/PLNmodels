@@ -48,13 +48,13 @@ plot(
 
 - remove.isolated:
 
-  if `TRUE`, isolated node are remove before plotting. Only relevant for
-  igraph output.
+  if `TRUE`, isolated nodes are removed before plotting. Only relevant
+  for igraph output.
 
 - node.labels:
 
-  vector of character. The labels of the nodes. The default will use the
-  column names ot the response matrix.
+  vector of character. The labels of the nodes. The default uses the
+  column names of the response matrix.
 
 - layout:
 
@@ -88,17 +88,11 @@ large ones)
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 fit <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(penalty = 0.1))
-#> ℹ The penalty now applies on the correlation scale by default: the penalties
-#>   given are taken as such, between 0 and 1. Until version 1.3.2 they were on
-#>   the covariance scale.
-#> ℹ Set `penalty_scale = "covariance"` in the control parameters to get the
-#>   former behavior back, or `penalty_scale = "correlation"` to keep the
-#>   penalties as they are, without this message.
-#> This message is displayed once per session.
 #> 
 #>  Adjusting a ZI-PLN model with sparse covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 plot(fit)
-} # }
+
+# }
 ```

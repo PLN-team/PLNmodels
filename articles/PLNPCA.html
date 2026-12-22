@@ -430,17 +430,18 @@ which is displayed for each value of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>q</mi><annotation encoding="application/x-tex">q</annotation></semantics></math>
 (see <span class="citation">(<a href="#ref-PLNPCA">Chiquet et al.
 2018</a>)</span> for details on its computation).</p>
-<p>From this plot, we can see that the best model in terms of BIC or ICL
-is obtained for a rank
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">q=4</annotation></semantics></math>
-or
+<p>From this plot, we can see that the best model in terms of BIC is
+obtained for a rank
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">q=4</annotation></semantics></math>,
+and in terms of ICL for
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">q=3</annotation></semantics></math>.
 We may extract the corresponding model with the method
 <code>getBestModel("ICL")</code>. A model with a specific rank can be
 extracted with the <code><a href="../reference/getModel.html">getModel()</a></code> method:</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">myPCA_ICL</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getBestModel.html">getBestModel</a></span><span class="op">(</span><span class="va">PCA_models</span>, <span class="st">"ICL"</span><span class="op">)</span> </span>
-<span><span class="va">myPCA_BIC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getModel.html">getModel</a></span><span class="op">(</span><span class="va">PCA_models</span>, <span class="fl">3</span><span class="op">)</span> <span class="co"># getBestModel(PCA_models, "BIC")  is equivalent here </span></span></code></pre></div>
+<span><span class="va">myPCA_BIC</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getBestModel.html">getBestModel</a></span><span class="op">(</span><span class="va">PCA_models</span>, <span class="st">"BIC"</span><span class="op">)</span></span>
+<span><span class="va">myPCA_3</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/getModel.html">getModel</a></span><span class="op">(</span><span class="va">PCA_models</span>, <span class="fl">3</span><span class="op">)</span> <span class="co"># the model with rank 3</span></span></code></pre></div>
 </div>
 <div class="section level4">
 <h4 id="structure-of-plnpcafit">Structure of <code>PLNPCAfit</code><a class="anchor" aria-label="anchor" href="#structure-of-plnpcafit"></a>
@@ -783,9 +784,8 @@ thanks to the model formula:</p>
 <span><span class="co">##   Rank approximation = 1      Rank approximation = 2      Rank approximation = 3      Rank approximation = 4 </span></span>
 <span><span class="co">##  Post-treatments</span></span>
 <span><span class="co">##  DONE!</span></span></code></pre>
-<p>Again, the best model is obtained for
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">q=3</annotation></semantics></math>
-classes.</p>
+<p>The best model in terms of ICL is now obtained for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">q=3</annotation></semantics></math>.</p>
 <div class="sourceCode" id="cb36"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">PCA_models_cov</span><span class="op">)</span></span></code></pre></div>
 <p><img src="PLNPCA_files/figure-html/extraction%20cov-1.png" class="r-plt" alt="" width="672"></p>

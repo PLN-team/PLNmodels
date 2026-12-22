@@ -16,7 +16,6 @@ ZIPLNnetwork_param(
   penalty_weights = NULL,
   penalty_scale = c("correlation", "covariance"),
   latent_floor = 0.001,
-  config_post = list(),
   config_optim = list(),
   inception = NULL,
   init = c("best", "lm", "positive")
@@ -63,11 +62,8 @@ ZIPLNnetwork_param(
 
   boolean: should the diagonal terms be penalized in the
   graphical-Lasso? Default is `FALSE`. Penalizing the diagonal inflates
-  the latent variances (\\\Sigma\_{ii} = S\_{ii} + \rho\_{ii}\\, with
-  \\\rho\_{ii}\\ the penalty on the diagonal), which the VE step then
-  feeds back into the residual covariance \\S\\: along the path, the
-  network may then never become empty, and the latent variances diverge
-  (#180).
+  the latent variances, which may then diverge along the path, the
+  network never becoming empty.
 
 - penalty_weights:
 
@@ -78,52 +74,33 @@ ZIPLNnetwork_param(
 - penalty_scale:
 
   character, the scale on which the l1 penalty applies. `"correlation"`
-  (default) penalizes the entries of the precision matrix on the scale
-  of the variables, with a penalty \\\lambda \sqrt{S\_{ii} S\_{jj}}\\ on
-  the pair \\(i, j)\\, where \\S\\ is the residual covariance at the
-  start of the fit (bounded below along the path for the semi-degenerate
-  species: see the section on the scale of the penalty of
-  [`PLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork_param.md)).
-  This amounts to applying the graphical-Lasso to the residual
-  *correlation* matrix and rescaling the result, the correlation-based
-  estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the
-  penalties dimensionless, between 0 and 1. `"covariance"`, the only
-  behavior until version 1.3.2, penalizes the entries of the precision
-  matrix as they are. These are not scale invariant: a species with a
-  large latent variance then has nearly free edges, and one that is
-  often absent but abundant when present ends up connected to most of
-  the others (see the field `degenerate_species` of a
-  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)).
-  See the section on the scale of the penalty.
+  (default) applies the graphical-Lasso to the residual *correlation*
+  matrix (Rothman et al., 2008): the penalties are dimensionless,
+  between 0 and 1, and the network does not depend on the scale of the
+  latent variables. `"covariance"`, the only behavior until version
+  1.3.2, penalizes the entries of the precision matrix as they are: a
+  species with a large latent variance then has nearly free edges, and
+  becomes a hub. See the section on the scale of the penalty.
 
 - latent_floor:
 
   a positive number \\\epsilon\\ (default `1e-3`), or `NULL` for no
-  floor: a floor on the variational means of the degenerate species. As
-  soon as the latent variance of a species exceeds a threshold during
-  the optimization, its variational means are kept above \\\log
-  \epsilon - O\\, that is \\\exp(O + M) \geq \epsilon\\, in this fit and
-  in the following ones along the penalty path. The species concerned
-  are in the field `floored_species` of the fits. This needs no
-  preparation of the data: the species are found by the optimization
-  itself. The floor restricts the variational family, not the model, and
-  stops the latent variances from diverging. It leaves a fit without
-  degenerate species exactly as it is. The threshold is
-  `floor_threshold` in
-  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
-  (an entry of `config_optim`, 30 by default), and that of the field
-  `degenerate_species` of a
-  [`PLNfit`](https://pln-team.github.io/PLNmodels/reference/PLNfit.md)
+  floor: a floor on the variational means of the degenerate species,
+  often absent but abundant when present, whose latent variances
+  diverge. As soon as the latent variance of a species exceeds a
+  threshold during the optimization, its variational means are kept such
+  that \\\exp(O + M) \geq \epsilon\\, in this fit and in the following
+  ones along the penalty path. The species concerned are in the field
+  `floored_species` of the fits. The floor restricts the variational
+  family, not the model, and leaves a fit without degenerate species as
+  it is. The threshold is `floor_threshold` (an entry of `config_optim`)
   in
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md),
+  and that of the field `degenerate_species` of the fits (see
+  `options(PLNmodels.latent_variance_threshold = )`) in
   [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)
   and
-  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
-  (100, see `options(PLNmodels.latent_variance_threshold = )`).
-
-- config_post:
-
-  a list for controlling the post-treatments (optional bootstrap,
-  jackknife, R2, etc.). See details
+  [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md).
 
 - config_optim:
 
@@ -132,11 +109,10 @@ ZIPLNnetwork_param(
 
 - inception:
 
-  Set up the parameters initialization: by default, the model is
-  initialized with a multivariate linear model applied on
-  log-transformed data, and with the same formula as the one provided by
-  the user. However, the user can provide a PLNfit (typically obtained
-  from a previous fit), which sometimes speeds up the inference.
+  an optional
+  [`ZIPLNfit`](https://pln-team.github.io/PLNmodels/reference/ZIPLNfit.md),
+  used as the inception of the penalty path instead of a fit with
+  `inception_cov`.
 
 - init:
 

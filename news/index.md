@@ -115,10 +115,9 @@ as long.
 - **[`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
   uses the `"builtin"` backend by default** (a profiled trust-region
   Newton; it used `"nlopt"`), now preconditioned by species blocks, and
-  safeguarded against a bug that could stop it far from the optimum. On
-  the benchmark data sets, it reaches a higher bound than `"nlopt"` at
-  22 ranks out of 24, in about half the time on small and moderate data
-  and in a similar time on large data. To get the former behavior back:
+  safeguarded against a bug that could stop it far from the optimum. It
+  usually reaches a higher bound than `"nlopt"`, faster on small and
+  moderate data. To get the former behavior back:
   `PLNPCA_param(backend = "nlopt")`. Code that uses
   `PLNPCA_param()$config_optim` as a configuration of the `"nlopt"`
   backend must now ask for it explicitly, with
@@ -135,8 +134,8 @@ Fits, criteria and selected numbers of clusters differ from version
   `"diagonal_shared"`, `"full_shared"`) or have proportional ones
   (`"diagonal_proportional"`, `"full_proportional"`), as in mclust. The
   spherical model split species of very different latent variances into
-  spurious clusters (6 on oaks, for 3 trees). `covariance = "spherical"`
-  gives the former model; an unknown covariance model is now an error.
+  spurious clusters. `covariance = "spherical"` gives the former model;
+  an unknown covariance model is now an error.
 - **Ridge penalty on the group means** (`ridge = 0.01` in
   `config_optim`): the mean of a species absent from a cluster is
   finite, instead of drifting towards minus infinity and slowing the fit
@@ -199,6 +198,9 @@ Fits, criteria and selected numbers of clusters differ from version
   abundant species is not given a smaller offset; GMPR, RLE, CSS and TMM
   compare the samples on the species they share; Wrench stops with an
   error.
+- New sections in the vignettes on
+  [`PLN()`](https://pln-team.github.io/PLNmodels/reference/PLN.md) and
+  on data importation.
 
 ### Uncertainty of the regression coefficients
 
@@ -229,7 +231,9 @@ Fits, criteria and selected numbers of clusters differ from version
   means sent to minus infinity and its latent variance blow up; in a
   network it becomes a hub. Fits now warn about such species
   (`$degenerate_species`), and network fits bound their latent means
-  (`latent_floor`; bounded species in `$floored_species`).
+  (`latent_floor`; bounded species in `$floored_species`). A bounded
+  species is only reported if the bound still holds some of its latent
+  means at the end of the fit.
 - **New
   [`structural_zeros()`](https://pln-team.github.io/PLNmodels/reference/structural_zeros.md)**
   lists the species absent from all the samples of a level of a factor
@@ -243,6 +247,9 @@ Fits, criteria and selected numbers of clusters differ from version
   of a factor.
   [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
   uses it on its group means.
+- New sections in the vignettes on
+  [`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
+  and on data importation.
 
 ### Other improvements
 
@@ -278,7 +285,7 @@ Fits, criteria and selected numbers of clusters differ from version
   [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
   and
   [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
-  take 10 to 40% less time on oaks, and
+  are faster, and
   [`PLNmixture()`](https://pln-team.github.io/PLNmodels/reference/PLNmixture.md)
   now gains from parallel workers (`options(mc.cores = )`). The
   approximate R² of a single fit is only computed when `$R_squared` is
@@ -289,6 +296,9 @@ Fits, criteria and selected numbers of clusters differ from version
 
 ### Bug fixes
 
+- On Windows, `options(mc.cores = n)` with `n > 1` made the parallel
+  functions stop: it is now ignored, as documented, and the fits run
+  sequentially.
 - [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
   could settle far from the optimum on data with many zeros
   ([\#186](https://github.com/pln-team/PLNmodels/issues/186)), and took
@@ -315,6 +325,41 @@ Fits, criteria and selected numbers of clusters differ from version
 - [`predict()`](https://rdrr.io/r/stats/predict.html) and
   [`predict_cond()`](https://pln-team.github.io/PLNmodels/reference/predict_cond.md)
   failed with responses when the formula had an offset.
+- [`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md)
+  with covariates: the group means counted the covariate effects twice.
+  The LDA scores counted the group effects twice.
+- [`predict()`](https://rdrr.io/r/stats/predict.html) of a `ZIPLNfit`
+  with responses ignored the offsets. The new samples now get the zero
+  inflation of the model, and more samples than in the training set can
+  be predicted without responses.
+- [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
+  ignored its `control` argument for
+  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md);
+  [`ZIPLN_param()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN_param.md)
+  did not stop on a fixed covariance without `Omega` or a sparse one
+  without penalty.
+- `getBestModel(crit = "StARS")` and `plot_stars()` could select
+  different networks, and failed when no network reached the target
+  stability. [`plot()`](https://rdrr.io/r/graphics/plot.default.html) of
+  a `PLNLDAfit` ignored `axes`, and showed no criteria.
+- The starting point of the weighted fits squared the weights.
+- [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)
+  loses its `weights` argument, and
+  [`ZIPLN_param()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN_param.md)
+  and
+  [`ZIPLNnetwork_param()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork_param.md)
+  their `config_post` argument: the zero-inflated models handle neither
+  observation weights nor post-treatments, and these arguments had no
+  effect on the fit.
+- [`ZIPLN()`](https://pln-team.github.io/PLNmodels/reference/ZIPLN.md)
+  and
+  [`ZIPLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetwork.md)
+  now reject a `control` given as a plain list, like the other models.
+  Errors in parallel workers (jackknife, bootstrap, stability selection)
+  are now raised instead of being silently returned.
+- The one-axis correlation circle of
+  [`PLNPCA()`](https://pln-team.github.io/PLNmodels/reference/PLNPCA.md)
+  no longer draws random numbers.
 - [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
   now refits the subsamples with the settings of the collection.
 - `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.

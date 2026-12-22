@@ -27,30 +27,42 @@ getBestModel(Robject, crit = c("BIC", "EBIC", "StARS"), ...)
 
 - Robject:
 
-  an object with class PLNPCAfamilly ot PLNnetworkfamily
+  an R6 object with class
+  [`PLNPCAfamily`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfamily.md),
+  [`PLNmixturefamily`](https://pln-team.github.io/PLNmodels/reference/PLNmixturefamily.md),
+  [`PLNnetworkfamily`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfamily.md)
+  or
+  [`ZIPLNnetworkfamily`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetworkfamily.md)
 
 - crit:
 
-  a character for the criterion used to performed the selection. Either
-  "BIC", "ICL", "EBIC", "StARS", "R_squared". Default is `ICL` for
-  `PLNPCA`, and `BIC` for `PLNnetwork`. If StARS (Stability Approach to
-  Regularization Selection) is chosen and stability selection was not
-  yet performed, the function will call the method
-  [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
-  with default argument.
+  a character for the criterion used to perform the selection:
+
+  - `"ICL"` (default) or `"BIC"` for `PLNPCA`;
+
+  - `"ICL"` (default), `"BIC"` or `"loglik"` for `PLNmixture`;
+
+  - `"BIC"` (default), `"EBIC"` or `"StARS"` for `PLNnetwork` and
+    `ZIPLNnetwork`. If StARS (Stability Approach to Regularization
+    Selection) is chosen and stability selection was not yet performed,
+    the function calls
+    [`stability_selection()`](https://pln-team.github.io/PLNmodels/reference/stability_selection.md)
+    with its default arguments.
 
 - ...:
 
-  additional parameters for StARS criterion (only for `PLNnetwork`).
+  additional parameters for the StARS criterion (only for the networks):
   `stability`, a scalar indicating the target stability (= 1 - 2 beta)
   at which the network is selected. Default is `0.9`.
 
 ## Value
 
-Send back an object with class
-[`PLNPCAfit`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfit.md)
-or
+an R6 object with class
+[`PLNPCAfit`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfit.md),
+[`PLNmixturefit`](https://pln-team.github.io/PLNmodels/reference/PLNmixturefit.md),
 [`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md)
+or
+[`ZIPLNfit_sparse`](https://pln-team.github.io/PLNmodels/reference/ZIPLNfit_sparse.md)
 
 ## Methods (by class)
 
@@ -74,10 +86,21 @@ or
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:4)
+#> 
+#>  Initialization...
+#> 
+#>  Adjusting 4 PLN models for PCA analysis.
+#>   Rank approximation = 1 
+     Rank approximation = 2 
+     Rank approximation = 3 
+     Rank approximation = 4 
+
+#>  Post-treatments
+#>  DONE!
 myModel <- getBestModel(myPCA)
-} # }
+# }
 ```

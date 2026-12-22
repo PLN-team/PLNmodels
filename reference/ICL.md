@@ -57,8 +57,8 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #> ℹ - samples are in the same order;
 #> ℹ - samples are rows of `counts`.
 #> Error in prepare_data(trichoptera$Abundance, trichoptera$Covariate): ✖ `counts` and `covariates` have different number of row(s):
-#> ℹ `counts` has <49> row(s);
-#> ℹ `covariates` has <0> row(s).
+#> ℹ `counts` has 49 row(s);
+#> ℹ `covariates` has 0 row(s).
 model <- ZIPLN(Abundance ~ 1, data = trichoptera)
 #> 
 #>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.

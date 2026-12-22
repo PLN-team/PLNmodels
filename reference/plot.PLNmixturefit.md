@@ -68,8 +68,10 @@ myPLN <- PLNmixture(Abundance ~ 1 + offset(log(Offset)),
 
 #>  Post-treatments
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 plot(myPLN, "pca")
+
 plot(myPLN, "matrix")
-} # }
+
+# }
 ```

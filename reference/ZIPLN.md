@@ -91,10 +91,19 @@ myZIPLN_single <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single")
 #> 
 #>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 myZIPLN_row    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "row")
+#> 
+#>  Adjusting a ZI-PLN model with full covariance model and row specific parameter(s) in Zero inflation component.
+#>  DONE!
 myZIPLN_col    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "col")
+#> 
+#>  Adjusting a ZI-PLN model with full covariance model and col specific parameter(s) in Zero inflation component.
+#>  DONE!
 ## ...including logistic regression on covariates
 myZIPLN_covar  <- ZIPLN(Abundance ~ 1 | 1 + Wind, data = trichoptera)
-} # }
+#> 
+#>  Adjusting a ZI-PLN model with full covariance model and covar specific parameter(s) in Zero inflation component.
+#>  DONE!
+# }
 ```

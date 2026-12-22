@@ -100,11 +100,28 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ 1, data = trichoptera)
+#> 
+#>  Initialization...
+#>  Adjusting a full covariance PLN model with builtin optimizer
+#>  Post-treatments...
+#>  DONE!
 class(myPLN)
+#> [1] "PLNfit" "R6"    
 print(myPLN)
-} # }
+#> A multivariate Poisson Lognormal fit with full covariance model.
+#> ==================================================================
+#>  nb_param    loglik       BIC       AIC       ICL
+#>       170 -1129.544 -1460.349 -1299.544 -2309.065
+#> ==================================================================
+#> * Useful fields
+#>     $model_par, $latent, $latent_pos, $var_par, $optim_par
+#>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), vcov(), fitted()
+#>     predict(), predict_cond(), standard_error()
+# }
 ```

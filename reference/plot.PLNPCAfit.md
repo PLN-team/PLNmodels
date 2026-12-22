@@ -96,9 +96,12 @@ myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks 
 #>  Post-treatments
 #>  DONE!
 myPCA <- getBestModel(myPCAs)
-if (FALSE) { # \dontrun{
+# \donttest{
 plot(myPCA, map = "individual", nb_axes=2, ind_cols = trichoptera$Group)
+
 plot(myPCA, map = "variable", nb_axes=2)
+
 plot(myPCA, map = "both", nb_axes=2, ind_cols = trichoptera$Group)
-} # }
+
+# }
 ```

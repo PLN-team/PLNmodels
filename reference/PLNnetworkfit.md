@@ -59,7 +59,7 @@ the class
 
 - `n_edges`:
 
-  number of edges if the network (non null coefficient of the sparse
+  number of edges of the network (non-null coefficients of the sparse
   precision matrix)
 
 - `nb_param`:
@@ -228,13 +228,13 @@ plot the latent network.
 
 - `remove.isolated`:
 
-  if `TRUE`, isolated node are remove before plotting. Only relevant for
-  igraph output.
+  if `TRUE`, isolated nodes are removed before plotting. Only relevant
+  for igraph output.
 
 - `node.labels`:
 
-  vector of character. The labels of the nodes. The default will use the
-  column names ot the response matrix.
+  vector of character. The labels of the nodes. The default uses the
+  column names of the response matrix.
 
 - `layout`:
 
@@ -281,12 +281,67 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 nets <- PLNnetwork(Abundance ~ 1, data = trichoptera)
+#> 
+#>  Initialization...
+#>  Adjusting 30 PLN with sparse inverse covariance estimation
+#>  Joint optimization alternating gradient descent and graphical-lasso
+#>  sparsifying penalty = 0.5246001 
+    sparsifying penalty = 0.4845578 
+    sparsifying penalty = 0.4475719 
+    sparsifying penalty = 0.4134091 
+    sparsifying penalty = 0.381854 
+    sparsifying penalty = 0.3527074 
+    sparsifying penalty = 0.3257855 
+    sparsifying penalty = 0.3009186 
+    sparsifying penalty = 0.2779497 
+    sparsifying penalty = 0.2567341 
+    sparsifying penalty = 0.2371378 
+    sparsifying penalty = 0.2190373 
+    sparsifying penalty = 0.2023183 
+    sparsifying penalty = 0.1868756 
+    sparsifying penalty = 0.1726115 
+    sparsifying penalty = 0.1594362 
+    sparsifying penalty = 0.1472666 
+    sparsifying penalty = 0.1360259 
+    sparsifying penalty = 0.1256431 
+    sparsifying penalty = 0.1160529 
+    sparsifying penalty = 0.1071947 
+    sparsifying penalty = 0.09901259 
+    sparsifying penalty = 0.09145504 
+    sparsifying penalty = 0.08447436 
+    sparsifying penalty = 0.0780265 
+    sparsifying penalty = 0.07207081 
+    sparsifying penalty = 0.0665697 
+    sparsifying penalty = 0.0614885 
+    sparsifying penalty = 0.05679513 
+    sparsifying penalty = 0.05246001 
+
+#>  Post-treatments
+#>  DONE!
 myPLNnet <- getBestModel(nets)
 class(myPLNnet)
+#> [1] "PLNnetworkfit"   "PLNfit_fixedcov" "PLNfit"          "R6"             
 print(myPLNnet)
-} # }
+#> Poisson Lognormal with sparse inverse covariance (penalty = 0.0615)
+#> ==================================================================
+#>  nb_param    loglik       BIC       AIC      ICL n_edges     EBIC pen_loglik
+#>        79 -1152.799 -1306.526 -1231.799 -2157.46      45 -1434.02  -1185.167
+#>  density
+#>    0.331
+#> ==================================================================
+#> * Useful fields
+#>     $model_par, $latent, $latent_pos, $var_par, $optim_par
+#>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), vcov(), fitted()
+#>     predict(), predict_cond(), standard_error()
+#> * Additional fields for sparse network
+#>     $EBIC, $density, $penalty 
+#> * Additional S3 methods for network
+#>     plot.PLNnetworkfit() 
+# }
 ```

@@ -89,9 +89,59 @@ For each sample, 11 additional covariates are known.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">oaks</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+<span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">oaks_networks</span> <span class="op">&lt;-</span> <span class="fu"><a href="PLNnetwork.html">PLNnetwork</a></span><span class="op">(</span>formula <span class="op">=</span> <span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">Offset</span><span class="op">)</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">oaks</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting 30 PLN with sparse inverse covariance estimation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Joint optimization alternating gradient descent and graphical-lasso</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	sparsifying penalty = 0.8342616 
+	sparsifying penalty = 0.7705831 
+	sparsifying penalty = 0.7117652 
+	sparsifying penalty = 0.6574367 
+	sparsifying penalty = 0.6072552 
+	sparsifying penalty = 0.5609039 
+	sparsifying penalty = 0.5180906 
+	sparsifying penalty = 0.4785452 
+	sparsifying penalty = 0.4420182 
+	sparsifying penalty = 0.4082794 
+	sparsifying penalty = 0.3771157 
+	sparsifying penalty = 0.3483308 
+	sparsifying penalty = 0.321743 
+	sparsifying penalty = 0.2971847 
+	sparsifying penalty = 0.2745008 
+	sparsifying penalty = 0.2535484 
+	sparsifying penalty = 0.2341953 
+	sparsifying penalty = 0.2163193 
+	sparsifying penalty = 0.1998079 
+	sparsifying penalty = 0.1845567 
+	sparsifying penalty = 0.1704697 
+	sparsifying penalty = 0.1574578 
+	sparsifying penalty = 0.1454392 
+	sparsifying penalty = 0.134338 
+	sparsifying penalty = 0.1240841 
+	sparsifying penalty = 0.1146128 
+	sparsifying penalty = 0.1058645 
+	sparsifying penalty = 0.09778399 
+	sparsifying penalty = 0.09032022 
+	sparsifying penalty = 0.08342616 
+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span><span style="color: #BBBB00;">!</span> 19 species are degenerate, in 25 of the 30 models: <span style="color: #0000BB;">"f_OTU_46"</span>, <span style="color: #0000BB;">"f_OTU_1011"</span>,</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   <span style="color: #0000BB;">"f_OTU_32"</span>, <span style="color: #0000BB;">"f_OTU_579"</span>, <span style="color: #0000BB;">"f_OTU_1090"</span>, <span style="color: #0000BB;">"E_alphitoides"</span>, <span style="color: #0000BB;">"b_OTU_662"</span>,</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   <span style="color: #0000BB;">"f_OTU_68"</span>, <span style="color: #0000BB;">"f_OTU_662"</span>, <span style="color: #0000BB;">"b_OTU_182"</span>, <span style="color: #0000BB;">"b_OTU_1045"</span>, <span style="color: #0000BB;">"b_OTU_109"</span>,</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   <span style="color: #0000BB;">"b_OTU_1093"</span>, <span style="color: #0000BB;">"b_OTU_548"</span>, <span style="color: #0000BB;">"f_OTU_4"</span>, <span style="color: #0000BB;">"f_OTU_30"</span>, <span style="color: #0000BB;">"f_OTU_65"</span>, <span style="color: #0000BB;">"f_OTU_1656"</span>,</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   and <span style="color: #0000BB;">"b_OTU_39"</span>.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Their zeros are fitted by latent means going to minus infinity: their latent</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   variance exceeds 100, or is held by the latent floor (see `latent_floor` in</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `PLNnetwork_param()`).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> This happens to species that are often absent but abundant when present,</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   notably those absent from a whole group of samples: adding the covariate that</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   explains the absences helps for these (see `structural_zeros()`).</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> See the fields <span style="color: #00BB00;">degenerate_species</span> and <span style="color: #00BB00;">floored_species</span> of a fit, and</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

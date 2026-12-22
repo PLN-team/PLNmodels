@@ -162,13 +162,30 @@
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trichoptera</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_data.html">prepare_data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">$</span><span class="va">Abundance</span>, <span class="va">trichoptera</span><span class="op">$</span><span class="va">Covariate</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">myPLN</span> <span class="op">&lt;-</span> <span class="fu"><a href="PLN.html">PLN</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">trichoptera</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting a full covariance PLN model with builtin optimizer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "PLNfit" "R6"    </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A multivariate Poisson Lognormal fit with full covariance model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nb_param    loglik       BIC       AIC       ICL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       170 -1129.544 -1460.349 -1299.544 -2309.065</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $model_par, $latent, $latent_pos, $var_par, $optim_par</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful S3 methods</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     print(), coef(), sigma(), vcov(), fitted()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     predict(), predict_cond(), standard_error()</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -252,17 +252,18 @@ note the (approximated) $`R^2`$ which is displayed for each value of
 $`q`$ (see ([Chiquet et al. 2018](#ref-PLNPCA)) for details on its
 computation).
 
-From this plot, we can see that the best model in terms of BIC or ICL is
-obtained for a rank $`q=4`$ or $`q=3`$. We may extract the corresponding
-model with the method `getBestModel("ICL")`. A model with a specific
-rank can be extracted with the
+From this plot, we can see that the best model in terms of BIC is
+obtained for a rank $`q=4`$, and in terms of ICL for $`q=3`$. We may
+extract the corresponding model with the method `getBestModel("ICL")`. A
+model with a specific rank can be extracted with the
 [`getModel()`](https://pln-team.github.io/PLNmodels/reference/getModel.md)
 method:
 
 ``` r
 
 myPCA_ICL <- getBestModel(PCA_models, "ICL") 
-myPCA_BIC <- getModel(PCA_models, 3) # getBestModel(PCA_models, "BIC")  is equivalent here 
+myPCA_BIC <- getBestModel(PCA_models, "BIC")
+myPCA_3   <- getModel(PCA_models, 3) # the model with rank 3
 ```
 
 #### Structure of `PLNPCAfit`
@@ -526,7 +527,7 @@ PCA_models_cov <-
     ##  Post-treatments
     ##  DONE!
 
-Again, the best model is obtained for $`q=3`$ classes.
+The best model in terms of ICL is now obtained for $`q=3`$.
 
 ``` r
 

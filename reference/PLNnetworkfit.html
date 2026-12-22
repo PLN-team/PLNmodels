@@ -91,7 +91,7 @@ See the documentation for <code><a href="plot.PLNnetworkfit.html">plot()</a></co
 
 
     <dt><code>n_edges</code></dt>
-<dd><p>number of edges if the network (non null coefficient of the sparse precision matrix)</p></dd>
+<dd><p>number of edges of the network (non-null coefficients of the sparse precision matrix)</p></dd>
 
 
     <dt><code>nb_param</code></dt>
@@ -227,10 +227,10 @@ gamma |E| log(p (p - 1) / (2 |E|)) of the original EBIC of Chen and Chen (2008).
 <dd><p>Length 2 color vector. Color for positive/negative edges. Default is <code>c("#F8766D", "#00BFC4")</code>. Only relevant for igraph output.</p></dd>
 
       <dt><code>remove.isolated</code></dt>
-<dd><p>if <code>TRUE</code>, isolated node are remove before plotting. Only relevant for igraph output.</p></dd>
+<dd><p>if <code>TRUE</code>, isolated nodes are removed before plotting. Only relevant for igraph output.</p></dd>
 
       <dt><code>node.labels</code></dt>
-<dd><p>vector of character. The labels of the nodes. The default will use the column names ot the response matrix.</p></dd>
+<dd><p>vector of character. The labels of the nodes. The default uses the column names of the response matrix.</p></dd>
 
       <dt><code>layout</code></dt>
 <dd><p>an optional igraph layout. Only relevant for igraph output.</p></dd>
@@ -280,14 +280,69 @@ for igraph output with <code>type = "partial_cor"</code>.</p></dd>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trichoptera</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_data.html">prepare_data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">$</span><span class="va">Abundance</span>, <span class="va">trichoptera</span><span class="op">$</span><span class="va">Covariate</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">nets</span> <span class="op">&lt;-</span> <span class="fu"><a href="PLNnetwork.html">PLNnetwork</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">trichoptera</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Initialization...</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting 30 PLN with sparse inverse covariance estimation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	Joint optimization alternating gradient descent and graphical-lasso</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	sparsifying penalty = 0.5246001 
+	sparsifying penalty = 0.4845578 
+	sparsifying penalty = 0.4475719 
+	sparsifying penalty = 0.4134091 
+	sparsifying penalty = 0.381854 
+	sparsifying penalty = 0.3527074 
+	sparsifying penalty = 0.3257855 
+	sparsifying penalty = 0.3009186 
+	sparsifying penalty = 0.2779497 
+	sparsifying penalty = 0.2567341 
+	sparsifying penalty = 0.2371378 
+	sparsifying penalty = 0.2190373 
+	sparsifying penalty = 0.2023183 
+	sparsifying penalty = 0.1868756 
+	sparsifying penalty = 0.1726115 
+	sparsifying penalty = 0.1594362 
+	sparsifying penalty = 0.1472666 
+	sparsifying penalty = 0.1360259 
+	sparsifying penalty = 0.1256431 
+	sparsifying penalty = 0.1160529 
+	sparsifying penalty = 0.1071947 
+	sparsifying penalty = 0.09901259 
+	sparsifying penalty = 0.09145504 
+	sparsifying penalty = 0.08447436 
+	sparsifying penalty = 0.0780265 
+	sparsifying penalty = 0.07207081 
+	sparsifying penalty = 0.0665697 
+	sparsifying penalty = 0.0614885 
+	sparsifying penalty = 0.05679513 
+	sparsifying penalty = 0.05246001 
+</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Post-treatments</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
 <span class="r-in"><span><span class="va">myPLNnet</span> <span class="op">&lt;-</span> <span class="fu"><a href="getBestModel.html">getBestModel</a></span><span class="op">(</span><span class="va">nets</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">myPLNnet</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "PLNnetworkfit"   "PLNfit_fixedcov" "PLNfit"          "R6"             </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">myPLNnet</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Poisson Lognormal with sparse inverse covariance (penalty = 0.0615)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nb_param    loglik       BIC       AIC      ICL n_edges     EBIC pen_loglik</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        79 -1152.799 -1306.526 -1231.799 -2157.46      45 -1434.02  -1185.167</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  density</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    0.331</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ==================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $model_par, $latent, $latent_pos, $var_par, $optim_par</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $loglik, $BIC, $ICL, $loglik_vec, $nb_param, $criteria</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful S3 methods</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     print(), coef(), sigma(), vcov(), fitted()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     predict(), predict_cond(), standard_error()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Additional fields for sparse network</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $EBIC, $density, $penalty </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Additional S3 methods for network</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     plot.PLNnetworkfit() </span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -164,8 +164,7 @@ threshold forever, while the solution itself no longer moves. <span class="pkg">
 spends its whole sweep budget on these and reports success regardless; here
 the cycle would be detected after <code>stall_patience</code> sweeps without progress,
 the solve stopped, and <code>status</code> would report <code>"stalled"</code>. With the scaling,
-the covariance matrices on which this was observed (a <code>oaks</code>-derived one,
-residual covariances along <code><a href="PLNnetwork.html">PLNnetwork()</a></code> paths) all converge.</p>
+the covariance matrices on which this was observed all converge.</p>
 <p>The remaining statuses are <code>"max_iter"</code> (<code>maxit</code> reached while still
 progressing), <code>"inner_failure"</code> and <code>"degenerate"</code> (numerical trouble, the
 result may contain <code>NA</code>).</p>

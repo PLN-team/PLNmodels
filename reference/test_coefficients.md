@@ -109,7 +109,7 @@ head(test_coefficients(myPLN))
 #> Hyc_Temperature     Hyc Temperature  -0.2332552 0.1118487 -2.085453         3
 #> Hyc_Wind            Hyc        Wind   0.1662844 0.1463048  1.136562         3
 #>                      p.value   p.adjusted
-#> Che_(Intercept) 6.717846e-05 6.182991e-04
+#> Che_(Intercept) 6.717846e-05 6.182990e-04
 #> Che_Temperature 1.644194e-01 2.704965e-01
 #> Che_Wind        4.492148e-06 7.636652e-05
 #> Hyc_(Intercept) 2.452698e-01 3.679048e-01

@@ -95,15 +95,13 @@
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list containing:</p>
-<dl><dt>pred</dt>
-<dd><p>A matrix of predicted log-counts (if <code>type = "link"</code>) or predicted counts (if <code>type = "response"</code>)</p></dd>
-
-<dt>M</dt>
-<dd><p>A matrix containing E(Z_uncond | Y_c) for each given site.</p></dd>
+    <p>A matrix of predicted log-counts (if <code>type = "link"</code>) or predicted counts (if <code>type = "response"</code>) of the
+variables that are not observed. With <code>var_par = TRUE</code>, it has two additional attributes:</p>
+<dl><dt>M</dt>
+<dd><p>a matrix containing E(Z_uncond | Y_c) for each given site;</p></dd>
 
 <dt>S</dt>
-<dd><p>A matrix containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array)</p></dd>
+<dd><p>an array containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array).</p></dd>
 
 </dl></div>
     <div class="section level2">

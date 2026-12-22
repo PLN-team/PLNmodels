@@ -64,7 +64,8 @@ myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks 
 
 #>  Post-treatments
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 plot(myPCAs)
-} # }
+
+# }
 ```

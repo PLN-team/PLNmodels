@@ -335,7 +335,7 @@ latent space for further use with PCA.
       covariates,
       offsets,
       responses,
-      weights = rep(1, self$n),
+      weights = rep(1, nrow(responses)),
       control = PLNPCA_param(backend = "nlopt")
     )
 

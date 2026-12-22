@@ -515,7 +515,7 @@ output the matrix of posterior probabilities $`\hat{\pi}_k`$
 
 predicted.class <- predict(myMix_BIC, newdata = trichoptera)
 ## equivalent to 
-## predicted.class <- predict(myMIX_BIC, newdata = trichoptera,  type = "posterior")
+## predicted.class <- predict(myMix_BIC, newdata = trichoptera,  type = "posterior")
 predicted.class %>% head() %>% knitr::kable(digits = 2)
 ```
 
@@ -544,9 +544,19 @@ predicted.class
     ##  1  1  1  1  1  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  2  1 
     ## Levels: 1 2
 
-We can assess that the predictions are quite similar to the real group
-(*this is not a proper validation of the method as we used data set for
-both model fitting and prediction and are thus at risk of overfitting*).
+We can check that the predictions match the clusters of the fit (*this
+is not a proper validation of the method as we used data set for both
+model fitting and prediction and are thus at risk of overfitting*).
+
+``` r
+
+table(predicted.class, myMix_BIC$memberships, dnn = c("predicted", "fitted"))
+```
+
+    ##          fitted
+    ## predicted  1  2
+    ##         1  9  0
+    ##         2  0 40
 
 Finally, we can get the coordinates of the new data on the same graph at
 the original ones with `type = "position"`. This is done by averaging

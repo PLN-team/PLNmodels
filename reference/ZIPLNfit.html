@@ -358,7 +358,7 @@ being a structural zero stays at the prior value.</p>
 <dd><p>Scale used for the prediction. Either <code>"link"</code> (default, predicted positions in the latent space), <code>"response"</code> (predicted average counts, accounting for zero-inflation) or <code>"deflated"</code> (predicted average counts, not accounting for zero-inflation and using only the PLN part of the model).</p></dd>
 
       <dt><code>level</code></dt>
-<dd><p>Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if <code>responses</code> is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data.</p></dd>
+<dd><p>Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if <code>responses</code> is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data. The zero inflation of the new samples is that of the model; with one probability per sample (<code>zi = "row"</code>), it is estimated from their counts at level one, and is the mean probability of the model at level zero.</p></dd>
 
       <dt><code>envir</code></dt>
 <dd><p>Environment in which the prediction is evaluated</p></dd>
@@ -421,14 +421,28 @@ being a structural zero stays at the prior value.</p>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="cn">FALSE</span><span class="op">)</span> <span class="op">{</span> <span class="co"># \dontrun{</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="co"># See other examples in function ZIPLN</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">trichoptera</span> <span class="op">&lt;-</span> <span class="fu"><a href="prepare_data.html">prepare_data</a></span><span class="op">(</span><span class="va">trichoptera</span><span class="op">$</span><span class="va">Abundance</span>, <span class="va">trichoptera</span><span class="op">$</span><span class="va">Covariate</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">myPLN</span> <span class="op">&lt;-</span> <span class="fu"><a href="ZIPLN.html">ZIPLN</a></span><span class="op">(</span><span class="va">Abundance</span> <span class="op">~</span> <span class="fl">1</span>, data <span class="op">=</span> <span class="va">trichoptera</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  DONE!</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "ZIPLNfit" "R6"      </span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">myPLN</span><span class="op">)</span></span></span>
-<span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> A multivariate Zero Inflated Poisson Lognormal fit with full covariance model.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ================================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  nb_param   loglik       BIC      AIC       ICL</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       171 -1139.27 -1472.021 -1310.27 -2352.722</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ================================================================================</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful fields</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $model_par, $var_par, $optim_par, $nb_param</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     $loglik, $BIC, $ICL, $loglik_vec, $criteria</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Useful S3 methods</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     print(), coef(), sigma(), fitted()</span>
+<span class="r-in"><span><span class="co"># }</span></span></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

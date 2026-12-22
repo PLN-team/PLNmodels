@@ -12,7 +12,6 @@ ZIPLNnetwork(
   formula,
   data,
   subset,
-  weights,
   zi = c("single", "row", "col"),
   penalties = NULL,
   control = ZIPLNnetwork_param()
@@ -38,11 +37,6 @@ ZIPLNnetwork(
 
   an optional vector specifying a subset of observations to be used in
   the fitting process.
-
-- weights:
-
-  an optional vector of observation weights to be used in the fitting
-  process.
 
 - zi:
 

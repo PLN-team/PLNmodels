@@ -381,7 +381,10 @@ for the S3 method and additional details
   predictions. Level zero corresponds to the population predictions
   (default if `responses` is not provided) while level one (default)
   corresponds to predictions after evaluating the variational parameters
-  for the new data.
+  for the new data. The zero inflation of the new samples is that of the
+  model; with one probability per sample (`zi = "row"`), it is estimated
+  from their counts at level one, and is the mean probability of the
+  model at level zero.
 
 - `envir`:
 
@@ -439,12 +442,26 @@ The objects of this class are cloneable with this method.
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- ZIPLN(Abundance ~ 1, data = trichoptera)
+#> 
+#>  Adjusting a ZI-PLN model with full covariance model and single specific parameter(s) in Zero inflation component.
+#>  DONE!
 class(myPLN)
+#> [1] "ZIPLNfit" "R6"      
 print(myPLN)
-} # }
+#> A multivariate Zero Inflated Poisson Lognormal fit with full covariance model.
+#> ================================================================================
+#>  nb_param   loglik       BIC      AIC       ICL
+#>       171 -1139.27 -1472.021 -1310.27 -2352.722
+#> ================================================================================
+#> * Useful fields
+#>     $model_par, $var_par, $optim_par, $nb_param
+#>     $loglik, $BIC, $ICL, $loglik_vec, $criteria
+#> * Useful S3 methods
+#>     print(), coef(), sigma(), fitted()
+# }
 ```

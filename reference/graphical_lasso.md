@@ -134,9 +134,7 @@ glassoFast spends its whole sweep budget on these and reports success
 regardless; here the cycle would be detected after `stall_patience`
 sweeps without progress, the solve stopped, and `status` would report
 `"stalled"`. With the scaling, the covariance matrices on which this was
-observed (a `oaks`-derived one, residual covariances along
-[`PLNnetwork()`](https://pln-team.github.io/PLNmodels/reference/PLNnetwork.md)
-paths) all converge.
+observed all converge.
 
 The remaining statuses are `"max_iter"` (`maxit` reached while still
 progressing), `"inner_failure"` and `"degenerate"` (numerical trouble,

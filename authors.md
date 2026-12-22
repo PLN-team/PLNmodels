@@ -41,7 +41,6 @@ Frontiers in Ecology and Evolution, 2021.
       journal = {Frontiers in Ecology and Evolution},
       year = {2021},
       doi = {10.3389/fevo.2021.588292},
-      url = {https://www.frontiersin.org/articles/10.3389/fevo.2021.588292},
     }
 
 J. Chiquet, M. Mariadassou and S. Robin: Variational inference for

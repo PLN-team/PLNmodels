@@ -28,16 +28,19 @@ getModel(Robject, var, index = NULL)
 - Robject:
 
   an R6 object with class
-  [`PLNPCAfamily`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfamily.md)
-  or
+  [`PLNPCAfamily`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfamily.md),
+  [`PLNmixturefamily`](https://pln-team.github.io/PLNmodels/reference/PLNmixturefamily.md),
   [`PLNnetworkfamily`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfamily.md)
+  or
+  [`ZIPLNnetworkfamily`](https://pln-team.github.io/PLNmodels/reference/ZIPLNnetworkfamily.md)
 
 - var:
 
-  value of the parameter (`rank` for PLNPCA, `sparsity` for PLNnetwork)
-  that identifies the model to be extracted from the collection. If no
-  exact match is found, the model with closest parameter value is
-  returned with a warning.
+  value of the parameter that identifies the model to be extracted from
+  the collection: the rank for `PLNPCA`, the number of clusters for
+  `PLNmixture`, the penalty for the networks. If no exact match is
+  found, the model with closest parameter value is returned with a
+  warning.
 
 - index:
 
@@ -46,10 +49,12 @@ getModel(Robject, var, index = NULL)
 
 ## Value
 
-Sends back an object with class
-[`PLNPCAfit`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfit.md)
+an R6 object with class
+[`PLNPCAfit`](https://pln-team.github.io/PLNmodels/reference/PLNPCAfit.md),
+[`PLNmixturefit`](https://pln-team.github.io/PLNmodels/reference/PLNmixturefit.md),
+[`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md)
 or
-[`PLNnetworkfit`](https://pln-team.github.io/PLNmodels/reference/PLNnetworkfit.md).
+[`ZIPLNfit_sparse`](https://pln-team.github.io/PLNmodels/reference/ZIPLNfit_sparse.md)
 
 ## Methods (by class)
 
@@ -73,10 +78,22 @@ or
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
+# \donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)
+#> 
+#>  Initialization...
+#> 
+#>  Adjusting 5 PLN models for PCA analysis.
+#>   Rank approximation = 1 
+     Rank approximation = 2 
+     Rank approximation = 3 
+     Rank approximation = 4 
+     Rank approximation = 5 
+
+#>  Post-treatments
+#>  DONE!
 myModel <- getModel(myPCA, 2)
-} # }
+# }
 ```

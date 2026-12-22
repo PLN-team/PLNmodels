@@ -74,15 +74,6 @@ fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 
 #>  Post-treatments
 #>  DONE!
-#> Warning: ! 1 species is degenerate, in 15 of the 30 models: "Hve".
-#> ℹ Their zeros are fitted by latent means going to minus infinity: their latent
-#>   variance exceeds 100, or is kept from growing by the latent floor (see
-#>   `latent_floor` in `PLNnetwork_param()`).
-#> ℹ This happens to species that are often absent but abundant when present,
-#>   notably those absent from a whole group of samples: adding the covariate that
-#>   explains the absences helps for these (see `structural_zeros()`).
-#> ℹ See the fields degenerate_species and floored_species of a fit, and
-#>   `options(PLNmodels.latent_variance_threshold = )` to change the threshold.
 head(coefficient_path(fits))
 #>   Node1 Node2 Coeff   Penalty    Edge
 #> 1   Aga   Che     0 0.5246001 Aga|Che

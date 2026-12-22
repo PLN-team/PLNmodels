@@ -54,21 +54,18 @@ predict_cond(
 
 ## Value
 
-A list containing:
-
-- pred:
-
-  A matrix of predicted log-counts (if `type = "link"`) or predicted
-  counts (if `type = "response"`)
+A matrix of predicted log-counts (if `type = "link"`) or predicted
+counts (if `type = "response"`) of the variables that are not observed.
+With `var_par = TRUE`, it has two additional attributes:
 
 - M:
 
-  A matrix containing E(Z_uncond \| Y_c) for each given site.
+  a matrix containing E(Z_uncond \| Y_c) for each given site;
 
 - S:
 
-  A matrix containing Var(Z_uncond \| Y_c) for each given site (sites
-  are the third dimension of the array)
+  an array containing Var(Z_uncond \| Y_c) for each given site (sites
+  are the third dimension of the array).
 
 ## Methods (by class)
 

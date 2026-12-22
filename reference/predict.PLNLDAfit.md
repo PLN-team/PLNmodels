@@ -75,10 +75,32 @@ myLDA <- PLNLDA(Abundance ~ 0 + offset(log(Offset)),
 #> 
 #>  Performing discriminant Analysis...
 #>  DONE!
-if (FALSE) { # \dontrun{
+# \donttest{
 post_probs <- predict(myLDA, newdata = trichoptera, type = "posterior", scale = "prob")
 head(round(post_probs, digits = 3))
+#>    
+#>         1     2 3 4 5 6     7     8     9    10 11 12
+#>   1 0.958 0.000 0 0 0 0 0.000 0.000 0.000 0.042  0  0
+#>   2 0.980 0.001 0 0 0 0 0.006 0.003 0.004 0.006  0  0
+#>   3 1.000 0.000 0 0 0 0 0.000 0.000 0.000 0.000  0  0
+#>   4 1.000 0.000 0 0 0 0 0.000 0.000 0.000 0.000  0  0
+#>   5 0.998 0.002 0 0 0 0 0.000 0.000 0.000 0.000  0  0
+#>   6 0.972 0.014 0 0 0 0 0.004 0.001 0.002 0.006  0  0
 predicted_group <- predict(myLDA, newdata = trichoptera, type = "response")
 table(predicted_group, trichoptera$Group, dnn = c("predicted", "true"))
-} # }
+#>          true
+#> predicted  1  2  3  4  5  6  7  8  9 10 11 12
+#>        1  10  0  0  1  0  0  0  0  1  0  0  0
+#>        2   1  4  0  0  0  0  0  0  0  0  0  0
+#>        3   0  1  4  0  0  0  0  0  0  0  0  0
+#>        4   0  0  0  3  1  0  0  0  0  0  0  0
+#>        5   0  0  0  0  2  0  0  0  0  0  0  0
+#>        6   0  0  0  0  0  1  0  0  0  0  0  0
+#>        7   0  0  0  0  0  0  3  0  0  0  0  0
+#>        8   0  0  0  0  0  0  0  4  1  0  0  0
+#>        9   1  0  1  0  0  0  0  0  3  0  0  0
+#>        10  0  0  0  0  0  0  0  0  0  4  0  0
+#>        11  0  0  0  0  0  0  0  0  0  0  1  0
+#>        12  0  0  0  0  1  0  0  0  0  0  0  1
+# }
 ```

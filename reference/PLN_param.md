@@ -27,14 +27,12 @@ PLN_param(
   `"torch"`. `"builtin"` is the built-in Newton optimizer: EM loop
   accelerated by SQUAREM, VE steps by Newton on the variational means
   and log-variances, convergence tests on the bound with its constants
-  (see details). Since version 1.4.0 it reaches a better bound than
-  `"nlopt"` on every benchmark data set, in about the same time (and
-  much better on large data sets: +235 on a data set with n = 880 and p
-  = 259 with full covariance). `"nlopt"` (CCSAQ, with
-  `config_optim$profiled = TRUE`), the default until version 1.3.2,
-  optimizes the variational parameters jointly with B and Omega
-  profiled. `"torch"` is **experimental**: it may converge to suboptimal
-  solutions or fail on some datasets.
+  (see details). It usually reaches a better bound than `"nlopt"` in
+  about the same time, and a much better one on large data sets.
+  `"nlopt"` (CCSAQ), the default until version 1.3.2, optimizes the
+  variational parameters jointly, with B and Omega profiled. `"torch"`
+  is **experimental**: it may converge to suboptimal solutions or fail
+  on some datasets.
 
 - trace:
 
@@ -119,51 +117,43 @@ The list of parameters `config_optim` controls the optimizers. When
 - "profiled" (full covariance only) if TRUE, profile both B and Omega at
   every nlopt evaluation instead of running an EM loop (Omega fixed for
   the duration of each inner nlopt solve, B profiled in closed form at
-  every evaluation). Despite the extra `O(n*p^2 + p^3)` cost per
-  evaluation, benchmarks found it consistently faster than the EM loop
-  (and with a slightly better loglik) across a range of problem sizes.
-  Default is TRUE; set to FALSE to recover the EM loop.
+  every evaluation). Despite its extra cost per evaluation, it is
+  usually faster than the EM loop, with a slightly better bound. Default
+  is TRUE; set to FALSE to recover the EM loop.
 
-When "torch" backend is used (only for PLN and PLNLDA for now), the
-following entries are relevant:
+When the "torch" backend is used (experimental, not for the
+zero-inflated models), the following entries are relevant:
 
 - "algorithm" the optimizer used by torch among RPROP (default),
   RMSPROP, ADAM and ADAGRAD
 
-- "maxeval" stop when the number of iteration exceeds maxeval. Default
-  is 10 000
-
-- "numepoch" stop training once this number of epochs exceeds numepoch.
-  Set to -1 to enable infinite training. Default is 1 000
+- "num_epoch" maximal number of epochs. Default is 1000
 
 - "num_batch" number of batches to use during training. Defaults to 1
   (use full dataset at each epoch)
 
-- "ftol_rel" stop when an optimization step changes the objective
-  function by less than ftol multiplied by the absolute value of the
-  parameter. Default is 1e-8
-
-- "xtol_rel" stop when an optimization step changes every parameters by
-  less than xtol multiplied by the absolute value of the parameter.
-  Default is 1e-6
+- "ftol_rel" stop when the objective changes by less than ftol_rel
+  (relative) between two epochs. Default is 1e-8
 
 - "lr" learning rate. Default is 0.1.
 
-- "momentum" momentum factor. Default is 0 (no momentum). Only used in
-  RMSPROP
+- "momentum" momentum factor. Default is 0.05. Only used in RMSPROP
 
 - "weight_decay" Weight decay penalty. Default is 0 (no decay). Not used
   in RPROP
 
-- "step_sizes" pair of minimal (default: 1e-6) and maximal (default: 50)
+- "step_sizes" pair of minimal (default: 1e-3) and maximal (default: 50)
   allowed step sizes. Only used in RPROP
 
-- "etas" pair of multiplicative increase and decrease factors. Default
+- "etas" pair of multiplicative decrease and increase factors. Default
   is (0.5, 1.2). Only used in RPROP
 
 - "centered" if TRUE, compute the centered RMSProp where the gradient is
-  normalized by an estimation of its variance weight_decay (L2 penalty).
-  Default to FALSE. Only used in RMSPROP
+  normalized by an estimation of its variance. Default to FALSE. Only
+  used in RMSPROP
+
+- "device" the device on which the computations are made, e.g. "cpu"
+  (default) or "cuda"
 
 When "builtin" backend is used, the following entries are relevant
 (defaults of
