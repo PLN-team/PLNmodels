@@ -251,7 +251,7 @@ test_that("compute_offset returns NA for empty samples and warns with their name
   for (method in c("TSS", "CSS", "RLE", "GMPR", "Wrench", "TMM")) {
     expect_warning(
       compute_offset(counts, method),
-      "sample \\(<b>\\)"
+      "sample \\(\"b\"\\)"
     )
     offset <- suppressWarnings(compute_offset(counts, method))
     expect_length(offset, 3)

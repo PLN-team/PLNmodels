@@ -4,7 +4,8 @@ This release changes the default optimizers of most models and the default
 penalty of the network models, and adds tools for inference on the regression
 coefficients. Fitted values change for most models: every change of default is
 listed in NEWS.md, with the arguments that restore the former behavior. No
-exported function is removed; one argument is deprecated, with a warning.
+exported function is removed; one argument is deprecated, with a warning, and a
+few arguments that had no effect are removed.
 
 ## Main changes
 
@@ -18,6 +19,11 @@ exported function is removed; one argument is deprecated, with a warning.
 * New `confint()` method, `test_coefficients()` and `test_covariates()`, based
   on an exact sandwich estimator of the variance of the regression
   coefficients, computed on demand. New `structural_zeros()`.
+* Missing counts (`NA`, missing at random) are handled by all the models but
+  `PLNPCA()`.
+* `PLNmixture()` gets tied and proportional covariance models (the default is
+  now proportional diagonal covariances), a ridge penalty on the group means,
+  and a better exploration of the numbers of clusters.
 
 ## Reverse dependencies
 

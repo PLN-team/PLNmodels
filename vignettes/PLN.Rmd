@@ -230,6 +230,23 @@ data.frame(
     theme_bw() + annotation_logticks()
 ```
 
+#### Missing counts
+
+Counts may be missing (`NA`), which happens, for instance, when some measurements failed. They are assumed missing at random and left out of the likelihood, while the latent vector of each sample stays complete: the expected values of the missing counts then follow from the covariance between species and from the observed counts of the sample. Here, we hide a few counts of the most abundant species and compare their expected values with the actual ones:
+
+```{r missing}
+trichoptera_NA <- trichoptera
+hidden <- cbind(1:10, match("Psy", colnames(trichoptera$Abundance)))
+trichoptera_NA$Abundance[hidden] <- NA
+myPLN_NA <- PLN(Abundance ~ 1, data = trichoptera_NA, control = PLN_param(trace = 0))
+data.frame(
+  observed = trichoptera$Abundance[hidden],
+  expected = fitted(myPLN_NA)[hidden]
+)
+```
+
+The log-likelihood and the criteria then only count the observed counts. All the models of the package handle missing counts, except `PLNPCA()`, with the backends `"builtin"` and `"nlopt"`.
+
 <!-- #### Optimization diagnostic -->
 
 <!-- Results of the optimization process can be monitored via the `$optim_par` field:  -->

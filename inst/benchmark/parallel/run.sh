@@ -13,6 +13,7 @@ for blas in 1 2 5 20; do
   for cores in 1 2 4 10 14 20; do
     [ $((blas * cores)) -gt 20 ] && continue
     run PLNPCA    $blas $cores 1
+    run PLNmixture $blas $cores 1
     run jackknife $blas $cores 1
     run stability $blas $cores 1
   done

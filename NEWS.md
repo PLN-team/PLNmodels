@@ -128,6 +128,7 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   reduces to the row sums otherwise), so that a sample missing an abundant species is not
   given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they
   share; Wrench stops with an error.
+* New sections in the vignettes on `PLN()` and on data importation.
 
 ## Uncertainty of the regression coefficients
 
@@ -155,6 +156,7 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   (`ridge_kappa`, `ridge_xi` in `config_optim`, see `PLN_param()`), which keeps finite the
   coefficients of a species absent from a level of a factor. `PLNmixture()` uses it on its
   group means.
+* New sections in the vignettes on `PLNnetwork()` and on data importation.
 
 ## Other improvements
 
