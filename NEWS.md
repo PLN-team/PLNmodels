@@ -182,6 +182,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 
 ## Bug fixes
 
+* On Windows, `options(mc.cores = n)` with `n > 1` made the parallel functions stop: it is
+  now ignored, as documented, and the fits run sequentially.
 * `ZIPLN()` could settle far from the optimum on data with many zeros (#186), and took
   any increase of the objective for convergence (#185); it accepts a formula stored in a
   variable (#187). It failed ("Not a matrix") with a single covariate in the

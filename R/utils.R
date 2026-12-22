@@ -1,7 +1,13 @@
 available_algorithms_nlopt <- c("CCSAQ", "MMA", "LBFGS", "VAR1", "VAR2")
 available_algorithms_torch <- c("RPROP", "RMSPROP", "ADAM", "ADAGRAD")
 
-## lapply() on getOption("mc.cores") workers (parallel::mclapply), the tasks dispatched one by one
+## Number of workers: getOption("mc.cores"), but a single one on Windows, where mclapply() cannot
+## fork (it stops when mc.cores > 1)
+n_workers <- function() {
+  if (.Platform$OS.type == "windows") 1L else getOption("mc.cores", 1L)
+}
+
+## lapply() on n_workers() workers (parallel::mclapply), the tasks dispatched one by one
 ## (they have very different costs) in the order given, or split in advance among the workers with
 ## `preschedule = TRUE` (many tasks of similar cost); sequential with a single task or worker.
 ## A worker runs its task sequentially (no nested forks), and its errors are raised. With
@@ -9,7 +15,7 @@ available_algorithms_torch <- c("RPROP", "RMSPROP", "ADAM", "ADAGRAD")
 ## results do not depend on the number of workers (the random state of the session is restored
 ## after each task when sequential).
 parallel_lapply <- function(X, FUN, seeds = FALSE, preschedule = FALSE) {
-  cores <- getOption("mc.cores", 1L)
+  cores <- n_workers()
   if (seeds) {
     task_seeds <- sample.int(.Machine$integer.max, length(X))
     FUN_ <- FUN
@@ -39,7 +45,7 @@ parallel_lapply <- function(X, FUN, seeds = FALSE, preschedule = FALSE) {
 ## its fit (its data), not the R6 object, whose methods weigh much more than the data of a small
 ## fit (about 170 KB per object, several per mixture); the parent copies them into its object.
 optimize_in_parallel <- function(models, optimize_one, cost = rep(1, length(models))) {
-  if (length(models) < 2 || getOption("mc.cores", 1L) < 2) {
+  if (length(models) < 2 || n_workers() < 2) {
     lapply(models, optimize_one)
     return(models)
   }
