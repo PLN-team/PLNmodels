@@ -45,12 +45,16 @@ There are two reverse dependencies on CRAN:
 * GitHub Actions: Linux (R-devel, R-release), macOS (R-release) and Windows
   (R-release, R-oldrel).
 * R-hub containers, given the amount of new C++ code in this release:
-  `gcc-asan` (ASAN + UBSAN), `clang-asan`, `clang-ubsan` and `atlas`.
-* win-builder (R-devel, R-release, R-oldrel).
+  `clang-asan` (ASAN), `clang-ubsan` (UBSAN) and `atlas` (ATLAS BLAS).
+* win-builder: R-devel and R-release OK; R-oldrel 1 NOTE (see below).
 
 ## R CMD check results
 
-Possibly one NOTE, unchanged from previous submissions:
+Possibly these NOTEs:
 
-* installed size (~40Mb, of which 34Mb in `libs`: the shared library of
-  templated C++ code built on RcppArmadillo).
+* (win-builder, R-oldrel) the two ORCID URLs of the authors returned 403: the
+  ORCID site refuses automated requests; both URLs are valid, and the same
+  check passed on R-devel and R-release.
+
+* installed size, unchanged from previous submissions (~40Mb, of which 34Mb
+  in `libs`: the shared library of templated C++ code built on RcppArmadillo).
