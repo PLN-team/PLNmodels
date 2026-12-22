@@ -28,6 +28,8 @@ Fit the Poisson lognormal for LDA with a variational algorithm. Use the (g)lm sy
 \details{
 See \code{\link[=PLNLDA_param]{PLNLDA_param()}} for a full description of the optimization parameters.
 Note that unlike \code{\link[=PLN_param]{PLN_param()}}, \code{\link[=PLNLDA_param]{PLNLDA_param()}} does not expose the \code{"fixed"} covariance option or the \code{Omega} parameter, which are not meaningful in the LDA context.
+
+The counts may have missing values (\code{NA}), assumed missing at random: see the section "Missing counts" of \code{\link[=PLN]{PLN()}}.
 }
 \examples{
 data(trichoptera)

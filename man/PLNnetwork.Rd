@@ -31,9 +31,10 @@ an R6 object with class \code{\link{PLNnetworkfamily}}, which contains
 a collection of models with class \code{\link{PLNnetworkfit}}
 }
 \description{
-Perform sparse inverse covariance estimation for the Zero Inflated Poisson lognormal model
+Perform sparse inverse covariance estimation for the Poisson lognormal model
 using a variational algorithm. Iterate over a range of logarithmically spaced sparsity parameter values.
 Use the (g)lm syntax to specify the model (including covariates and offsets).
+The counts may have missing values (\code{NA}), assumed missing at random: see the section "Missing counts" of \code{\link[=PLN]{PLN()}}.
 }
 \examples{
 data(trichoptera)
@@ -41,5 +42,5 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 }
 \seealso{
-The classes \code{\link{PLNnetworkfamily}} and \code{\link{PLNnetworkfit}}, and the and the configuration function \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}.
+The classes \code{\link{PLNnetworkfamily}} and \code{\link{PLNnetworkfit}}, and the configuration function \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}.
 }

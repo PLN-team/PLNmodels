@@ -14,7 +14,6 @@ ZIPLNnetwork_param(
   penalty_weights = NULL,
   penalty_scale = c("correlation", "covariance"),
   latent_floor = 0.001,
-  config_post = list(),
   config_optim = list(),
   inception = NULL,
   init = c("best", "lm", "positive")
@@ -36,43 +35,30 @@ network, but was found to lead to a lower BIC along the path, at a higher cost.}
 \item{min_ratio}{the penalty grid ranges from the minimal value that produces a sparse to this value multiplied by \code{min_ratio}. Default is 0.1.}
 
 \item{penalize_diagonal}{boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is \code{FALSE}.
-Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho_{ii}}, with
-\eqn{\rho_{ii}} the penalty on the diagonal), which the VE step then feeds back into the residual covariance
-\eqn{S}: along the path, the network may then never become empty, and the latent variances diverge (#180).}
+Penalizing the diagonal inflates the latent variances, which may then diverge along the path, the network
+never becoming empty.}
 
 \item{penalty_weights}{either a single or a list of p x p matrix of weights (default: all weights equal to 1) to adapt the amount of shrinkage to each pairs of node. Must be symmetric with positive values.}
 
-\item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
-the entries of the precision matrix on the scale of the variables, with a penalty
-\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
-penalty of \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
-This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
-correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
-between 0 and 1. \code{"covariance"}, the only
-behavior until version 1.3.2, penalizes the entries of the precision matrix as they are. These are not scale
-invariant: a species with a large latent variance then has nearly free edges, and one that is often absent but
-abundant when present ends up connected to most of the others (see the field \code{degenerate_species} of a
-\code{\link{PLNfit}}). See the section on the scale of the penalty.}
+\item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) applies the
+graphical-Lasso to the residual \emph{correlation} matrix (Rothman et al., 2008): the penalties are dimensionless,
+between 0 and 1, and the network does not depend on the scale of the latent variables. \code{"covariance"}, the only
+behavior until version 1.3.2, penalizes the entries of the precision matrix as they are: a species with a large
+latent variance then has nearly free edges, and becomes a hub. See the section on the scale of the penalty.}
 
 \item{latent_floor}{a positive number \eqn{\epsilon} (default \code{1e-3}), or \code{NULL} for no floor: a floor on the
-variational means of the degenerate species. As soon as the latent variance of a species exceeds a threshold
-during the optimization, its variational means are kept above \eqn{\log \epsilon - O}, that is
-\eqn{\exp(O + M) \geq \epsilon}, in this fit and in the following ones along the penalty path. The species
-concerned are in the field \code{floored_species} of the fits. This needs no preparation of the data: the species are
-found by the optimization itself. The floor restricts the variational family, not the model, and stops the latent
-variances from diverging. It leaves a fit without degenerate species exactly as it is. The threshold is
-\code{floor_threshold} in \code{PLNnetwork()} (an entry of \code{config_optim}, 30 by default), and that of the field
-\code{degenerate_species} of a \code{\link{PLNfit}} in \code{ZIPLNnetwork()} and \code{ZIPLN()} (100, see
-\code{options(PLNmodels.latent_variance_threshold = )}).}
-
-\item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
+variational means of the degenerate species, often absent but abundant when present, whose latent variances
+diverge. As soon as the latent variance of a species exceeds a threshold during the optimization, its
+variational means are kept such that \eqn{\exp(O + M) \geq \epsilon}, in this fit and in the following ones along
+the penalty path. The species concerned are in the field \code{floored_species} of the fits. The floor restricts the
+variational family, not the model, and leaves a fit without degenerate species as it is. The threshold is
+\code{floor_threshold} (an entry of \code{config_optim}) in \code{PLNnetwork()}, and that of the field \code{degenerate_species} of
+the fits (see \code{options(PLNmodels.latent_variance_threshold = )}) in \code{ZIPLNnetwork()} and \code{ZIPLN()}.}
 
 \item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
-\item{inception}{Set up the parameters initialization: by default, the model is initialized with a multivariate linear model applied on
-log-transformed data, and with the same formula as the one provided by the user. However, the user can provide a PLNfit (typically obtained from a previous fit),
-which sometimes speeds up the inference.}
+\item{inception}{an optional \code{\link{ZIPLNfit}}, used as the inception of the penalty path
+instead of a fit with \code{inception_cov}.}
 
 \item{init}{starting point of the inception, see \code{\link[=ZIPLN_param]{ZIPLN_param()}}.}
 }

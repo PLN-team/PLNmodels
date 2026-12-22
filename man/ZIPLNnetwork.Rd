@@ -8,7 +8,6 @@ ZIPLNnetwork(
   formula,
   data,
   subset,
-  weights,
   zi = c("single", "row", "col"),
   penalties = NULL,
   control = ZIPLNnetwork_param()
@@ -20,8 +19,6 @@ ZIPLNnetwork(
 \item{data}{an optional data frame, list or environment (or object coercible by as.data.frame to a data frame) containing the variables in the model. If not found in data, the variables are taken from environment(formula), typically the environment from which the model is called.}
 
 \item{subset}{an optional vector specifying a subset of observations to be used in the fitting process.}
-
-\item{weights}{an optional vector of observation weights to be used in the fitting process.}
 
 \item{zi}{a character describing the model used for zero inflation, either of
 \itemize{

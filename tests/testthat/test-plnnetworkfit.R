@@ -70,12 +70,13 @@ test_that("PLNnetwork fit accepts torch backend", {
   )
 
   models <- NULL
-  expect_no_error(models <- PLNnetwork(
+  ## (maxit_out = 2: the warning about the unconverged fit is expected)
+  expect_no_error(models <- suppressWarnings(PLNnetwork(
     Abundance ~ 1,
     data = trichoptera_small,
     penalties = 0.1,
     control = torch_control
-  ))
+  )))
   expect_false(is.null(models))
 
   myPLNfit <- getBestModel(models)

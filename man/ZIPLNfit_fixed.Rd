@@ -7,7 +7,7 @@
 An R6 Class to represent a ZIPLNfit in a standard, general framework, with fixed (inverse) residual covariance
 }
 \examples{
-\dontrun{
+\donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)

@@ -40,8 +40,10 @@ get_ggplot_corr <- function(correlations, axes_label, main) {
       geom_text(data = correlations, aes(x = .data$axe1, y = .data$axe2, label = .data$names, colour = .data$labels), size=3) +
       theme_bw() +  theme(legend.position = "none") + ggtitle(main) + labs(x = axes_label[1], y = axes_label[2])
   } else {
-    sign  <- rep(c(-1,1), each = ceiling(nrow(correlations)/2))[1:nrow(correlations)]
-    value <- stats::runif(nrow(correlations), 0.25, 1)
+    ## neighbouring variables along the axis alternate up and down, at staggered heights
+    rk    <- rank(correlations$axe1, ties.method = "first")
+    sign  <- ifelse(rk %% 2 == 0, 1, -1)
+    value <- c(1, 0.75, 0.5)[(rk %/% 2) %% 3 + 1]
     arrows <- data.frame(x1 = correlations$axe1, y1 = rep(0, nrow(correlations)),
                          x2 = correlations$axe1, y2 = sign * value,
                          names = correlations$names, labels = correlations$labels)

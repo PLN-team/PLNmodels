@@ -52,7 +52,7 @@ zi_means <- function(R, observed = NULL, by = c("single", "row", "col")) {
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -108,7 +108,6 @@ ZIPLNfit <- R6Class(
       ## save the formula call as specified by the user
       private$formula <- data$formula
       private$X       <- data$X
-      private$X0      <- data$X0
       ## initialize the covariance model
       private$covariance <- control$covariance
       private$ziparam    <- control$ziparam
@@ -133,7 +132,6 @@ ZIPLNfit <- R6Class(
                            "row"    = matrix(zi_means(private$R, private$observed, "row")   , n, p)              ,
                            "col"    = matrix(zi_means(private$R, private$observed, "col")   , n, p, byrow = TRUE),
                            "covar"  = private$R)
-      private$zeros <- 1 * (!is.na(data$Y) & data$Y == 0)
 
       ## Link to functions performing the optimization
       private$optimizer$B     <- optim_zipln_B_dense
@@ -299,7 +297,8 @@ ZIPLNfit <- R6Class(
         B0     = parameters$B0,
         Pi     = parameters$Pi,
         Omega  = parameters$Omega,
-        Sigma =  tryCatch(Matrix::solve(symmpart(parameters$Omega)), error = function(e) {e}),
+        Sigma =  tryCatch(Matrix::solve(symmpart(parameters$Omega)), error = function(e)
+          stop("The estimated precision matrix is not invertible: ", conditionMessage(e), call. = FALSE)),
         M      = parameters$M,
         S2     = parameters$S2,
         R      = parameters$R,
@@ -316,7 +315,6 @@ ZIPLNfit <- R6Class(
           converged   = stop_reason == "converged")
       )
 
-      ### TODO: Should be in post-treatment
       colnames_Y <- colnames(data$Y)
       if (is.null(colnames_Y)) colnames_Y <- paste0("Y", 1:self$p)
       colnames(private$B0) <- colnames(private$B) <- colnames_Y
@@ -352,7 +350,12 @@ ZIPLNfit <- R6Class(
         ve_config$maxeval <- as.integer(control$maxit_ve)
 
       parameters <-
-        list(M = matrix(0, n, self$p), S2 = matrix(.01, n, self$p), R = matrix(0, n, self$p))
+        list(M = data$X %*% B, S2 = matrix(.01, n, self$p), R = matrix(0, n, self$p))
+      ## the zero inflation of the model, except with one probability per sample ("row"),
+      ## a parameter of the new samples estimated in the loop, from the mean of the model
+      Pi <- private$zi_prob(n, data$X0, B0)
+      zero <- !is.na(data$Y) & data$Y == 0
+      parameters$R[zero] <- Pi[zero]
 
       nb_iter <- 0
       criterion   <- numeric(control$maxit_out)
@@ -364,15 +367,13 @@ ZIPLNfit <- R6Class(
 
         if (control$maxit_out >= 0 && nb_iter >= control$maxit_out) {
           stop_reason <- "maximum number of iterations reached"
-          criterion   <- criterion[1:nb_iter]
-          convergence <- convergence[nb_iter]
+          criterion   <- criterion[seq_len(nb_iter)]
+          convergence <- convergence[seq_len(nb_iter)]
           break
         }
 
-        Pi <- private$optimizer$zi(
-          R = parameters$R, init_B0 = B0, X0 = data$X0, config = config_default_nlopt,
-          observed = observed
-        )$Pi
+        if (nb_iter > 0 && private$ziparam == "row")
+          Pi <- private$optimizer$zi(R = parameters$R, observed = observed)$Pi
 
         # VE Step, joint in (M, S2, R)
         MS_out <- do.call(private$optimizer$MS, list(
@@ -409,8 +410,8 @@ ZIPLNfit <- R6Class(
 
         if (parameters_converged | objective_converged) {
           stop_reason <- "converged"
-          criterion   <- criterion[1:nb_iter]
-          convergence <- convergence[1:nb_iter]
+          criterion   <- criterion[seq_len(nb_iter)]
+          convergence <- convergence[seq_len(nb_iter)]
           break
         }
 
@@ -434,7 +435,7 @@ ZIPLNfit <- R6Class(
     #' @param newdata A data frame in which to look for variables with which to predict. If omitted, the fitted values are used.
     #' @param responses Optional data frame containing the count of the observed variables (matching the names of the provided as data in the PLN function), assuming the interest in in testing the model.
     #' @param type Scale used for the prediction. Either `"link"` (default, predicted positions in the latent space), `"response"` (predicted average counts, accounting for zero-inflation) or `"deflated"` (predicted average counts, not accounting for zero-inflation and using only the PLN part of the model).
-    #' @param level Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if `responses` is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data.
+    #' @param level Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if `responses` is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data. The zero inflation of the new samples is that of the model; with one probability per sample (`zi = "row"`), it is estimated from their counts at level one, and is the mean probability of the model at level zero.
     #' @param envir Environment in which the prediction is evaluated
     #'
     #' @return A matrix with predictions scores or counts.
@@ -453,12 +454,12 @@ ZIPLNfit <- R6Class(
 
       terms <- .extract_terms_zi(as.formula(private$formula))
 
-      ## Extract the model matrices from the new data set with initial formula, without
-      ## its response: the responses are given apart, and their missing values (NA) would
-      ## drop rows of the model frame
+      ## Extract the model matrices from the new data set with initial formula
       # PLN part
-      pln_formula <- update(as.formula(terms$PLN), NULL ~ .)
-      X <- model.matrix(pln_formula, newdata, xlev = attr(private$formula, "xlevels")$PLN)
+      design <- new_design(update(as.formula(terms$PLN), NULL ~ .), newdata,
+                           attr(private$formula, "xlevels")$PLN, self$p)
+      X <- design$X
+      O <- design$O
 
       # ZI part
       if (!is.null(terms$ZI)) {
@@ -467,13 +468,6 @@ ZIPLNfit <- R6Class(
       } else {
         X0 <- matrix(NA,0,0)
       }
-
-      if (level == 0) {
-        O <- model.offset(model.frame(pln_formula, newdata))
-      } else {
-        O <- model.offset(model.frame(terms$PLN[-2], newdata))
-      }
-      if (is.null(O)) O <- matrix(0, n_new, self$p)
 
       ## Optimize M and S if responses are provided,
       if (level == 1) {
@@ -490,7 +484,7 @@ ZIPLNfit <- R6Class(
         S2 <- VE$S2
       } else {
         # otherwise set R to Pi, M to XB and S2 to diag(Sigma)
-        R <- private$Pi[1:nrow(newdata), ]
+        R <- private$zi_prob(n_new, X0)
         M <- X %*% private$B
         S2 <- matrix(diag(private$Sigma), nrow = n_new, ncol = self$p, byrow = TRUE)
       }
@@ -540,7 +534,6 @@ ZIPLNfit <- R6Class(
   private = list(
     formula    = NA, # the formula call for the model as specified by the user
     X          = NA, # design matrix for the PLN component
-    X0         = NA, # design matrix for the ZI component
     B          = NA, # the model parameters for the covariate effects (PLN part)
     B0         = NA, # the model parameters for the covariate effects (ZI part)
     Pi         = NA, # the probability parameters for the ZI part
@@ -549,8 +542,6 @@ ZIPLNfit <- R6Class(
     S2         = NA, # the variational parameters for the variance
     M          = NA, # the variational parameters for the means
     Z          = NA, # the matrix of latent variable
-    P          = NA, # the matrix of latent variable without covariates effect
-    zeros      = NA, # an indicator of the (observed) zeros
     observed   = NULL, # 1 for the observed counts, 0 for the missing ones; NULL if none is missing
     A          = NA, # the matrix of expected counts
     R          = NA, # probabilities for being observed
@@ -558,6 +549,15 @@ ZIPLNfit <- R6Class(
     covariance = NA, # a string describing the covariance model
     ziparam    = NA, # a string describing the ZI model (single, col, row, covar)
     optimizer  = list(), # list of links to the functions doing the optimization
+    ## zero-inflation probabilities of n new samples under the model, the design X0 of their
+    ## zero-inflation part given ("covar"); with one probability per sample ("row"), the mean one
+    zi_prob = function(n, X0, B0 = private$B0) {
+      switch(private$ziparam,
+             "single" = matrix(private$Pi[1, 1], n, self$p),
+             "row"    = matrix(mean(private$Pi), n, self$p),
+             "col"    = matrix(private$Pi[1, ], n, self$p, byrow = TRUE),
+             "covar"  = plogis(X0 %*% B0))
+    },
     monitoring = list(), # list with optimization monitoring quantities
 
     ## Set optimizer$MS to the C++ VE step of the backend and covariance structure
@@ -679,7 +679,7 @@ ZIPLNfit <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -723,7 +723,7 @@ ZIPLNfit_diagonal <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -767,7 +767,7 @@ ZIPLNfit_spherical <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -819,7 +819,7 @@ ZIPLNfit_fixed <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -878,6 +878,7 @@ ZIPLNfit_sparse <- R6Class(
     ## for 20 to 45 % more time (December 2026)
     accelerable = FALSE,
     n_floor = 0L,   # cells at the floor in the last iteration
+    at_floor = NULL, # species with such cells (logical)
     ## As in PLNnetworkfit, the floor applies to a species once its latent
     ## variance has exceeded the threshold of the degenerate species. On the
     ## cells set to the bound, S2 is set to its optimum given M and R, then R to
@@ -891,12 +892,14 @@ ZIPLNfit_sparse <- R6Class(
       private$newly_floored <- any(degenerate & !private$floored)
       private$floored <- private$floored | degenerate
       private$n_floor <- 0L
+      private$at_floor <- rep(FALSE, ncol(M))
       if (!any(private$floored)) return(NULL)
       bound <- log(private$floor) - data$O
       bound[, !private$floored] <- -Inf
       clipped <- M < bound
       if (!any(clipped)) return(NULL)
       private$n_floor <- sum(clipped)
+      private$at_floor <- colSums(clipped) > 0
       M[clipped] <- bound[clipped]
       Z <- (data$O + M)[clipped]
       omega <- diag(as.matrix(Omega))[col(M)[clipped]]
@@ -932,12 +935,14 @@ ZIPLNfit_sparse <- R6Class(
       ## species bounded by the floor so far along the path (see Networkfamily$optimize)
       private$floored <- if (is.null(control$floored)) rep(FALSE, self$p) else control$floored
       private$n_floor <- 0L
+      private$at_floor <- rep(FALSE, self$p)
       control$floored <- NULL
       private$scale_min <- control$scale_min; control$scale_min <- NULL
       refits <- if (is.null(control$refit)) 0L else as.integer(control$refit); control$refit <- NULL
       private$rho_glasso <- NULL # set at the first M step
       super$optimize(data, control)
       private$monitoring$n_floor <- private$n_floor
+      private$monitoring$at_floor <- private$at_floor
       private$monitoring$scale   <- private$pen_scale
       ## the same scale at the end of the fit, and the number of refits at this penalty
       ## (see Networkfamily$optimize)
@@ -972,8 +977,8 @@ ZIPLNfit_sparse <- R6Class(
     #' @param type edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).
     #' @param output Output type. Either `igraph` (for the network) or `corrplot` (for the adjacency matrix)
     #' @param edge.color Length 2 color vector. Color for positive/negative edges. Default is `c("#F8766D", "#00BFC4")`. Only relevant for igraph output.
-    #' @param node.labels vector of character. The labels of the nodes. The default will use the column names ot the response matrix.
-    #' @param remove.isolated if `TRUE`, isolated node are remove before plotting. Only relevant for igraph output.
+    #' @param node.labels vector of character. The labels of the nodes. The default uses the column names of the response matrix.
+    #' @param remove.isolated if `TRUE`, isolated nodes are removed before plotting. Only relevant for igraph output.
     #' @param layout an optional igraph layout. Only relevant for igraph output.
     #' @param edge.alpha opacity of the weakest edge, the strongest one being fully
     #' opaque, so that the strength of an edge can be read off a dense network.
@@ -1010,7 +1015,7 @@ ZIPLNfit_sparse <- R6Class(
     latent_floor    = function() {private$floor},
     #' @field floored_species names of the species whose variational means are bounded by `latent_floor`, as in [`PLNnetworkfit`]
     floored_species = function() {flagged_species(private$monitoring$floored, colnames(private$Omega))},
-    #' @field n_edges number of edges if the network (non null coefficient of the sparse precision matrix)
+    #' @field n_edges number of edges of the network (non-null coefficients of the sparse precision matrix)
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param_pln number of parameters in the PLN part of the current model
     nb_param_pln   = function() {

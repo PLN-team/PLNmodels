@@ -36,10 +36,7 @@
 #' @export
 PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 
-  ## Temporary test for deprecated use of list()
-  if (!inherits(control, "PLNmodels_param"))
-    stop("We now use the function PLN_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLN_param(my_arg = xx) and see the documentation of PLN_param().")
+  check_control(control, "PLN_param")
 
   ## extract the data matrices and weights
   args <- extract_model(match.call(expand.dots = FALSE), parent.frame())
@@ -74,10 +71,9 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #' @param backend optimization backend, either `"builtin"` (default), `"nlopt"` or `"torch"`.
 #'   `"builtin"` is the built-in Newton optimizer: EM loop accelerated by SQUAREM, VE steps by Newton on
 #'   the variational means and log-variances, convergence tests on the bound with its constants (see
-#'   details). Since version 1.4.0 it reaches a better bound than `"nlopt"` on every benchmark data set,
-#'   in about the same time (and much better on large data sets: +235 on a data set with n = 880 and
-#'   p = 259 with full covariance). `"nlopt"` (CCSAQ, with `config_optim$profiled = TRUE`), the default
-#'   until version 1.3.2, optimizes the variational parameters jointly with B and Omega profiled.
+#'   details). It usually reaches a better bound than `"nlopt"` in about the same time, and a much
+#'   better one on large data sets. `"nlopt"` (CCSAQ), the default until version 1.3.2, optimizes the
+#'   variational parameters jointly, with B and Omega profiled.
 #'   `"torch"` is **experimental**: it may converge to suboptimal solutions or fail on some datasets.
 #' @param covariance character setting the model for the covariance matrix. Either "full", "diagonal", "spherical", "fixed" or "genpop". Default is "full".
 #' @param Omega precision matrix of the latent variables. Inverse of Sigma. Must be specified if `covariance` is "fixed"
@@ -103,23 +99,21 @@ PLN <- function(formula, data, subset, weights, control = PLN_param()) {
 #' * "maxtime" stop when the optimization time (in seconds) exceeds maxtime. Default is -1 (disabled)
 #' * "profiled" (full covariance only) if TRUE, profile both B and Omega at every nlopt evaluation instead of
 #'   running an EM loop (Omega fixed for the duration of each inner nlopt solve, B profiled in closed form at every
-#'   evaluation). Despite the extra `O(n*p^2 + p^3)` cost per evaluation, benchmarks found it consistently faster
-#'   than the EM loop (and with a slightly better loglik) across a range of problem sizes. Default is TRUE;
-#'   set to FALSE to recover the EM loop.
+#'   evaluation). Despite its extra cost per evaluation, it is usually faster than the EM loop, with a
+#'   slightly better bound. Default is TRUE; set to FALSE to recover the EM loop.
 #'
-#' When "torch" backend is used (only for PLN and PLNLDA for now), the following entries are relevant:
+#' When the "torch" backend is used (experimental, not for the zero-inflated models), the following entries are relevant:
 #' * "algorithm" the optimizer used by torch among RPROP (default), RMSPROP, ADAM and ADAGRAD
-#' * "maxeval" stop when the number of iteration exceeds maxeval. Default is 10 000
-#' * "numepoch" stop training once this number of epochs exceeds numepoch. Set to -1 to enable infinite training. Default is 1 000
+#' * "num_epoch" maximal number of epochs. Default is 1000
 #' * "num_batch" number of batches to use during training. Defaults to 1 (use full dataset at each epoch)
-#' * "ftol_rel" stop when an optimization step changes the objective function by less than ftol multiplied by the absolute value of the parameter. Default is 1e-8
-#' * "xtol_rel" stop when an optimization step changes every parameters by less than xtol multiplied by the absolute value of the parameter. Default is 1e-6
+#' * "ftol_rel" stop when the objective changes by less than ftol_rel (relative) between two epochs. Default is 1e-8
 #' * "lr" learning rate. Default is 0.1.
-#' * "momentum" momentum factor. Default is 0 (no momentum). Only used in RMSPROP
+#' * "momentum" momentum factor. Default is 0.05. Only used in RMSPROP
 #' * "weight_decay" Weight decay penalty. Default is 0 (no decay). Not used in RPROP
-#' * "step_sizes" pair of minimal (default: 1e-6) and maximal (default: 50) allowed step sizes. Only used in RPROP
-#' * "etas" pair of multiplicative increase and decrease factors. Default is (0.5, 1.2). Only used in RPROP
-#' * "centered" if TRUE, compute the centered RMSProp where the gradient is normalized by an estimation of its variance weight_decay (L2 penalty). Default to FALSE. Only used in RMSPROP
+#' * "step_sizes" pair of minimal (default: 1e-3) and maximal (default: 50) allowed step sizes. Only used in RPROP
+#' * "etas" pair of multiplicative decrease and increase factors. Default is (0.5, 1.2). Only used in RPROP
+#' * "centered" if TRUE, compute the centered RMSProp where the gradient is normalized by an estimation of its variance. Default to FALSE. Only used in RMSPROP
+#' * "device" the device on which the computations are made, e.g. "cpu" (default) or "cuda"
 #'
 #' When "builtin" backend is used, the following entries are relevant (defaults of [PLN()], [PLNLDA()], and of the
 #' PLN fits within [PLNmixture()] and [PLNnetwork()])
@@ -182,14 +176,10 @@ PLN_param <- function(
   if (!is.null(inception)) stopifnot(isPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLN
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLN, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)
-  if (backend == "torch")
-    message("torch backend is experimental: may converge to suboptimal solutions or fail on some datasets.")
   ## builtin backend: two-level preconditioner of the VE step (directions of B, see
   ## inst/devlog); fixed covariance: the VE step is the whole optimization, where the
   ## Newton-CG step pays off (the cell-wise step stalls on the coupling through Omega)

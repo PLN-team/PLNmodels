@@ -16,8 +16,8 @@ common_samples <- function(counts, covariates, call = rlang::caller_env()) {
   )
   row_count_abort <- c(
     "x" = "{.var counts} and {.var covariates} have different number of row(s):",
-    "i" = "{.var counts} has {.cls {nrow(counts)}} row(s);",
-    "i" = "{.var covariates} has {.cls {nrow(covariates)}} row(s).",
+    "i" = "{.var counts} has {nrow(counts)} row(s);",
+    "i" = "{.var covariates} has {nrow(covariates)} row(s).",
     sep = "\n"
   )
   ## no sample names in covariates: create sample names
@@ -46,7 +46,7 @@ common_samples <- function(counts, covariates, call = rlang::caller_env()) {
       cli::cli_abort(
         c(
           "x" = "Conflicting sample names in {.var counts} matrix and {.var covariates} data frames",
-          "i" = "Sample names in {.var counts} matrix is {.cls {rownames(counts)}} and in {.var covariates} is {.cls {rownames(covariates)}}."
+          "i" = "Sample names in {.var counts} matrix is {.val {rownames(counts)}} and in {.var covariates} is {.val {rownames(covariates)}}."
         ),
         call = call
       )
@@ -68,8 +68,8 @@ common_samples <- function(counts, covariates, call = rlang::caller_env()) {
     cli::cli_warn(
       c(
         "!" = "There are less samples in {.var counts} than in {.var covariates}.",
-        "i" = "{.cls {nrow(counts) - length(common_samples)}} samples were dropped from the {.var counts} matrix for lack of associated {.var covariates}.",
-        "i" = "{.cls There {?is/are} {length(common_samples)}} sample{?s} in the final data.frame."
+        "i" = "{nrow(counts) - length(common_samples)} samples were dropped from the {.var counts} matrix for lack of associated {.var covariates}.",
+        "i" = "There {?is/are} {length(common_samples)} sample{?s} in the final data.frame."
       ),
       call = call
     )
@@ -78,8 +78,8 @@ common_samples <- function(counts, covariates, call = rlang::caller_env()) {
     cli::cli_warn(
       c(
         "!" = "There are less samples in {.var covariates} than in {.var counts}.",
-        "i" = "{.cls {nrow(covariates) - length(common_samples)}} samples were dropped from {.var covariates} for lack of associated {.var counts}.",
-        "i" = "{.cls There {?is/are} {length(common_samples)}} sample{?s} in the final data.frame."
+        "i" = "{nrow(covariates) - length(common_samples)} samples were dropped from {.var covariates} for lack of associated {.var counts}.",
+        "i" = "There {?is/are} {length(common_samples)} sample{?s} in the final data.frame."
       ),
       call = call
     )
@@ -307,7 +307,6 @@ offset_tmm <- function(
   ## Compute TMM normalization factor
   ref <- as.numeric(counts[refColumn, ])
   nR <- lib_size[refColumn]
-  # rel_counts <- counts/lib_size
   f <- vapply(seq(nsamples), FUN.VALUE = numeric(1), FUN = function(i) {
     calcFactorTMM(
       obs = counts[i, ],
@@ -401,7 +400,6 @@ offset_css <- function(counts, reference = median) {
 }
 
 ## Wrench normalization (from \doi{10.1186/s12864-018-5160-5}) in its simplest form
-## @importFrom matrixStats rowWeightedMeans rowVars
 #' @importFrom stats binomial var
 offset_wrench <- function(
   counts,
@@ -664,7 +662,7 @@ prepare_data <- function(
   if (anyNA(counts)) {
     cli::cli_inform(
       c(
-        "i" = "{.cls {sum(is.na(counts))}} NA value{?s} in {.var counts}: kept as missing counts.",
+        "i" = "{sum(is.na(counts))} NA value{?s} in {.var counts}: kept as missing counts.",
         "i" = "The models treat them as missing at random ({.fn PLNPCA} excepted). The offsets are computed on the observed counts."
       )
     )
@@ -676,7 +674,7 @@ prepare_data <- function(
     cli::cli_warn(
       c(
         "!" = "There  is at least one empty sample in {.var counts}.",
-        "i" = "{.cls {length(empty_samples)}} sample{?s} ({.cls {samples[empty_samples]}}) in {.var counts} {?has/have} been dropped for lack of positive counts."
+        "i" = "{length(empty_samples)} sample{?s} ({.val {samples[empty_samples]}}) in {.var counts} {?has/have} been dropped for lack of positive counts."
       ),
       call = call
     )
@@ -869,7 +867,7 @@ compute_offset <- function(
   if (length(empty_samples) > 0) {
     cli::cli_warn(c(
       "!" = "There is at least one empty sample in {.var counts}.",
-      "i" = "{.cls {length(empty_samples)}} sample{?s} ({.cls {all_names[empty_samples]}}) in {.var counts} {?has/have} no positive counts and {?is/are} given a missing ({.val NA}) offset."
+      "i" = "{length(empty_samples)} sample{?s} ({.val {all_names[empty_samples]}}) in {.var counts} {?has/have} no positive counts and {?is/are} given a missing ({.val NA}) offset."
     ))
     counts <- counts[-empty_samples, , drop = FALSE]
   }

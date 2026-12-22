@@ -84,121 +84,35 @@ PLNPCAfit <- R6Class(
         Ji
       },
 
-      torch_optimize_rank_core = function(data, params, config, n_obs, loss_fn) {
-        optimizer <- switch(config$algorithm,
-          "RPROP"   = optim_rprop(params,   lr = config$lr, etas = config$etas, step_sizes = config$step_sizes),
-          "RMSPROP" = optim_rmsprop(params, lr = config$lr, weight_decay = config$weight_decay, momentum = config$momentum, centered = config$centered),
-          "ADAM"    = optim_adam(params,    lr = config$lr, weight_decay = config$weight_decay),
-          "ADAGRAD" = optim_adagrad(params, lr = config$lr, weight_decay = config$weight_decay)
-        )
-
-        status     <- 5
-        num_epoch  <- config$num_epoch
-        num_batch  <- config$num_batch
-        batch_size <- floor(n_obs / num_batch)
-
-        objective <- double(length = config$num_epoch + 1)
-        for (iterate in 1:num_epoch) {
-          permute <- torch::torch_tensor(sample.int(n_obs), dtype = torch_long(), device = config$device)
-          for (batch_idx in 1:num_batch) {
-            index <- permute[(batch_size * (batch_idx - 1) + 1):(batch_idx * batch_size)]
-            optimizer$zero_grad()
-            loss <- loss_fn(index)
-            loss$backward()
-            optimizer$step()
-          }
-
-          objective[iterate + 1] <- loss$item()
-          delta_f <- abs(objective[iterate] - objective[iterate + 1]) / abs(objective[iterate + 1])
-
-          if (!is.finite(loss$item())) {
-            stop(sprintf(
-              "The ELBO diverged during the optimization procedure.\nConsider using:\n* a different optimizer (current optimizer: %s)\n* a smaller learning rate (current rate: %.3f)\nwith `control = PLNPCA_param(backend = 'torch', config_optim = list(algorithm = ..., lr = ...))`",
-              config$algorithm, config$lr
-            ))
-          }
-
-          if (config$trace > 1 && (iterate %% 50 == 1))
-            cat('\niteration:', iterate, 'objective', objective[iterate + 1],
-                'delta_f', round(delta_f, 6))
-
-          if (delta_f < config$ftol_rel) status <- 3
-          if (status %in% c(3, 4)) {
-            objective <- objective[seq_len(iterate + 1)]
-            break
-          }
-        }
-
-        list(
-          params     = params,
-          objective  = objective,
-          iterations = iterate,
-          status     = status
-        )
-      },
-
       torch_optimize_vestep_rank = function(data, params, B, C, config) {
-        if (config$trace > 1)
-          message(paste("optimizing with device:", config$device))
+        n       <- nrow(data$Y)
+        tensors <- torch_tensors(data, params, config)
+        data    <- tensors$data
+        params  <- tensors$params
+        B       <- torch_tensor(B, dtype = torch_float32(), device = config$device)
+        C       <- torch_tensor(C, dtype = torch_float32(), device = config$device)
 
-        n      <- nrow(data$Y)
-        data   <- lapply(data, torch_tensor, dtype = torch_float32(), device = config$device)
-        S2_init <- params$S2
-        params$S2 <- NULL
-        params <- lapply(params, torch_tensor, dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-        params$psi <- torch_tensor(log(S2_init), dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-        B      <- torch_tensor(B, dtype = torch_float32(), device = config$device)
-        C      <- torch_tensor(C, dtype = torch_float32(), device = config$device)
-
-        optim_out <- private$torch_optimize_rank_core(
-          data   = data,
-          params = params,
-          config = config,
-          n_obs  = n,
-          loss_fn = function(index) {
-            private$torch_elbo_rank_core(data, params$M, params$psi, B, C, index)
-          }
-        )
-        params_r <- lapply(optim_out$params, function(x) as.matrix(x$cpu()))
-        params_r$S2  <- exp(params_r$psi)
-        params_r$psi <- NULL
-        Ji_r <- private$torch_vloglik_rank(data, c(optim_out$params, list(B = B, C = C)))
+        optim_out <- torch_minimize(params, function(index) {
+          private$torch_elbo_rank_core(data, params$M, params$psi, B, C, index)
+        }, n, config, "PLNPCA_param")
 
         list(
-          M          = params_r$M,
-          S2         = params_r$S2,
-          Ji         = Ji_r,
-          monitoring = list(
-            objective  = optim_out$objective,
-            iterations = optim_out$iterations,
-            status     = optim_out$status,
-            backend    = "torch"
-          )
+          M          = as.matrix(params$M$cpu()),
+          S2         = exp(as.matrix(params$psi$cpu())),
+          Ji         = private$torch_vloglik_rank(data, c(params, list(B = B, C = C))),
+          monitoring = c(optim_out, backend = "torch")
         )
       },
 
       torch_optimize_rank = function(data, params, config) {
-        if (config$trace > 1)
-          message(paste("optimizing with device:", config$device))
-
-        data    <- lapply(data, torch_tensor, dtype = torch_float32(), device = config$device)
-        S2_init  <- params$S2
-        params$S2 <- NULL
-        params  <- lapply(params, torch_tensor, dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-        params$psi <- torch_tensor(log(S2_init), dtype = torch_float32(), requires_grad = TRUE, device = config$device)
-
-        optim_out <- private$torch_optimize_rank_core(
-          data   = data,
-          params = params,
-          config = config,
-          n_obs  = self$n,
-          loss_fn = function(index) {
-            private$torch_elbo_rank(data, params, index)
-          }
-        )
+        tensors <- torch_tensors(data, params, config)
+        data    <- tensors$data
+        params  <- tensors$params
+        optim_out <- torch_minimize(params, function(index) private$torch_elbo_rank(data, params, index),
+                                    self$n, config, "PLNPCA_param")
 
         ## Compute derived quantities on CPU
-        params_r <- lapply(optim_out$params, function(x) as.matrix(x$cpu()))
+        params_r <- lapply(params, function(x) as.matrix(x$cpu()))
         data_r   <- lapply(data,   function(x) as.matrix(x$cpu()))
 
         q     <- ncol(params_r$M)
@@ -325,7 +239,7 @@ PLNPCAfit <- R6Class(
       #'  * the matrix `M` of variational means,
       #'  * the matrix `S2` of variational variances
       #'  * the vector `log.lik` of (variational) log-likelihood of each new observation
-      optimize_vestep = function(covariates, offsets, responses, weights = rep(1, self$n),
+      optimize_vestep = function(covariates, offsets, responses, weights = rep(1, nrow(responses)),
                                  control = PLNPCA_param(backend = "nlopt")) {
 
         # problem dimension
@@ -335,12 +249,10 @@ PLNPCAfit <- R6Class(
         offsets <- as.matrix(offsets)
         if (ncol(offsets) == 1) offsets <- matrix(offsets, nrow = n, ncol = p)
 
-        ## Not completely naive starting values for M: SVD on the residuals of
-        ## a linear regression on the log-counts (+1 to deal with 0s)
-        log_responses <- log(responses+1)
-        residuals <- lm.wfit(x = covariates, y = log_responses, w = weights, offset = offsets)$residuals
-        svd_residuals <- svd(residuals, nu = q, nv = p)
-        M_init <- svd_residuals$u[, 1:q, drop = FALSE] %*% diag(svd_residuals$d[1:q], nrow = q, ncol = q) %*% t(svd_residuals$v[1:q, 1:q, drop = FALSE])
+        ## Starting scores: least-squares projection on the loadings C of the residuals
+        ## of the log-counts (+1 to deal with 0s) given the regression part of the model
+        residuals <- log(responses + 1) - offsets - covariates %*% private$B
+        M_init <- residuals %*% private$C %*% solve(crossprod(private$C))
 
         ## Initialize the variational parameters with the appropriate new dimension of the data
         params0 <- list(M = M_init, S2 = matrix(.01, n, q))

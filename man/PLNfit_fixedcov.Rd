@@ -7,7 +7,7 @@
 An R6 Class to represent a PLNfit in a standard, general framework, with fixed (inverse) residual covariance
 }
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ 1, data = trichoptera)

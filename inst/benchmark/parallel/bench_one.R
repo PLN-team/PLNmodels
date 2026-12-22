@@ -11,6 +11,7 @@ run <- switch(task,
   PLN       = function() PLN(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLN_param(trace = 0)),
   PLNnetwork = function() suppressWarnings(PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLNnetwork_param(trace = 0))),
   PLNPCA    = function() PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = oaks, ranks = 1:20, control = PLNPCA_param(trace = 0)),
+  PLNmixture = function() { set.seed(1); PLNmixture(Abundance ~ 1 + offset(log(Offset)), data = oaks, clusters = 1:8, control = PLNmixture_param(trace = 0)) },
   stability = {
     nets <- suppressWarnings(PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = oaks, control = PLNnetwork_param(trace = 0)))
     function() suppressWarnings(stability_selection(nets, subsamples = lapply(1:20, function(b) { set.seed(b); sample.int(116, 58) })))

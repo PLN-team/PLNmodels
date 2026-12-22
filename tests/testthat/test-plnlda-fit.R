@@ -181,3 +181,21 @@ test_that("Prediction fails for non positive prior probabilities.", {
   expect_error(predict(model, newdata = trichoptera, type = "response", prior = rep(NA, nb_groups)),
                "Prior group proportions should be positive.")
 })
+
+test_that("PLNLDA fit: the scores are the latent positions without covariate effects", {
+  ## the latent residuals average to zero in each group: the mean score of a group is the score
+  ## of its group mean (the group effect counted once), with or without covariates
+  model_cov <- PLNLDA(Abundance ~ 1 + Wind + offset(log(Offset)), grouping = Group, data = trichoptera,
+                      control = PLNLDA_param(trace = 0))
+  for (fit in list(model, model_cov)) {
+    priv   <- fit$.__enclos_env__$private
+    n_k    <- tabulate(trichoptera$Group)
+    axes   <- t(t(priv$svdLDA$u[, 1:fit$rank]) * priv$svdLDA$d[1:fit$rank])
+    centre <- attr(priv$P, "scaled:center")
+    expect_equal(unname(rowsum(fit$scores, trichoptera$Group) / n_k),
+                 unname(sweep(t(fit$group_means), 2, centre) %*% axes), tolerance = 1e-6)
+  }
+  ## the group means do not depend much on an irrelevant covariate
+  ratio <- abs(scale(t(model_cov$group_means), scale = FALSE)) / abs(scale(t(model$group_means), scale = FALSE))
+  expect_lt(abs(median(ratio) - 1), .2)
+})

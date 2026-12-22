@@ -357,7 +357,6 @@ test_that("PLNmixture: the smoothing tries the best candidates only", {
 })
 
 test_that("PLNmixture and PLNPCA give the same models on one or two workers", {
-  skip_on_os("windows") # no fork
   fit_all <- function(cores) {
     old <- options(mc.cores = cores); on.exit(options(old))
     set.seed(1)

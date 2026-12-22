@@ -58,7 +58,7 @@ PLNPCAfamily <- R6Class(
         init_B <- control$inception$model_par$B
         init_M <- control$inception$var_par$M
       } else if (identical(control$init_method, "EM")) {
-        niter  <- if (is.null(control$init_niter)) 20L else control$init_niter
+        niter  <- control$init_niter
         em_ctrl <- PLN_param(backend = "builtin", trace = 0,
                              config_optim = list(maxit_em = niter))
         pln_em <- PLNfit$new(responses, covariates, offsets, weights, formula, em_ctrl)

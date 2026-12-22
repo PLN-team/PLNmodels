@@ -27,7 +27,7 @@ isPLNPCAfit <- function(Robject) {inherits(Robject, "PLNPCAfit"       )}
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)
 #' myPCA <- getBestModel(myPCAs)
-#' \dontrun{
+#' \donttest{
 #' plot(myPCA, map = "individual", nb_axes=2, ind_cols = trichoptera$Group)
 #' plot(myPCA, map = "variable", nb_axes=2)
 #' plot(myPCA, map = "both", nb_axes=2, ind_cols = trichoptera$Group)
@@ -68,13 +68,5 @@ plot.PLNPCAfit <-
 #' @describeIn standard_error Component-wise standard errors of B in [`PLNPCAfit`] (not implemented yet)
 #' @export
 standard_error.PLNPCAfit <- function(object, type = c("variational", "jackknife", "sandwich"), parameter = c("B", "Omega")) {
-  par  <- match.arg(parameter)
-  if (par == "Omega")
-    stop("Omega is not estimated as such in PLNPCA models")
-  if (par == "B") {
-    warning("Standard error of B is not implemented yet for PLNPCA models")
-    theta_sd <- coef.PLNfit(object)
-    theta_sd[ , ] <- NA
-    theta_sd
-  }
+  standard_error_not_available(object, match.arg(parameter), "PLNPCA")
 }

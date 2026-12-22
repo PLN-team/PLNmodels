@@ -64,25 +64,23 @@ The list of parameters \code{config_optim} controls the optimizers. When "nlopt"
 \item "maxtime" stop when the optimization time (in seconds) exceeds maxtime. Default is -1 (disabled)
 \item "profiled" (full covariance only) if TRUE, profile both B and Omega at every nlopt evaluation instead of
 running an EM loop (Omega fixed for the duration of each inner nlopt solve, B profiled in closed form at every
-evaluation). Despite the extra \code{O(n*p^2 + p^3)} cost per evaluation, benchmarks found it consistently faster
-than the EM loop (and with a slightly better loglik) across a range of problem sizes. Default is TRUE;
-set to FALSE to recover the EM loop.
+evaluation). Despite its extra cost per evaluation, it is usually faster than the EM loop, with a
+slightly better bound. Default is TRUE; set to FALSE to recover the EM loop.
 }
 
-When "torch" backend is used (only for PLN and PLNLDA for now), the following entries are relevant:
+When the "torch" backend is used (experimental, not for the zero-inflated models), the following entries are relevant:
 \itemize{
 \item "algorithm" the optimizer used by torch among RPROP (default), RMSPROP, ADAM and ADAGRAD
-\item "maxeval" stop when the number of iteration exceeds maxeval. Default is 10 000
-\item "numepoch" stop training once this number of epochs exceeds numepoch. Set to -1 to enable infinite training. Default is 1 000
+\item "num_epoch" maximal number of epochs. Default is 1000
 \item "num_batch" number of batches to use during training. Defaults to 1 (use full dataset at each epoch)
-\item "ftol_rel" stop when an optimization step changes the objective function by less than ftol multiplied by the absolute value of the parameter. Default is 1e-8
-\item "xtol_rel" stop when an optimization step changes every parameters by less than xtol multiplied by the absolute value of the parameter. Default is 1e-6
+\item "ftol_rel" stop when the objective changes by less than ftol_rel (relative) between two epochs. Default is 1e-8
 \item "lr" learning rate. Default is 0.1.
-\item "momentum" momentum factor. Default is 0 (no momentum). Only used in RMSPROP
+\item "momentum" momentum factor. Default is 0.05. Only used in RMSPROP
 \item "weight_decay" Weight decay penalty. Default is 0 (no decay). Not used in RPROP
-\item "step_sizes" pair of minimal (default: 1e-6) and maximal (default: 50) allowed step sizes. Only used in RPROP
-\item "etas" pair of multiplicative increase and decrease factors. Default is (0.5, 1.2). Only used in RPROP
-\item "centered" if TRUE, compute the centered RMSProp where the gradient is normalized by an estimation of its variance weight_decay (L2 penalty). Default to FALSE. Only used in RMSPROP
+\item "step_sizes" pair of minimal (default: 1e-3) and maximal (default: 50) allowed step sizes. Only used in RPROP
+\item "etas" pair of multiplicative decrease and increase factors. Default is (0.5, 1.2). Only used in RPROP
+\item "centered" if TRUE, compute the centered RMSProp where the gradient is normalized by an estimation of its variance. Default to FALSE. Only used in RMSPROP
+\item "device" the device on which the computations are made, e.g. "cpu" (default) or "cuda"
 }
 
 When "builtin" backend is used, the following entries are relevant (defaults of \code{\link[=PLN]{PLN()}}, \code{\link[=PLNLDA]{PLNLDA()}}, and of the

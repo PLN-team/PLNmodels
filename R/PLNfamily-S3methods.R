@@ -11,16 +11,20 @@ isPLNfamily <- function(Robject) {inherits(Robject, 'PLNfamily'       )}
 
 #' Best model extraction from a collection of models
 #'
-#' @param Robject an object with class PLNPCAfamilly ot PLNnetworkfamily
-#' @param crit a character for the criterion used to performed the selection. Either
-#' "BIC", "ICL", "EBIC", "StARS", "R_squared". Default is `ICL` for `PLNPCA`, and `BIC` for `PLNnetwork`.
-#'  If StARS (Stability Approach to Regularization Selection) is chosen and stability selection
-#'  was not yet performed, the function will call the method [stability_selection()] with default argument.
-#' @param ... additional parameters for StARS criterion (only for `PLNnetwork`). `stability`, a scalar indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is \code{0.9}.
-#' @return  Send back an object with class [`PLNPCAfit`] or [`PLNnetworkfit`]
+#' @param Robject an R6 object with class [`PLNPCAfamily`], [`PLNmixturefamily`], [`PLNnetworkfamily`] or
+#'   [`ZIPLNnetworkfamily`]
+#' @param crit a character for the criterion used to perform the selection:
+#'   * `"ICL"` (default) or `"BIC"` for `PLNPCA`;
+#'   * `"ICL"` (default), `"BIC"` or `"loglik"` for `PLNmixture`;
+#'   * `"BIC"` (default), `"EBIC"` or `"StARS"` for `PLNnetwork` and `ZIPLNnetwork`. If StARS (Stability Approach
+#'     to Regularization Selection) is chosen and stability selection was not yet performed, the function calls
+#'     [stability_selection()] with its default arguments.
+#' @param ... additional parameters for the StARS criterion (only for the networks): `stability`, a scalar
+#'   indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is \code{0.9}.
+#' @return an R6 object with class [`PLNPCAfit`], [`PLNmixturefit`], [`PLNnetworkfit`] or [`ZIPLNfit_sparse`]
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:4)
@@ -31,13 +35,16 @@ getBestModel <- function(Robject, crit, ...) {UseMethod("getBestModel", Robject)
 
 #' Model extraction from a collection of models
 #'
-#' @param Robject an R6 object with class [`PLNPCAfamily`] or [`PLNnetworkfamily`]
-#' @param var value of the parameter (`rank` for PLNPCA, `sparsity` for PLNnetwork) that identifies the model to be extracted from the collection. If no exact match is found, the model with closest parameter value is returned with a warning.
+#' @param Robject an R6 object with class [`PLNPCAfamily`], [`PLNmixturefamily`], [`PLNnetworkfamily`] or
+#'   [`ZIPLNnetworkfamily`]
+#' @param var value of the parameter that identifies the model to be extracted from the collection: the rank for
+#'   `PLNPCA`, the number of clusters for `PLNmixture`, the penalty for the networks. If no exact match is found,
+#'   the model with closest parameter value is returned with a warning.
 #' @param index Integer index of the model to be returned. Only the first value is taken into account.
 #'
-#' @return Sends back an object with class [`PLNPCAfit`] or [`PLNnetworkfit`].
+#' @return an R6 object with class [`PLNPCAfit`], [`PLNmixturefit`], [`PLNnetworkfit`] or [`ZIPLNfit_sparse`]
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)
@@ -69,7 +76,7 @@ getModel <- function(Robject, var , index) {UseMethod("getModel"    , Robject)}
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)
-#' \dontrun{
+#' \donttest{
 #' plot(myPCAs)
 #' }
 #' @export

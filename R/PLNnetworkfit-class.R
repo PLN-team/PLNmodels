@@ -18,7 +18,7 @@
 #'
 #' @include PLNnetworkfit-class.R
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' nets <- PLNnetwork(Abundance ~ 1, data = trichoptera)
@@ -104,11 +104,12 @@ PLNnetworkfit <- R6Class(
                                             params = list(B = B, M = par$M, S2 = par$S2, Omega = Omega))
         ## the floor applies to a species once its latent variance has exceeded
         ## floor_threshold
-        floored <- par$floored; n_floor <- 0L
+        floored <- par$floored; n_floor <- 0L; at_floor <- rep(FALSE, self$p)
         if (!is.null(private$floor)) {
           floored <- floored | diag(as.matrix(optim_out$Sigma)) > floor_threshold
           optim_out <- project_latent_floor(optim_out, ve_data, Omega, private$floor, floored, log_factorial)
-          n_floor <- optim_out$n_floor; optim_out$n_floor <- NULL
+          n_floor <- optim_out$n_floor; at_floor <- optim_out$at_floor
+          optim_out$n_floor <- NULL; optim_out$at_floor <- NULL
         }
         loglik_obj <- -sum(w[w_pos] * optim_out$Ji[w_pos])
         if (!is.finite(loglik_obj))
@@ -116,7 +117,7 @@ PLNnetworkfit <- R6Class(
         list(parameters = list(M = optim_out$M, S2 = optim_out$S2, floored = floored),
              objective  = loglik_obj + .5 * sum(w) * sum(abs(rho * as.matrix(Omega))),
              loglik_obj = loglik_obj, Omega = Omega, optim_out = optim_out, glasso_out = glasso_out,
-             n_floor = n_floor, new_floor = any(floored & !par$floored))
+             n_floor = n_floor, at_floor = at_floor, new_floor = any(floored & !par$floored))
       }
 
       par <- list(M = private$M, S2 = private$S2, floored = floored)
@@ -128,7 +129,7 @@ PLNnetworkfit <- R6Class(
       objective.old <- Inf
       ## (SQUAREM does not speed this loop up: the map of the turns is only piecewise smooth,
       ## the support of the graphical Lasso changing along the turns)
-      iter <- 0L; n_floor <- 0L
+      iter <- 0L; n_floor <- 0L; at_floor <- rep(FALSE, self$p)
       last_glasso <- NULL # graphical Lasso output of the last iterate kept
       failure <- NULL
       repeat {
@@ -141,7 +142,7 @@ PLNnetworkfit <- R6Class(
         accepted_Omega <- new$Omega
         last_glasso <- new$glasso_out
         private$rho_glasso <- rho
-        n_floor <- new$n_floor
+        n_floor <- new$n_floor; at_floor <- new$at_floor
 
         ## Check convergence
         objective[iter]     <- new$loglik_obj
@@ -172,6 +173,7 @@ PLNnetworkfit <- R6Class(
       private$monitoring$glasso_stalled      <- glasso_stalled
       private$monitoring$glasso_indefinite   <- glasso_indefinite
       private$monitoring$n_floor             <- n_floor # cells at the floor in the last iteration
+      private$monitoring$at_floor            <- at_floor # species with such cells
       private$monitoring$floored             <- floored # species bounded by the floor
       private$monitoring$scale               <- pen_scale # scale of the correlation-scale penalty
       ## the same scale at the end of the fit, and the number of refits at this penalty
@@ -215,8 +217,8 @@ PLNnetworkfit <- R6Class(
     #' @param type edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).
     #' @param output Output type. Either `igraph` (for the network) or `corrplot` (for the adjacency matrix)
     #' @param edge.color Length 2 color vector. Color for positive/negative edges. Default is `c("#F8766D", "#00BFC4")`. Only relevant for igraph output.
-    #' @param node.labels vector of character. The labels of the nodes. The default will use the column names ot the response matrix.
-    #' @param remove.isolated if `TRUE`, isolated node are remove before plotting. Only relevant for igraph output.
+    #' @param node.labels vector of character. The labels of the nodes. The default uses the column names of the response matrix.
+    #' @param remove.isolated if `TRUE`, isolated nodes are removed before plotting. Only relevant for igraph output.
     #' @param layout an optional igraph layout. Only relevant for igraph output.
     #' @param edge.alpha opacity of the weakest edge, the strongest one being fully
     #' opaque, so that the strength of an edge can be read off a dense network.
@@ -283,7 +285,7 @@ PLNnetworkfit <- R6Class(
     latent_floor    = function() {private$floor},
     #' @field floored_species names of the species whose variational means are bounded by `latent_floor`: those whose latent variance has exceeded `floor_threshold` (see [PLNnetwork_param()]) during the optimization, of this fit or of the previous ones along the penalty path
     floored_species = function() {flagged_species(private$monitoring$floored, colnames(private$Sigma))},
-    #' @field n_edges number of edges if the network (non null coefficient of the sparse precision matrix)
+    #' @field n_edges number of edges of the network (non-null coefficients of the sparse precision matrix)
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param number of parameters in the current PLN model
     nb_param        = function() {self$p * self$d + self$p + self$n_edges},

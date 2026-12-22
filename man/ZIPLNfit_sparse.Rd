@@ -7,7 +7,7 @@
 An R6 Class to represent a ZIPLNfit in a standard, general framework, with sparse inverse residual covariance
 }
 \examples{
-\dontrun{
+\donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -33,7 +33,7 @@ plot(myPLN)
 
     \item{\code{floored_species}}{names of the species whose variational means are bounded by \code{latent_floor}, as in \code{\link{PLNnetworkfit}}}
 
-    \item{\code{n_edges}}{number of edges if the network (non null coefficient of the sparse precision matrix)}
+    \item{\code{n_edges}}{number of edges of the network (non-null coefficients of the sparse precision matrix)}
 
     \item{\code{nb_param_pln}}{number of parameters in the PLN part of the current model}
 
@@ -159,8 +159,8 @@ Reports non-convergence of the graphical Lasso on top of \code{\link{ZIPLNfit}}'
       \item{\code{type}}{edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).}
       \item{\code{output}}{Output type. Either \code{igraph} (for the network) or \code{corrplot} (for the adjacency matrix)}
       \item{\code{edge.color}}{Length 2 color vector. Color for positive/negative edges. Default is \code{c("#F8766D", "#00BFC4")}. Only relevant for igraph output.}
-      \item{\code{remove.isolated}}{if \code{TRUE}, isolated node are remove before plotting. Only relevant for igraph output.}
-      \item{\code{node.labels}}{vector of character. The labels of the nodes. The default will use the column names ot the response matrix.}
+      \item{\code{remove.isolated}}{if \code{TRUE}, isolated nodes are removed before plotting. Only relevant for igraph output.}
+      \item{\code{node.labels}}{vector of character. The labels of the nodes. The default uses the column names of the response matrix.}
       \item{\code{layout}}{an optional igraph layout. Only relevant for igraph output.}
       \item{\code{edge.alpha}}{opacity of the weakest edge, the strongest one being fully
 opaque, so that the strength of an edge can be read off a dense network.

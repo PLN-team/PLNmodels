@@ -35,29 +35,33 @@ Rcpp::List builtin_vestep_zipln_impl(
     const arma::mat & init_M, const arma::mat & init_S2,
     const arma::mat & Pi, const arma::mat & B,
     const typename Traits::State & state,
-    int maxiter, double ftol_rel, int cg_max = 1, double cg_tol = 0.1, bool coarse = false
+    int maxiter, double ftol_rel, const SolverOptions & opts = SolverOptions()
 ) {
-    constexpr double c1 = 1e-4;
-
+    const int cg_max = opts.cg_max;
+    const bool coarse = opts.coarse;
     const bool      do_profile = (d.X.n_cols > 0);
     const arma::mat P_X = do_profile
         ? arma::solve(d.X.t() * d.X, d.X.t(), arma::solve_opts::likely_sympd)
         : arma::mat(0, d.Y.n_rows);
 
     const ZiplnRContext ctx(Pi, d);
+    // expected counts, before the weight 1 - R of the Poisson term
+    const auto expected = [](const arma::mat & Z, const arma::mat & S2) -> arma::mat {
+        return arma::trunc_exp(Z + 0.5 * S2);
+    };
 
-    arma::mat M     = init_M;            // M_full
-    arma::mat M_res = init_M - d.X * B;  // in null(X') by construction (B = P_X * init_M)
-    arma::mat psi   = arma::log(init_S2);
-    arma::mat S2    = arma::exp(psi);
-    arma::mat Z     = d.O + M;
-    arma::mat A     = arma::trunc_exp(Z + 0.5 * S2);
+    VePoint pt;
+    pt.M     = init_M;                // M_full
+    pt.M_res = init_M - d.X * B;      // in null(X') by construction (B = P_X * init_M)
+    pt.psi   = arma::log(init_S2);
+    pt.S2    = arma::exp(pt.psi);
+    pt.Z     = d.O + pt.M;
+    pt.A     = expected(pt.Z, pt.S2);
 
     // V -> Q V, projection on null(X') (identity without covariates)
     auto project = [&](const arma::mat & V) -> arma::mat {
         return do_profile ? arma::mat(V - d.X * (P_X * V)) : V;
     };
-
 
     // The objective omits the constant sum log(Y!), which dominates it on large counts (e.g.
     // 5.6e7 against a bound of 2e5 on microcosm) and makes a relative tolerance far looser
@@ -66,63 +70,38 @@ Rcpp::List builtin_vestep_zipln_impl(
     const bool use_cg = (cg_max > 1) || coarse;
     const double f_shift = use_cg ? arma::accu(d.lgamma_Y1()) : 0.0;
 
-    arma::mat R(arma::size(A), arma::fill::zeros);
+    arma::mat R(arma::size(pt.A), arma::fill::zeros);
     std::vector<double> objective_vec;
-    int iter = 0;
+    int status = STATUS_MAXIT;
 
-    for (iter = 0; iter < maxiter; iter++) {
+    for (int iter = 0; iter < maxiter; iter++) {
         // Exact conditional optimum of R, frozen for this Newton step + line search.
-        R = zipln_update_R(A, ctx);
+        R = zipln_update_R(pt.A, ctx);
         const arma::mat one_m_R = ctx.poisson_weight(R);  // 1 - R, 0 on the missing counts
-        const arma::mat A_eff   = one_m_R % A;
+        const arma::mat A_eff   = one_m_R % pt.A;
 
         // Newton step (cell-wise, two-level or Newton-CG, see newton_cg_step)
         arma::mat grad_M, step_M, grad_psi, step_psi, MresO, Q_step, QstepO;
-        CovTraitsBase<Traits>::newton_cg_step(M_res, state, A_eff, S2, d.Y, d.w, project,
+        CovTraitsBase<Traits>::newton_cg_step(pt.M_res, state, A_eff, pt.S2, d.Y, d.w, project,
                                               (coarse && do_profile) ? d.X : arma::mat(),
-                                              std::max(1, cg_max), cg_tol,
+                                              std::max(1, cg_max), opts.cg_tol,
                                               grad_M, grad_psi, MresO, step_M, step_psi, Q_step, QstepO);
         // exact directional derivative: Q M Omega = M_res Omega is in null(X')
         double slope = -arma::accu(grad_M % step_M) - arma::accu(grad_psi % step_psi);
-        const double f0 = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MresO, state, d.Y, d.w, A_eff);
+        const double f0 = CovTraitsBase<Traits>::objective(pt.M_res, pt.Z, pt.S2, pt.psi, MresO, state, d.Y, d.w, A_eff);
         if (!std::isfinite(f0)) { objective_vec.push_back(f0); break; }   // overflowed starting point
         if (slope >= 0.0) slope = -(arma::accu(arma::square(grad_M)) + arma::accu(arma::square(grad_psi)));
 
-        // Line search; the accepted trial point (and its objective) becomes the current point as is
-        double alpha = 1.0, obj = 0.0;
-        bool accepted = false;
-        arma::mat MresT, psit, S2t, Mt, Zt, At;
-        for (int ls = 0; ls < 20; ls++) {
-            MresT = M_res - alpha * Q_step;
-            psit  = psi   - alpha * step_psi;
-            S2t   = arma::exp(psit);
-            Mt    = M     - alpha * step_M;
-            Zt    = d.O + Mt;
-            At    = arma::trunc_exp(Zt + 0.5 * S2t);
-            obj = CovTraitsBase<Traits>::objective(MresT, Zt, S2t, psit, MresO - alpha * QstepO, state, d.Y, d.w, one_m_R % At);
-            if (obj <= f0 + c1 * alpha * slope) { accepted = true; break; }
-            alpha *= 0.5;
-        }
-
-        if (accepted) {
-            M_res = std::move(MresT); M = std::move(Mt); psi = std::move(psit);
-            S2 = std::move(S2t); Z = std::move(Zt); A = std::move(At);
-        } else {
-            // no sufficient decrease within 20 halvings: the last (halved) step, evaluated
-            M_res -= alpha * Q_step;
-            const arma::mat MO = MresO - alpha * QstepO;
-            M     -= alpha * step_M;
-            psi   -= alpha * step_psi;
-            S2     = arma::exp(psi);
-            Z      = d.O + M;
-            A      = arma::trunc_exp(Z + 0.5 * S2);
-            obj = CovTraitsBase<Traits>::objective(M_res, Z, S2, psi, MO, state, d.Y, d.w, one_m_R % A);
-        }
+        const double obj = armijo_line_search(pt, d.O, step_M, Q_step, step_psi, f0, slope, expected,
+            [&](const VePoint & t, double alpha) {
+                return CovTraitsBase<Traits>::objective(t.M_res, t.Z, t.S2, t.psi, MresO - alpha * QstepO,
+                                                        state, d.Y, d.w, one_m_R % t.A);
+            });
         objective_vec.push_back(obj);
-        if (converged(obj + f_shift, f0 + f_shift, ftol_rel)) break;
+        if (converged(obj + f_shift, f0 + f_shift, ftol_rel)) { status = STATUS_FTOL; break; }
     }
 
-    return make_zipln_vestep_result(M, S2, R, 3, "newton", objective_vec, iter);
+    return make_zipln_vestep_result(pt.M, pt.S2, R, status, "newton", objective_vec, (int)objective_vec.size());
 }
 
 // Extracts params/config and calls builtin_vestep_zipln_impl (one instantiation
@@ -137,11 +116,7 @@ Rcpp::List builtin_optimize_vestep_zipln_wrapper(
     const auto Pi      = Rcpp::as<arma::mat>(params["Pi"]);
     const auto B       = Rcpp::as<arma::mat>(params["B"]);
     const auto Omega   = Rcpp::as<arma::mat>(params["Omega"]);
-    const NewtonConfig cfg(config);
-    // Newton-CG step (see builtin_vestep_zipln_impl); cg_max = 1 gives the cell-wise step
-    const int    cg_max = config.containsElementNamed("cg_max") ? Rcpp::as<int>(config["cg_max"])    : 1;
-    const double cg_tol = config.containsElementNamed("cg_tol") ? Rcpp::as<double>(config["cg_tol"]) : 0.1;
-    const bool   coarse = config.containsElementNamed("coarse") ? Rcpp::as<bool>(config["coarse"])  : false;
+    const NewtonConfig cfg(config);   // cg_max = 1 (default) gives the cell-wise step
     typename Traits::State state(Omega);
-    return builtin_vestep_zipln_impl<Traits>(d, init_M, init_S2, Pi, B, state, cfg.maxiter, cfg.ftol, cg_max, cg_tol, coarse);
+    return builtin_vestep_zipln_impl<Traits>(d, init_M, init_S2, Pi, B, state, cfg.maxiter, cfg.ftol, cfg.opts);
 }

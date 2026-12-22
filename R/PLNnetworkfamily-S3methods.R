@@ -29,7 +29,7 @@ isNetworkfamily <- function(Robject) {inherits(Robject, "Networkfamily")}
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' plot(fits)
 #' }
 #' @return Produces either a diagnostic plot (with `type = 'diagnostic'`), a stability plot
@@ -124,7 +124,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #'
 #' @param Robject an object with class [`PLNnetworkfamily`] or [`ZIPLNnetworkfamily`], i.e. an output from [PLNnetwork()] or [ZIPLNnetwork()]
 #' @param subsamples a list of vectors describing the subsamples. The number of vectors (or list length) determines th number of subsamples used in the stability selection. Automatically set to 20 subsamples with size `10*sqrt(n)` if `n >= 144` and `0.8*n` otherwise following Liu et al. (2010) recommendations.
-#' @param control a list controlling the main optimization process in each call to [PLNnetwork()] or [ZIPLNnetwork()]. See [PLN_param()] or [ZIPLN_param()] for details.
+#' @param control a list controlling the main optimization process in each call to [PLNnetwork()] or [ZIPLNnetwork()]. See [PLNnetwork_param()] or [ZIPLNnetwork_param()] (the default for a [`ZIPLNnetworkfamily`]) for details.
 #' @param force force computation of the stability path, even if a previous one has been detected.
 #'
 #' @return the list of subsamples. The estimated probabilities of selection of the edges are stored in the fields `stability_path` of the initial Robject with class [`Networkfamily`]
@@ -132,7 +132,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' ## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread
 #' RhpcBLASctl::blas_set_num_threads(1)
 #' options(mc.cores = 2)
@@ -144,7 +144,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #' @export
 stability_selection <- function(Robject, subsamples = NULL, control = PLNnetwork_param(), force = FALSE) {
   stopifnot(isNetworkfamily(Robject))
-  if (inherits(Robject, "ZIPLNnetworkfamily")) control <- ZIPLNnetwork_param()
+  if (missing(control) && inherits(Robject, "ZIPLNnetworkfamily")) control <- ZIPLNnetwork_param()
   if (force || anyNA(Robject$stability)) {
     Robject$stability_selection(subsamples, control)
   } else {
@@ -171,16 +171,16 @@ stability_selection <- function(Robject, subsamples = NULL, control = PLNnetwork
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' stability_selection(nets)
 #' probs <- extract_probs(nets, crit = "StARS", format = "vector")
 #' probs
 #' }
 #'
-#' \dontrun{
+#' \donttest{
 #' ## Add edge attributes to graph using igraph
 #' net_stars <- getBestModel(nets, "StARS")
-#' g <- plot(net_stars, type = "partial_cor", plot=F)
+#' g <- plot(net_stars, type = "partial_cor", plot = FALSE)
 #' library(igraph)
 #' E(g)$prob <- probs[as_ids(E(g))]
 #' g

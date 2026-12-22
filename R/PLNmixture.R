@@ -10,11 +10,14 @@
 #' @return an R6 object with class [`PLNmixturefamily`], which contains
 #' a collection of models with class [`PLNmixturefit`]
 #'
+#' @details
+#' The counts may have missing values (`NA`), assumed missing at random: see the section "Missing counts" of [PLN()].
+#'
 #' @rdname PLNmixture
 #' @examples
 #' ## Use parallel to dispatch the computations on 2 workers, with a single BLAS
 #' ## thread so that the threads of the linear algebra do not compete with them
-#' \dontrun{
+#' \donttest{
 #' RhpcBLASctl::blas_set_num_threads(1)
 #' options(mc.cores = 2)
 #' }
@@ -24,7 +27,7 @@
 #' myMixtures <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
 #'                          control = PLNmixture_param(smoothing = 'none'))
 #'
-#' \dontrun{
+#' \donttest{
 #' options(mc.cores = 1)
 #' }
 #' @seealso The classes [`PLNmixturefamily`], [`PLNmixturefit`] and [PLNmixture_param()]
@@ -32,10 +35,7 @@
 #' @export
 PLNmixture <- function(formula, data, subset, clusters = 1:5,  control = PLNmixture_param()) {
 
-  ## Temporary test for deprecated use of list()
-  if (!inherits(control, "PLNmodels_param"))
-    stop("We now use the function PLNmixture_param() to generate the list of parameters that controls the fit:
-    replace 'list(my_arg = xx)' by PLNmixture_param(my_arg = xx) and see the documentation of PLNmixture_param().")
+  check_control(control, "PLNmixture_param")
 
   # remove the intercept term if any (will be used to deal with group means); the argument
   # formula, not the symbol in the call: the formula may be stored in a variable
@@ -131,9 +131,7 @@ PLNmixture_param <- function(
                                                  "diagonal_proportional", "full_proportional"))
 
   ## post-treatment config
-  config_pst <- config_post_default_PLNmixture
-  config_pst[names(config_post)] <- config_post
-  config_pst$trace <- trace
+  config_pst <- make_config_post(config_post_default_PLNmixture, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)

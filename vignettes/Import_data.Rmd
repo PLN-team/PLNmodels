@@ -147,6 +147,25 @@ nrow(prepare_data(trichoptera$Abundance[-1, ], ## remove first sample
                   ))
 ```
 
+### Missing counts
+
+Missing counts are coded `NA`. `prepare_data` keeps them, with a message, and computes the offsets on the observed counts only (Wrench is not available in that case). The models then treat them as missing at random: they are left out of the likelihood, and `fitted()` gives their expected values. All models but `PLNPCA` handle them, with the backends `"builtin"` and `"nlopt"` (see the section "Missing counts" of `?PLN`).
+
+```{r missing_counts, message = TRUE}
+counts <- trichoptera$Abundance
+counts[1:3, 1] <- NA
+trichoptera_NA <- prepare_data(counts, trichoptera$Covariate)
+```
+
+### Structural zeros
+
+A species absent from all the samples of a level of a factor covariate (a site, a host, a treatment...), while present elsewhere, cannot be fitted by a model without this covariate: its latent mean goes to minus infinity and its latent variance blows up, which distorts the estimated covariance, and the networks in particular. `prepare_data` reports such species in a message, and the function `structural_zeros()` lists them. Adding the corresponding factor to the model usually solves the problem.
+
+```{r structural_zeros}
+data(oaks)
+head(structural_zeros(oaks$Abundance, oaks[c("tree", "branch")]))
+```
+
 ## Importing data from biom and phyloseq objects using `prepare_data_from_[phyloseq|biom]`
 
 Community composition data are quite popular in microbial ecology and usually stored in flat files using the [biom format](http://biom-format.org/) and/or imported in R as phyloseq-class objects [@phyloseq] using the Bioconductor [phyloseq](https://joey711.github.io/phyloseq/) package.

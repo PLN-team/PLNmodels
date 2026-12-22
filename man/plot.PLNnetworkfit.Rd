@@ -26,9 +26,9 @@
 
 \item{edge.color}{Length 2 color vector. Color for positive/negative edges. Default is \code{c("#F8766D", "#00BFC4")}. Only relevant for igraph output.}
 
-\item{remove.isolated}{if \code{TRUE}, isolated node are remove before plotting. Only relevant for igraph output.}
+\item{remove.isolated}{if \code{TRUE}, isolated nodes are removed before plotting. Only relevant for igraph output.}
 
-\item{node.labels}{vector of character. The labels of the nodes. The default will use the column names ot the response matrix.}
+\item{node.labels}{vector of character. The labels of the nodes. The default uses the column names of the response matrix.}
 
 \item{layout}{an optional igraph layout. Only relevant for igraph output.}
 
@@ -52,7 +52,7 @@ data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
 myNet <- getBestModel(fits)
-\dontrun{
+\donttest{
 plot(myNet)
 }
 }

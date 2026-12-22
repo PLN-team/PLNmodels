@@ -211,7 +211,7 @@ are carried over; new columns are padded using the inception SVD (C) or zeros/0.
   covariates,
   offsets,
   responses,
-  weights = rep(1, self$n),
+  weights = rep(1, nrow(responses)),
   control = PLNPCA_param(backend = "nlopt")
 )}
     \if{html}{\out{</div>}}

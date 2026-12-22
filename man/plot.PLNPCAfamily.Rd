@@ -33,7 +33,7 @@ so that they are on the same scale as the model log-likelihood. You can change t
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPCAs <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)
-\dontrun{
+\donttest{
 plot(myPCAs)
 }
 }

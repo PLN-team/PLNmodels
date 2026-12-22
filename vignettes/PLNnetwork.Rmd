@@ -118,6 +118,10 @@ An nicer view of this output comes with the option "diagnostic" in the `plot` me
 plot(network_models, "diagnostic")
 ```
 
+Fits that reached the maximal number of iterations before convergence are reported by a warning and circled on the plots of the path; their criteria should be read with care.
+
+Species often absent but abundant when present may get a latent variance that diverges. Such *degenerate* species tend to appear as hubs connected to most of the other species, which is an artifact of the model. `PLNnetwork()` reports them with a message, and lists them in the fields `degenerate_species` and `floored_species` of the fits: to keep their variance finite, the latter are given a lower bound on their latent mean (see `latent_floor` in `?PLNnetwork_param`). Their edges should be interpreted with caution. A frequent cause is a species absent from all the samples of a level of a factor (a site, a host...): `prepare_data()` reports such *structural zeros* (see `structural_zeros()`), and adding the factor to the covariates of the model usually solves the problem.
+
 ### Exploring the path of networks
 
 By default, the `plot` method of `PLNnetworkfamily` displays evolution of the criteria mentioned above, and is a good starting point for model selection:
@@ -169,7 +173,7 @@ subs <- replicate(10, sample.int(n, size = n/2), simplify = FALSE)
 stability_selection(network_models, subsamples = subs)
 ```
 
-Requesting 'StARS' in `gestBestmodel` automatically invokes `stability_selection` with 20 sub-samples, if it has not yet been run.
+Requesting 'StARS' in `getBestModel()` automatically invokes `stability_selection` with 20 sub-samples, if it has not yet been run.
 
 ```{r extract models stars}
 model_StARS <- getBestModel(network_models, "StARS")

@@ -53,7 +53,7 @@ Rcpp::List nlopt_vestep_zipln_impl(
         const arma::mat A_eff = one_m_R % arma::exp(Z + 0.5 * S2);
 
         arma::mat gM, gPS;
-        const double obj = zipln_vestep_obj_grad<Traits>(M_res, Z, S2, psi, A_eff, state, d.Y, d.w, gM, gPS);
+        const double obj = CovTraitsBase<Traits>::vestep_obj_grad_A(M_res, Z, S2, psi, A_eff, state, d.Y, d.w, gM, gPS);
         metadata.map<M_ID>  (grad) = gM;
         metadata.map<PSI_ID>(grad) = gPS;
         objective_vec.push_back(obj);

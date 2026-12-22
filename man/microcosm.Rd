@@ -33,8 +33,11 @@ resulting in a count table of n = 880 samples with p = 259 ASV and a mean propor
 }
 \examples{
 data(microcosm)
-\dontrun{
-my_ZIPLN <- ZIPLN(formula = Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
+\donttest{
+## the 30 most prevalent species
+prevalence <- colMeans(microcosm$Abundance > 0)
+microcosm$Abundance <- microcosm$Abundance[, order(prevalence, decreasing = TRUE)[1:30]]
+my_ZIPLN <- ZIPLN(Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
 }
 }
 \references{

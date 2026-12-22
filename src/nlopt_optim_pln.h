@@ -5,22 +5,17 @@
 #include "covariance_pln.h"            // CovTraits + ki() (via utils.h)
 
 // ─── Generic EM optimizer: inner nlopt with Omega fixed, outer M-step on Omega ─
-// CovTraits must provide:
-// State::update(M_res, S2, w, w_bar) [mstep], vestep_obj_grad,
-// elbo_cov, final_loglik, output_cov, has_em.
-// FullCovTraits  (has_em=true):  loops until ELBO converges, M-step updates Omega.
-// FixedCovTraits (has_em=false): single inner nlopt pass, Omega fixed externally.
-// The caller constructs the initial State (4-arg ctor from data for Full,
-// 1-arg ctor from external Omega for Fixed) since that's the one part that
-// genuinely differs between the two use cases.
+// With has_em (Full, Genetic), loops until the ELBO converges, the M step (mstep)
+// updating Omega; without (Fixed), a single inner nlopt pass, Omega fixed externally.
+// The caller constructs the initial State, the one part that differs between the
+// covariance structures.
 template <typename CovTraits>
 Rcpp::List nlopt_optimize_em_impl(
-    const Rcpp::List & data,    // List(Y, X, O, w)
+    const PlnData & d,
     const arma::mat & init_M, const arma::mat & init_S2,
     typename CovTraits::State state,
     const Rcpp::List & config
 ) {
-    const PlnData d(data);
 
     const arma::uword p = d.Y.n_cols;
     const double w_bar  = arma::accu(d.w);
@@ -67,13 +62,13 @@ Rcpp::List nlopt_optimize_em_impl(
         total_iterations += result.nb_iterations;
         last_status = static_cast<int>(result.status);
 
-        if constexpr (CovTraits::has_em) {
+        if (CovTraits::has_em) {
             arma::mat M_full = metadata.copy<M_ID>(parameters.data());
             arma::mat logS2  = metadata.copy<S_ID>(parameters.data());
             arma::mat S2     = arma::exp(logS2);
             arma::mat B      = P_X * M_full;
             arma::mat M_res  = M_full - d.X * B;
-            state.update(M_res, S2, d.w, w_bar);  // M-step
+            CovTraits::mstep(state, M_res, S2, d.w, w_bar, p);  // M-step
 
             arma::mat Z = d.O + M_full;
             arma::mat A = d.expected(Z, S2);
@@ -102,9 +97,9 @@ Rcpp::List nlopt_optimize_em_impl(
 // CovTraits must provide:
 //   - State(M_res, S2, w, w_bar)  — 4-arg constructor that profiles Omega from data
 //   - static profile_and_grad(s, M_res, Z, S2, logS2, Y, w, w_bar, p, gM, gPS)
-//   - static final_loglik, output_cov, State::update
-// Covers DiagonalCovTraits and SphericalCovTraits (no EM loop needed).
-// Also covers FullCovTraits for small p (via nlopt_optimize_full_profiled).
+//   - static final_loglik, output_cov, and State::update (profiling of Omega)
+// Used for the diagonal and spherical covariances, and for the full one
+// (nlopt_optimize_full_profiled, the default of the nlopt backend).
 template <typename CovTraits>
 Rcpp::List nlopt_joint_profiled_impl(
     const Rcpp::List & data,    // List(Y, X, O, w)

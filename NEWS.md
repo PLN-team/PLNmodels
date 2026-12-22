@@ -74,9 +74,8 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 
 * **`PLNPCA()` uses the `"builtin"` backend by default** (a profiled trust-region Newton;
   it used `"nlopt"`), now preconditioned by species blocks, and safeguarded against a bug
-  that could stop it far from the optimum. On the benchmark data sets, it reaches a
-  higher bound than `"nlopt"` at 22 ranks out of 24, in about half the time on small and
-  moderate data and in a similar time on large data. To get the former behavior back:
+  that could stop it far from the optimum. It usually reaches a higher bound than
+  `"nlopt"`, faster on small and moderate data. To get the former behavior back:
   `PLNPCA_param(backend = "nlopt")`. Code that uses `PLNPCA_param()$config_optim` as a
   configuration of the `"nlopt"` backend must now ask for it explicitly, with
   `PLNPCA_param(backend = "nlopt")$config_optim`.
@@ -89,8 +88,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   it was `"spherical"`): the components may share one covariance matrix
   (`"spherical_shared"`, `"diagonal_shared"`, `"full_shared"`) or have proportional ones
   (`"diagonal_proportional"`, `"full_proportional"`), as in mclust. The spherical model split
-  species of very different latent variances into spurious clusters (6 on oaks, for 3
-  trees). `covariance = "spherical"` gives the former model; an unknown covariance model is
+  species of very different latent variances into spurious clusters.
+  `covariance = "spherical"` gives the former model; an unknown covariance model is
   now an error.
 * **Ridge penalty on the group means** (`ridge = 0.01` in `config_optim`): the mean of a
   species absent from a cluster is finite, instead of drifting towards minus infinity and
@@ -129,6 +128,7 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   reduces to the row sums otherwise), so that a sample missing an abundant species is not
   given a smaller offset; GMPR, RLE, CSS and TMM compare the samples on the species they
   share; Wrench stops with an error.
+* New sections in the vignettes on `PLN()` and on data importation.
 
 ## Uncertainty of the regression coefficients
 
@@ -149,13 +149,15 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * A species often absent but abundant when present can have its latent means sent to
   minus infinity and its latent variance blow up; in a network it becomes a hub. Fits now
   warn about such species (`$degenerate_species`), and network fits bound their latent
-  means (`latent_floor`; bounded species in `$floored_species`).
+  means (`latent_floor`; bounded species in `$floored_species`). A bounded species is
+  only reported if the bound still holds some of its latent means at the end of the fit.
 * **New `structural_zeros()`** lists the species absent from all the samples of a level
   of a factor covariate while present elsewhere; `prepare_data()` reports them.
 * The builtin optimizer accepts a ridge penalty on the regression coefficients
   (`ridge_kappa`, `ridge_xi` in `config_optim`, see `PLN_param()`), which keeps finite the
   coefficients of a species absent from a level of a factor. `PLNmixture()` uses it on its
   group means.
+* New sections in the vignettes on `PLNnetwork()` and on data importation.
 
 ## Other improvements
 
@@ -174,13 +176,15 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
 * Faster fits with the same results: `PLN()` with a full covariance, `PLNnetwork()`,
-  `PLNPCA()` and `PLNmixture()` take 10 to 40% less time on oaks, and `PLNmixture()` now
+  `PLNPCA()` and `PLNmixture()` are faster, and `PLNmixture()` now
   gains from parallel workers (`options(mc.cores = )`). The approximate R² of a single fit
   is only computed when `$R_squared` is accessed. Saved `ZIPLN()` fits are lighter. The PCA
   displays of a `PLNPCAfit` may flip the signs of the axes.
 
 ## Bug fixes
 
+* On Windows, `options(mc.cores = n)` with `n > 1` made the parallel functions stop: it is
+  now ignored, as documented, and the fits run sequentially.
 * `ZIPLN()` could settle far from the optimum on data with many zeros (#186), and took
   any increase of the objective for convergence (#185); it accepts a formula stored in a
   variable (#187). It failed ("Not a matrix") with a single covariate in the
@@ -194,6 +198,24 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   one, and stopped its iterations on a wrong criterion. `PLNmixture()` failed with a
   formula stored in a variable, e.g. inside a function.
 * `predict()` and `predict_cond()` failed with responses when the formula had an offset.
+* `PLNLDA()` with covariates: the group means counted the covariate effects twice. The LDA
+  scores counted the group effects twice.
+* `predict()` of a `ZIPLNfit` with responses ignored the offsets. The new samples now get
+  the zero inflation of the model, and more samples than in the training set can be
+  predicted without responses.
+* `stability_selection()` ignored its `control` argument for `ZIPLNnetwork()`; `ZIPLN_param()`
+  did not stop on a fixed covariance without `Omega` or a sparse one without penalty.
+* `getBestModel(crit = "StARS")` and `plot_stars()` could select different networks, and
+  failed when no network reached the target stability. `plot()` of a `PLNLDAfit` ignored
+  `axes`, and showed no criteria.
+* The starting point of the weighted fits squared the weights.
+* `ZIPLNnetwork()` loses its `weights` argument, and `ZIPLN_param()` and `ZIPLNnetwork_param()`
+  their `config_post` argument: the zero-inflated models handle neither observation weights
+  nor post-treatments, and these arguments had no effect on the fit.
+* `ZIPLN()` and `ZIPLNnetwork()` now reject a `control` given as a plain list, like the
+  other models. Errors in parallel workers (jackknife, bootstrap, stability selection) are
+  now raised instead of being silently returned.
+* The one-axis correlation circle of `PLNPCA()` no longer draws random numbers.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 * A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from

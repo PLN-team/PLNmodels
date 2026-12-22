@@ -24,17 +24,23 @@ getBestModel(Robject, crit, ...)
 \method{getBestModel}{ZIPLNnetworkfamily}(Robject, crit = c("BIC", "EBIC", "StARS"), ...)
 }
 \arguments{
-\item{Robject}{an object with class PLNPCAfamilly ot PLNnetworkfamily}
+\item{Robject}{an R6 object with class \code{\link{PLNPCAfamily}}, \code{\link{PLNmixturefamily}}, \code{\link{PLNnetworkfamily}} or
+\code{\link{ZIPLNnetworkfamily}}}
 
-\item{crit}{a character for the criterion used to performed the selection. Either
-"BIC", "ICL", "EBIC", "StARS", "R_squared". Default is \code{ICL} for \code{PLNPCA}, and \code{BIC} for \code{PLNnetwork}.
-If StARS (Stability Approach to Regularization Selection) is chosen and stability selection
-was not yet performed, the function will call the method \code{\link[=stability_selection]{stability_selection()}} with default argument.}
+\item{crit}{a character for the criterion used to perform the selection:
+\itemize{
+\item \code{"ICL"} (default) or \code{"BIC"} for \code{PLNPCA};
+\item \code{"ICL"} (default), \code{"BIC"} or \code{"loglik"} for \code{PLNmixture};
+\item \code{"BIC"} (default), \code{"EBIC"} or \code{"StARS"} for \code{PLNnetwork} and \code{ZIPLNnetwork}. If StARS (Stability Approach
+to Regularization Selection) is chosen and stability selection was not yet performed, the function calls
+\code{\link[=stability_selection]{stability_selection()}} with its default arguments.
+}}
 
-\item{...}{additional parameters for StARS criterion (only for \code{PLNnetwork}). \code{stability}, a scalar indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is \code{0.9}.}
+\item{...}{additional parameters for the StARS criterion (only for the networks): \code{stability}, a scalar
+indicating the target stability (= 1 - 2 beta) at which the network is selected. Default is \code{0.9}.}
 }
 \value{
-Send back an object with class \code{\link{PLNPCAfit}} or \code{\link{PLNnetworkfit}}
+an R6 object with class \code{\link{PLNPCAfit}}, \code{\link{PLNmixturefit}}, \code{\link{PLNnetworkfit}} or \code{\link{ZIPLNfit_sparse}}
 }
 \description{
 Best model extraction from a collection of models
@@ -53,7 +59,7 @@ Best model extraction from a collection of models
 
 }}
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:4)

@@ -101,8 +101,7 @@ threshold forever, while the solution itself no longer moves. \pkg{glassoFast}
 spends its whole sweep budget on these and reports success regardless; here
 the cycle would be detected after \code{stall_patience} sweeps without progress,
 the solve stopped, and \code{status} would report \code{"stalled"}. With the scaling,
-the covariance matrices on which this was observed (a \code{oaks}-derived one,
-residual covariances along \code{\link[=PLNnetwork]{PLNnetwork()}} paths) all converge.
+the covariance matrices on which this was observed all converge.
 
 The remaining statuses are \code{"max_iter"} (\code{maxit} reached while still
 progressing), \code{"inner_failure"} and \code{"degenerate"} (numerical trouble, the

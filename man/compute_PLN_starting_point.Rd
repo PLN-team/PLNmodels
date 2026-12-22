@@ -37,7 +37,7 @@ uncertainty), low S for large counts.
 }
 }
 \examples{
-\dontrun{
+\donttest{
 data(barents)
 Y <- barents$Abundance
 X <- model.matrix(Abundance ~ Latitude + Longitude + Depth + Temperature, data = barents)

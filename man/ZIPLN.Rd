@@ -52,7 +52,7 @@ data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 ## Use different models for zero-inflation...
 myZIPLN_single <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single")
-\dontrun{
+\donttest{
 myZIPLN_row    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "row")
 myZIPLN_col    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "col")
 ## ...including logistic regression on covariates

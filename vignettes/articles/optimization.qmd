@@ -48,6 +48,17 @@ different models change *what structure is imposed* on $\boldsymbol\Sigma$ (or o
 the emission), not this general scheme. Throughout, the variances are optimized
 in the unconstrained parametrization $\boldsymbol\psi=\log\mathbf S^2$.
 
+**Missing counts.** A count $Y_{ij}$ missing at random is left out of the Poisson part
+of the bound, while the latent vector $\mathbf Z_i$ stays complete: with a mask
+$W_{ij}\in\{0,1\}$ (0 on the missing cells), $\mathbf A$ is replaced by
+$\mathbf W\odot\mathbf A$ (and $Y_{ij}$ by 0) in every expression of the bound, of its
+gradient and of its Hessian. The optimizers below are therefore unchanged: on a missing
+cell, the variational mean and variance follow from $\boldsymbol\Omega$ and the
+observed cells of the sample, and reduce to the prior when $\boldsymbol\Omega$ is
+diagonal. In the zero-inflated models, the probability of a structural zero of a missing
+cell stays at its prior value. `PLNPCA` and the `torch` backend do not handle missing
+counts yet.
+
 # Which optimizer for which model
 
 Three backends are available, selected through the `backend` argument of each
@@ -66,7 +77,7 @@ Three backends are available, selected through the `backend` argument of each
 | `PLN` | $\boldsymbol\Sigma$ full / diagonal / spherical / fixed / genetic | builtin, nlopt, torch | **builtin** | joint Newton VE-step with a two-level preconditioner, EM loop accelerated by SQUAREM (§3.1) |
 | `PLNLDA` | PLN with per-group means | (via `PLN`) | **builtin** | as `PLN` |
 | `PLNPCA` | rank-$q$ $\boldsymbol\Sigma=\mathbf C\mathbf C^\top$ | builtin, nlopt, torch | **builtin** | profiled trust-region Newton (§3.4) |
-| `PLNnetwork` | sparse $\boldsymbol\Omega$ ($\ell_1$) | builtin, nlopt | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
+| `PLNnetwork` | sparse $\boldsymbol\Omega$ ($\ell_1$) | builtin, nlopt, torch | **builtin** | Newton VE + graphical-lasso M-step (§3.2) |
 | `PLNmixture` | mixture of $K$ PLN | builtin, nlopt, torch | **builtin** | outer mixture-EM + per-component builtin (§3.5) |
 | `ZIPLN` | zero-inflation + $\boldsymbol\Sigma$ structure | builtin, nlopt | **builtin** | Newton-CG VE-step on $(\mathbf M,\boldsymbol\psi)$ with a two-level preconditioner, $\mathbf R$ in closed form, outer loop accelerated by SQUAREM (§3.3) |
 | `ZIPLNnetwork` | zero-inflation + sparse $\boldsymbol\Omega$ | builtin, nlopt | **builtin** | cell-wise Newton VE-step ($\mathbf R$ in closed form) + graphical-lasso M-step (§3.2, §3.3) |
@@ -433,8 +444,7 @@ to a looser tolerance (`ftol_em = 1e-5`). Passes go on while they replace a mode
 models kept are finally polished (`ftol_out = 1e-6`): the EM loop of the mixture stops early
 otherwise (`ftol_out = 1e-3`, relative to the whole bound). For each number of clusters, the
 collection keeps the model with the best bound of the two starts: neither start wins
-everywhere (the chain of splits is the better start up to 6 clusters on `oaks`, the kmeans
-on the distances beyond).
+everywhere.
 
 # Parallel computing {#sec-parallel}
 
@@ -470,18 +480,19 @@ is oversubscribed, and the time explodes (4 BLAS threads $\times$ 14 workers mad
 jackknife 3.5 times slower than 4 workers in a first run, and 20 $\times$ 4 did not
 finish within an hour).
 
-- **With a single worker**, two BLAS threads are no faster than one; five are 15 to 35%
-  slower, and twenty about three times slower, sequential fits included (`PLNnetwork()`:
-  4.4 s with one thread, 13 s with twenty).
+- **With a single worker**, two BLAS threads are no faster than one; five are 15 to 30%
+  slower, and twenty 2.5 to 3 times slower, sequential fits included (`PLNnetwork()`:
+  3.6 s with one thread, 9.3 s with twenty).
 - **For a given number of threads**, workers are much more efficient than BLAS threads: on
-  20 threads, 20 workers $\times$ 1 BLAS thread run `PLNPCA()` in 4.3 s, the jackknife
-  in 5.0 s and the stability selection in 12 s, against 13 s, 15 s and 50 s for 4 workers
+  20 threads, 20 workers $\times$ 1 BLAS thread run `PLNPCA()` in 3.7 s, the jackknife
+  in 3.9 s and the stability selection in 11 s, against 11 s, 11 s and 45 s for 4 workers
   $\times$ 5 BLAS threads.
-- **With a single BLAS thread**, the time decreases with the number of workers: from 18 s
-  to 4.3 s for `PLNPCA()` on 20 ranks, from 72 s to 12 s for a stability selection on 20
-  subsamples, from 24 s to 5 s for the jackknife. The gain slows down beyond 10 workers:
+- **With a single BLAS thread**, the time decreases with the number of workers: from 14 s
+  to 3.3 s for `PLNPCA()` on 20 ranks, from 65 s to 11 s for a stability selection on 20
+  subsamples, from 18 s to 3.9 s for the jackknife. The gain slows down beyond 10 workers:
   the fits are of unequal cost (the largest ranks of `PLNPCA()` set the pace), and the
-  workers beyond the 14 physical cores share them.
+  workers beyond the 14 physical cores share them. `PLNmixture()` gains less (from 11 s
+  to 7.5 s), since its smoothing step uses at most two workers.
 
 ![Elapsed time against the number of workers (`mc.cores`), for several numbers of BLAS threads, on `oaks`. Scripts and results in `inst/benchmark/parallel/`.](figures/parallel_blas.png){#fig-parallel}
 
@@ -511,8 +522,9 @@ BLAS threads.
   $\boldsymbol\Omega$ matters (`ZIPLN`, fixed covariance), closed-form
   or graphical-lasso covariance M-steps, and — for `PLNPCA` — a profiled,
   saddle-aware **trust-region Newton** on the loadings.
-- The outer loops (EM of `PLN`, outer loop of `ZIPLN`) are accelerated by SQUAREM. The
-  network fits maximize a fixed penalized criterion, with partial VE-steps.
+- The outer loops (EM of `PLN`, outer loop of `ZIPLN`, update of the tied covariance
+  matrices of `PLNmixture`) are accelerated by SQUAREM. The network fits maximize a fixed
+  penalized criterion, with partial VE-steps.
 - Independent fits (ranks, numbers of clusters, subsamples, resamples) are dispatched by
   `mclapply` on `mc.cores` workers; keep the linear algebra on a single BLAS thread
   (@sec-parallel).

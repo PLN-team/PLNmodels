@@ -26,7 +26,7 @@ isPLNmixturefit <- function(Robject) {inherits(Robject, "PLNmixturefit")}
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLNmixture(Abundance ~ 1 + offset(log(Offset)),
 #'            data = trichoptera, control = PLNmixture_param(smoothing = "none"))  %>% getBestModel()
-#' \dontrun{
+#' \donttest{
 #' plot(myPLN, "pca")
 #' plot(myPLN, "matrix")
 #' }
@@ -121,7 +121,7 @@ coef.PLNmixturefit <- function(object, type = c("main", "means", "covariance", "
 #' @name fitted.PLNmixturefit
 #'
 #' @inheritParams coef.PLNmixturefit
-#' @return A matrix of Fitted values extracted from the object object.
+#' @return A matrix of fitted values (the expected counts), also given where the count is missing (`NA`).
 #'
 #' @export
 fitted.PLNmixturefit <- function(object, ...) {

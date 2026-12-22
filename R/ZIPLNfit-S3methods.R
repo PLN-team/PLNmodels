@@ -69,7 +69,7 @@ coef.ZIPLNfit <- function(object, type = c("count", "zero", "precision", "covari
 #' @name fitted.ZIPLNfit
 #'
 #' @inheritParams coef.ZIPLNfit
-#' @return A matrix of Fitted values extracted from the object object.
+#' @return A matrix of fitted values (the expected counts), also given where the count is missing (`NA`).
 #'
 #' @importFrom stats fitted
 #' @export
@@ -184,9 +184,6 @@ ICL.ZIPLNfit <- function(object, ...) {
 ##
 ## =========================================================================================
 
-## Auxiliary functions to check the given class of an objet
-isZIPLNfit_sparse <- function(Robject) {inherits(Robject, "ZIPLNfit_sparse")}
-
 #' Extract and plot the network (partial correlation, support or inverse covariance) from a [`ZIPLNfit_sparse`] object
 #'
 #' @name plot.ZIPLNfit_sparse
@@ -199,22 +196,8 @@ isZIPLNfit_sparse <- function(Robject) {inherits(Robject, "ZIPLNfit_sparse")}
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fit <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(penalty = 0.1))
-#' \dontrun{
+#' \donttest{
 #' plot(fit)
 #' }
 #' @export
-plot.ZIPLNfit_sparse <-
-  function(x,
-           type            = c("partial_cor", "support"),
-           output          = c("igraph", "corrplot"),
-           edge.color      = c("#F8766D", "#00BFC4"),
-           remove.isolated = FALSE,
-           node.labels     = NULL,
-           layout          = layout_in_circle,
-           edge.alpha      = 0.2,
-           plot            = TRUE, ...) {
-    stopifnot(isZIPLNfit_sparse(x))
-    invisible(x$plot_network(type = type, output = output, edge.color = edge.color,
-                             remove.isolated = remove.isolated, node.labels = node.labels,
-                             layout = layout, edge.alpha = edge.alpha, plot = plot))
-  }
+plot.ZIPLNfit_sparse <- plot.PLNnetworkfit

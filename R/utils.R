@@ -1,14 +1,21 @@
 available_algorithms_nlopt <- c("CCSAQ", "MMA", "LBFGS", "VAR1", "VAR2")
 available_algorithms_torch <- c("RPROP", "RMSPROP", "ADAM", "ADAGRAD")
 
-## lapply() on getOption("mc.cores") workers (parallel::mclapply), the tasks dispatched one by one
-## (they have very different costs), in the order given; sequential with a single task or worker.
+## Number of workers: getOption("mc.cores"), but a single one on Windows, where mclapply() cannot
+## fork (it stops when mc.cores > 1)
+n_workers <- function() {
+  if (.Platform$OS.type == "windows") 1L else getOption("mc.cores", 1L)
+}
+
+## lapply() on n_workers() workers (parallel::mclapply), the tasks dispatched one by one
+## (they have very different costs) in the order given, or split in advance among the workers with
+## `preschedule = TRUE` (many tasks of similar cost); sequential with a single task or worker.
 ## A worker runs its task sequentially (no nested forks), and its errors are raised. With
 ## `seeds = TRUE`, each task draws its random numbers from its own seed, drawn beforehand: the
 ## results do not depend on the number of workers (the random state of the session is restored
 ## after each task when sequential).
-parallel_lapply <- function(X, FUN, seeds = FALSE) {
-  cores <- getOption("mc.cores", 1L)
+parallel_lapply <- function(X, FUN, seeds = FALSE, preschedule = FALSE) {
+  cores <- n_workers()
   if (seeds) {
     task_seeds <- sample.int(.Machine$integer.max, length(X))
     FUN_ <- FUN
@@ -27,7 +34,7 @@ parallel_lapply <- function(X, FUN, seeds = FALSE) {
   out <- parallel::mclapply(seq_along(X), function(i) {
     options(mc.cores = 1L)
     FUN(X[[i]], i)
-  }, mc.cores = min(cores, length(X)), mc.preschedule = FALSE)
+  }, mc.cores = min(cores, length(X)), mc.preschedule = preschedule)
   names(out) <- names(X)
   failed <- vapply(out, inherits, TRUE, "try-error")
   if (any(failed)) stop(attr(out[[which(failed)[1]]], "condition"))
@@ -38,7 +45,7 @@ parallel_lapply <- function(X, FUN, seeds = FALSE) {
 ## its fit (its data), not the R6 object, whose methods weigh much more than the data of a small
 ## fit (about 170 KB per object, several per mixture); the parent copies them into its object.
 optimize_in_parallel <- function(models, optimize_one, cost = rep(1, length(models))) {
-  if (length(models) < 2 || getOption("mc.cores", 1L) < 2) {
+  if (length(models) < 2 || n_workers() < 2) {
     lapply(models, optimize_one)
     return(models)
   }
@@ -280,6 +287,7 @@ optimal_variational_variance <- function(z, omega, weight = 1) {
 project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TRUE, ncol(data$Y)),
                                  log_factorial = .logfactorial(data$Y)) {
   optim_out$n_floor <- 0L
+  optim_out$at_floor <- rep(FALSE, ncol(data$Y))
   cols <- which(species)
   if (length(cols) == 0L) return(optim_out)
   bound <- log(floor) - data$O[, cols, drop = FALSE]
@@ -289,6 +297,7 @@ project_latent_floor <- function(optim_out, data, Omega, floor, species = rep(TR
   ## species and linear index, in the n x p matrices, of the cells below the bound
   n <- nrow(data$Y)
   j <- cols[(below - 1L) %/% n + 1L]
+  optim_out$at_floor[j] <- TRUE
   cells <- (below - 1L) %% n + 1L + (j - 1L) * n
   optim_out$M[cells] <- bound[below]
   ## at the bound O + M = log(floor): the optimal variance only depends on the species
@@ -328,8 +337,14 @@ degenerate_species <- function(Sigma) {
 ## in the fits of a collection
 warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
   if (!is.list(fits)) fits <- list(fits)
-  ## the latent floor is what keeps the variance of a floored species under the threshold
-  degenerate <- lapply(fits, function(fit) union(fit$degenerate_species, fit$floored_species))
+  ## the latent floor keeps the variance of a floored species under the threshold: such a
+  ## species is degenerate if the floor still holds some of its cells at the end of the fit
+  ## (not if its variance only crossed the threshold during the optimization)
+  degenerate <- lapply(fits, function(fit) {
+    held <- fit$optim_par$at_floor
+    held <- if (is.null(held)) character(0) else flagged_species(held, colnames(as.matrix(fit$model_par$Omega)))
+    union(fit$degenerate_species, held)
+  })
   species <- unique(unlist(degenerate))
   if (length(species) == 0) return(invisible(character(0)))
   n_fits  <- sum(lengths(degenerate) > 0)
@@ -339,7 +354,7 @@ warn_degenerate_species <- function(fits, call = rlang::caller_env()) {
     c(
       "!" = "{length(species)} species {?is/are} degenerate{if (length(fits) > 1) paste0(', in ', n_fits, ' of the ', length(fits), ' models')}: {.val {species}}.",
       "i" = if (network)
-        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is kept from growing by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
+        "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}, or is held by the latent floor (see {.arg latent_floor} in {.fn PLNnetwork_param})."
       else
         "Their zeros are fitted by latent means going to minus infinity: their latent variance exceeds {latent_variance_threshold()}.",
       "i" = if (network && any(scales != "correlation"))
@@ -413,23 +428,19 @@ config_default_builtin_pln <-
   )
 
 
-# PLNPCA builtin backend: only maxeval and ftol_in are read by the C++ optimizer
+# PLNPCA builtin backend: its tuning keys are added by PLNPCA_param()
 config_default_plnpca <-
   list(
-    backend = "builtin",
-    maxeval = 10000,
-    ftol_in = 1e-8
+    backend = "builtin"
   )
 
 config_default_torch <-
   list(
     algorithm     = "RPROP",
     backend       = "torch",
-    maxeval       = 10000  ,
     num_epoch     = 1000   ,
     num_batch     = 1      ,
     ftol_rel      = 1e-8   ,
-    xtol_rel      = 1e-6   ,
     lr            = 0.1    ,
     momentum      = 0.05   ,
     weight_decay  = 0      ,
@@ -445,6 +456,8 @@ config_default_torch <-
 make_config_optim <- function(backend, config_optim, trace,
                               builtin_default = config_default_builtin,
                               extra = list()) {
+  if (backend == "torch")
+    message("torch backend is experimental: may converge to suboptimal solutions or fail on some datasets.")
   config_opt <- if (backend == "nlopt") {
     stopifnot(config_optim$algorithm %in% available_algorithms_nlopt)
     config_default_nlopt
@@ -458,6 +471,20 @@ make_config_optim <- function(backend, config_optim, trace,
   config_opt[names(extra)] <- extra
   config_opt[names(config_optim)] <- config_optim
   config_opt
+}
+
+## Post-treatment configuration: the defaults of the model, overridden by the user's entries
+make_config_post <- function(default, config_post, trace) {
+  default[names(config_post)] <- config_post
+  default$trace <- trace
+  default
+}
+
+## The control of a model function is the list returned by its *_param() function
+check_control <- function(control, param_fun) {
+  if (!inherits(control, "PLNmodels_param"))
+    stop("The fit is controlled by the list returned by ", param_fun, "(): replace 'list(my_arg = xx)' by ",
+         param_fun, "(my_arg = xx), see the documentation of ", param_fun, "().", call. = FALSE)
 }
 
 ## Deprecation of the variational Fisher variance of B, once per session
@@ -491,13 +518,59 @@ config_post_default_PLNnetwork$rsquared <- FALSE
   exp(x - b) / sum(exp(x - b))
 }
 
-.logit <- function(x) log(x/(1 - x))
 
 .check_boundaries <- function(x, zero = .Machine$double.eps) {
   x[is.nan(x)] <- zero
   x[x > 1 - zero] <- 1 - zero
   x[x <     zero] <-     zero
   x
+}
+
+## Data and variational parameters as torch tensors, S2 replaced by its logarithm psi (unconstrained)
+torch_tensors <- function(data, params, config) {
+  if (config$trace > 1) message("optimizing with device: ", config$device)
+  data <- lapply(data, torch_tensor, dtype = torch_float32(), device = config$device)
+  params$psi <- log(params$S2)
+  params$S2  <- NULL
+  params <- lapply(params, torch_tensor, dtype = torch_float32(), requires_grad = TRUE, device = config$device)
+  list(data = data, params = params)
+}
+
+## Stochastic gradient descent of loss_fn(index) on mini-batches of the n_obs samples, the tensors
+## in params updated in place; stops when the relative change of the loss between two epochs
+## falls below ftol_rel (status 3) or after num_epoch epochs (status 5).
+torch_minimize <- function(params, loss_fn, n_obs, config, param_fun) {
+  optimizer <- switch(config$algorithm,
+    "RPROP"   = optim_rprop(params,   lr = config$lr, etas = config$etas, step_sizes = config$step_sizes),
+    "RMSPROP" = optim_rmsprop(params, lr = config$lr, weight_decay = config$weight_decay, momentum = config$momentum, centered = config$centered),
+    "ADAM"    = optim_adam(params,    lr = config$lr, weight_decay = config$weight_decay),
+    "ADAGRAD" = optim_adagrad(params, lr = config$lr, weight_decay = config$weight_decay)
+  )
+  status     <- 5
+  batch_size <- floor(n_obs / config$num_batch)
+  objective  <- double(config$num_epoch + 1)
+  for (iterate in seq_len(config$num_epoch)) {
+    permute <- torch_tensor(sample.int(n_obs), dtype = torch_long(), device = config$device)
+    for (batch_idx in seq_len(config$num_batch)) {
+      index <- permute[(batch_size * (batch_idx - 1) + 1):(batch_idx * batch_size)]
+      optimizer$zero_grad()
+      loss <- loss_fn(index)
+      loss$backward()
+      optimizer$step()
+    }
+    objective[iterate + 1] <- loss$item()
+    if (!is.finite(objective[iterate + 1]))
+      stop(sprintf("The ELBO diverged during the optimization procedure.\nConsider using:\n* a different optimizer (current optimizer: %s)\n* a smaller learning rate (current rate: %.3f)\nwith `control = %s(backend = 'torch', config_optim = list(algorithm = ..., lr = ...))`",
+                   config$algorithm, config$lr, param_fun))
+    delta_f <- abs(objective[iterate] - objective[iterate + 1]) / abs(objective[iterate + 1])
+    if (config$trace > 1 && (iterate %% 50 == 1))
+      cat("\niteration: ", iterate, "objective", objective[iterate + 1], "delta_f", round(delta_f, 6))
+    if (delta_f < config$ftol_rel) {
+      status <- 3
+      break
+    }
+  }
+  list(objective = objective[seq_len(iterate) + 1], iterations = iterate, status = status)
 }
 
 .logfactorial_torch <- function(n){
@@ -563,6 +636,14 @@ inform_missing <- function(Y) {
     "i" = "Their expected values are in {.code fitted()}."))
 }
 
+## Design matrix and offsets (n x p) of new data, for a formula without response (the responses
+## are given apart, and their missing values would drop rows of the model frame)
+new_design <- function(formula, newdata, xlevels, p) {
+  O <- model.offset(model.frame(formula, newdata))
+  list(X = model.matrix(formula, newdata, xlev = xlevels),
+       O = matrix(if (is.null(O)) 0 else O, nrow(newdata), p))
+}
+
 ## Stop for the models that do not handle missing counts yet
 stop_if_missing <- function(Y, model, call = rlang::caller_env()) {
   if (anyNA(Y))
@@ -573,13 +654,13 @@ stop_if_missing <- function(Y, model, call = rlang::caller_env()) {
 
 #' @importFrom stats glm.fit glm.control
 nullModelPoisson <- function(responses, covariates, offsets, weights = rep(1, nrow(responses))) {
-  B <- do.call(cbind, parallel::mclapply(1:ncol(responses), function(j) {
+  B <- do.call(cbind, parallel_lapply(seq_len(ncol(responses)), function(j) {
     obs <- !is.na(responses[, j])   # observed counts only
     coefficients(suppressWarnings(
       glm.fit(covariates[obs, , drop = FALSE], responses[obs, j], weights = weights[obs],
         offset = offsets[obs, j], family = stats::poisson(),
         control = glm.control(epsilon = 1e-3, maxit = 10))))
-  }, mc.cores = getOption("mc.cores", 1L)))
+  }, preschedule = TRUE))
   B[is.na(B)] <- 0
   offsets + covariates %*% B
 }
@@ -727,7 +808,7 @@ create_parameters <- function(
 #'
 #' @rdname compute_PLN_starting_point
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(barents)
 #' Y <- barents$Abundance
 #' X <- model.matrix(Abundance ~ Latitude + Longitude + Depth + Temperature, data = barents)
@@ -751,7 +832,7 @@ compute_PLN_starting_point <- function(Y, X, O, w, method = c("LM", "GLM")) {
       FUN.VALUE = numeric(d)
     )
   } else {
-    B <- lm.fit(w * X, w * log((1 + Y0) / expO), singular.ok = TRUE)$coefficients
+    B <- lm.fit(sqrt(w) * X, sqrt(w) * log((1 + Y0) / expO), singular.ok = TRUE)$coefficients
     B[is.na(B)] <- 0
   }
   B <- matrix(B, d, p)
@@ -801,15 +882,11 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   ## (NA) are left out of the rates, and their R is the rate of their species (the prior).
   missing <- is.na(Y)
   zero_ind <- (Y == 0) * 1.0
-  if (any(missing)) {
-    zero_rate <- colMeans(zero_ind, na.rm = TRUE)
-    zero_rate[!is.finite(zero_rate)] <- mean(zero_ind, na.rm = TRUE)
-    zero_ind[missing] <- 0
-    R <- zero_ind * matrix(zero_rate, n, p, byrow = TRUE)
-    R[missing] <- matrix(zero_rate, n, p, byrow = TRUE)[missing]
-  } else {
-    R <- zero_ind * matrix(colMeans(zero_ind), n, p, byrow = TRUE)
-  }
+  zero_rate <- colMeans(zero_ind, na.rm = TRUE)
+  zero_rate[!is.finite(zero_rate)] <- mean(zero_ind, na.rm = TRUE)
+  zero_ind[missing] <- 0
+  R <- zero_ind * matrix(zero_rate, n, p, byrow = TRUE)
+  R[missing] <- matrix(zero_rate, n, p, byrow = TRUE)[missing]
 
   ## B0: p binomial GLMs on zero indicator vs X0 (only for "covar" ziparam where d0 > 0),
   ## on the observed counts of the species
@@ -819,7 +896,7 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
     matrix(vapply(seq_len(p), function(j) {
       obs <- !missing[, j]
       coef <- suppressWarnings(glm.fit(X0[obs, , drop = FALSE], zero_ind[obs, j], family = binom_fam))$coefficients
-      if (any(missing)) coef[is.na(coef)] <- 0
+      coef[is.na(coef)] <- 0
       coef
     }, numeric(d0)), d0, p)
   } else {
@@ -846,29 +923,20 @@ compute_ZIPLN_starting_point <- function(Y, X, X0, O, w = NULL, method = c("lm",
   ## observed rate of zeros of each species
   p0  <- p0_poisson_lognormal(O + XB, S2_bar)
   zero <- Y == 0
-  if (any(missing)) {
-    ## rates over the observed counts; a missing count starts at the prior (M = XB, S2,
-    ## R = Pi), as a zero would without its Poisson term
-    p0_obs <- p0; p0_obs[missing] <- NA
-    pi  <- pmin(pmax((colMeans(zero, na.rm = TRUE) - colMeans(p0_obs, na.rm = TRUE)) /
-                     (1 - colMeans(p0_obs, na.rm = TRUE)), 0), 0.95)
-    pi[!is.finite(pi)] <- 0
-    Pi  <- matrix(pi, n, p, byrow = TRUE)
-    zero[missing] <- TRUE
-    R <- zero * Pi / (Pi + (1 - Pi) * p0)
-    R[missing] <- Pi[missing]
-    return(list(B  = B,
-                M  = ifelse(zero, XB, logY),
-                S2 = ifelse(zero, S2_bar, 1 / (2 + Y)),
-                R  = R,
-                B0 = B0))
-  }
-  pi  <- pmin(pmax((colMeans(zero) - colMeans(p0)) / (1 - colMeans(p0)), 0), 0.95)
-  Pi  <- matrix(pi, n, p, byrow = TRUE)
+  ## rates over the observed counts; a missing count starts at the prior (M = XB, S2,
+  ## R = Pi), as a zero would without its Poisson term
+  p0_obs <- p0; p0_obs[missing] <- NA
+  pi <- pmin(pmax((colMeans(zero, na.rm = TRUE) - colMeans(p0_obs, na.rm = TRUE)) /
+                  (1 - colMeans(p0_obs, na.rm = TRUE)), 0), 0.95)
+  pi[!is.finite(pi)] <- 0
+  Pi <- matrix(pi, n, p, byrow = TRUE)
+  zero[missing] <- TRUE
+  R <- zero * Pi / (Pi + (1 - Pi) * p0)
+  R[missing] <- Pi[missing]
   list(B  = B,
        M  = ifelse(zero, XB, logY),
        S2 = ifelse(zero, S2_bar, 1 / (2 + Y)),
-       R  = zero * Pi / (Pi + (1 - Pi) * p0),
+       R  = R,
        B0 = B0)
 }
 

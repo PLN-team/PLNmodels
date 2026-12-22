@@ -230,7 +230,7 @@ test_that("PLN builtin: SQUAREM, Newton-CG VE step and tests on the bound with i
 test_that("PLN builtin: the two-level preconditioner reaches a better bound, structural zeros included", {
   ## mollusk: many species absent from some sites (structural zeros, B -> -Inf), where the
   ## cell-wise step stalls and where an undamped coarse correction would overflow
-  mol <- suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate))
+  mol <- suppressWarnings(suppressMessages(prepare_data(mollusk$Abundance, mollusk$Covariate)))
   for (cov in c("full", "diagonal", "spherical")) {
     fits <- lapply(c(cellwise = FALSE, coarse = TRUE), function(co)
       suppressWarnings(PLN(Abundance ~ site + season, data = mol,

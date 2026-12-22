@@ -87,8 +87,10 @@ PLNfamily <-
           }
         },
         error = function(e) {
+          if (i == 1) stop("Post-treatment failed for the first model: ", e$message)
           warning(paste("Post-treatment failed for model", i, ":", e$message, "\nTruncating model family to models 1 to", i - 1))
-          self$models <- self$models[1:(i - 1)]
+          self$models   <- self$models[seq_len(i - 1)]
+          private$params <- private$params[seq_len(i - 1)]
         })
       },
 
@@ -101,7 +103,7 @@ PLNfamily <-
       #' @seealso [getModel()]
       getModel = function(var, index = NULL) {
         ## Extraction by index
-        if (!is.null(index) && index <= length(self$models)) {
+        if (!is.null(index) && index[1] <= length(self$models)) {
           return(self$models[[index[1]]]$clone())
         }
         ## Extraction by parameter value
