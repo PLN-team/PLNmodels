@@ -414,23 +414,19 @@ config_default_builtin_pln <-
   )
 
 
-# PLNPCA builtin backend: only maxeval and ftol_in are read by the C++ optimizer
+# PLNPCA builtin backend: its tuning keys are added by PLNPCA_param()
 config_default_plnpca <-
   list(
-    backend = "builtin",
-    maxeval = 10000,
-    ftol_in = 1e-8
+    backend = "builtin"
   )
 
 config_default_torch <-
   list(
     algorithm     = "RPROP",
     backend       = "torch",
-    maxeval       = 10000  ,
     num_epoch     = 1000   ,
     num_batch     = 1      ,
     ftol_rel      = 1e-8   ,
-    xtol_rel      = 1e-6   ,
     lr            = 0.1    ,
     momentum      = 0.05   ,
     weight_decay  = 0      ,
@@ -798,7 +794,7 @@ create_parameters <- function(
 #'
 #' @rdname compute_PLN_starting_point
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(barents)
 #' Y <- barents$Abundance
 #' X <- model.matrix(Abundance ~ Latitude + Longitude + Depth + Temperature, data = barents)

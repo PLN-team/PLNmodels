@@ -20,10 +20,14 @@ extract_probs(
 
 \item{index}{Integer index of the model to be returned. Only the first value is taken into account.}
 
-\item{crit}{a character for the criterion used to performed the selection. Either
-"BIC", "ICL", "EBIC", "StARS", "R_squared". Default is \code{ICL} for \code{PLNPCA}, and \code{BIC} for \code{PLNnetwork}.
-If StARS (Stability Approach to Regularization Selection) is chosen and stability selection
-was not yet performed, the function will call the method \code{\link[=stability_selection]{stability_selection()}} with default argument.}
+\item{crit}{a character for the criterion used to perform the selection:
+\itemize{
+\item \code{"ICL"} (default) or \code{"BIC"} for \code{PLNPCA};
+\item \code{"ICL"} (default), \code{"BIC"} or \code{"loglik"} for \code{PLNmixture};
+\item \code{"BIC"} (default), \code{"EBIC"} or \code{"StARS"} for \code{PLNnetwork} and \code{ZIPLNnetwork}. If StARS (Stability Approach
+to Regularization Selection) is chosen and stability selection was not yet performed, the function calls
+\code{\link[=stability_selection]{stability_selection()}} with its default arguments.
+}}
 
 \item{format}{output format. Either a matrix (default) or a named vector.}
 
@@ -41,13 +45,13 @@ case, edge names follow igraph naming convention.
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
-\dontrun{
+\donttest{
 stability_selection(nets)
 probs <- extract_probs(nets, crit = "StARS", format = "vector")
 probs
 }
 
-\dontrun{
+\donttest{
 ## Add edge attributes to graph using igraph
 net_stars <- getBestModel(nets, "StARS")
 g <- plot(net_stars, type = "partial_cor", plot=F)

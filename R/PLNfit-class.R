@@ -5,7 +5,7 @@
 #' An R6 Class to represent a PLNfit in a standard, general framework
 #'
 #' @description The function [PLN()] fit a model which is an instance of a object with class [`PLNfit`].
-#' Objects produced by the functions [PLNnetwork()], [PLNPCA()], [PLNmixture()] and [PLNLDA()] also enjoy the methods of [PLNfit()] by inheritance.
+#' The models fitted by [PLNnetwork()], [PLNPCA()] and [PLNLDA()], and the components of the models fitted by [PLNmixture()], also enjoy the methods of [`PLNfit`] by inheritance.
 #'
 #' This class comes with a set of R6 methods, some of them being useful for the user and exported as S3 methods.
 #' See the documentation for [coef()], [sigma()], [predict()], [vcov()] and [standard_error()].
@@ -34,7 +34,7 @@
 #' @import torch
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLN(Abundance ~ 1, data = trichoptera)
@@ -760,7 +760,7 @@ PLNfit <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLN(Abundance ~ 1, data = trichoptera)
@@ -845,7 +845,7 @@ PLNfit_diagonal <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLN(Abundance ~ 1, data = trichoptera)
@@ -932,7 +932,7 @@ PLNfit_spherical <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLN <- PLN(Abundance ~ 1, data = trichoptera)
@@ -1019,7 +1019,7 @@ PLNfit_fixedcov <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' p <- ncol(trichoptera$Abundance)

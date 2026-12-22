@@ -1,4 +1,4 @@
-citHeader("To cite PLNmodels (either PLNPCA or PLNnetwork) in publications, please use:")
+citHeader("To cite PLNmodels in publications, please use:")
 
 bibentry(
   bibtype = "article",
@@ -8,7 +8,6 @@ bibentry(
   journal = "Frontiers in Ecology and Evolution",
   year = "2021",
   doi = "10.3389/fevo.2021.588292",
-  url = "https://www.frontiersin.org/articles/10.3389/fevo.2021.588292",
   textVersion = "J. Chiquet, M. Mariadassou and S. Robin: The Poisson-lognormal model as a versatile framework for the joint analysis of species abundances, Frontiers in Ecology and Evolution, 2021."
 )
 

@@ -14,7 +14,6 @@ ZIPLN_param(
   penalty_weights = NULL,
   penalty_scale = c("correlation", "covariance"),
   latent_floor = 0.001,
-  config_post = list(),
   config_optim = list(),
   inception = NULL,
   init = c("best", "lm", "positive")
@@ -32,34 +31,23 @@ ZIPLN_param(
 \item{penalty}{a user-defined penalty to sparsify the residual covariance. Defaults to 0 (no sparsity). With the default \code{penalty_scale = "correlation"}, it applies on the scale of the correlations and lies between 0 and 1 (a penalty above 1 gives the empty network); \code{penalty_scale = "covariance"} gives back the behavior of version 1.3.2.}
 
 \item{penalize_diagonal}{boolean: should the diagonal terms be penalized in the graphical-Lasso? Default is \code{FALSE}.
-Penalizing the diagonal inflates the latent variances (\eqn{\Sigma_{ii} = S_{ii} + \rho_{ii}}, with
-\eqn{\rho_{ii}} the penalty on the diagonal), which the VE step then feeds back into the residual covariance
-\eqn{S}: along the path, the network may then never become empty, and the latent variances diverge (#180).}
+Penalizing the diagonal inflates the latent variances, which may then diverge along the path, the network
+never becoming empty.}
 
 \item{penalty_weights}{either a single or a list of p x p matrix of weights (default: all weights equal to 1) to adapt the amount of shrinkage to each pairs of node. Must be symmetric with positive values.}
 
-\item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) penalizes
-the entries of the precision matrix on the scale of the variables, with a penalty
-\eqn{\lambda \sqrt{S_{ii} S_{jj}}} on the pair \eqn{(i, j)}, where \eqn{S} is the residual covariance at the
-start of the fit (bounded below along the path for the semi-degenerate species: see the section on the scale of the
-penalty of \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}).
-This amounts to applying the graphical-Lasso to the residual \emph{correlation} matrix and rescaling the result, the
-correlation-based estimator of Rothman, Bickel, Levina and Zhu (2008), and makes the penalties dimensionless,
-between 0 and 1. \code{"covariance"}, the only
-behavior until version 1.3.2, penalizes the entries of the precision matrix as they are. These are not scale
-invariant: a species with a large latent variance then has nearly free edges, and one that is often absent but
-abundant when present ends up connected to most of the others (see the field \code{degenerate_species} of a
-\code{\link{PLNfit}}). See the section on the scale of the penalty.}
+\item{penalty_scale}{character, the scale on which the l1 penalty applies. \code{"correlation"} (default) applies the
+graphical-Lasso to the residual \emph{correlation} matrix (Rothman et al., 2008): the penalties are dimensionless,
+between 0 and 1, and the network does not depend on the scale of the latent variables. \code{"covariance"}, the only
+behavior until version 1.3.2, penalizes the entries of the precision matrix as they are: a species with a large
+latent variance then has nearly free edges, and becomes a hub. See the section on the scale of the penalty.}
 
 \item{latent_floor}{a positive number (default \code{1e-3}), or \code{NULL} for no floor: a floor on the variational means of the degenerate species, as in \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}. Only used with a sparse covariance (\code{penalty > 0}).}
 
-\item{config_post}{a list for controlling the post-treatments (optional bootstrap, jackknife, R2, etc.). See details}
-
 \item{config_optim}{a list for controlling the optimizer, specific to each backend. See details}
 
-\item{inception}{Set up the parameters initialization: by default, the model is initialized with a multivariate linear model applied on
-log-transformed data, and with the same formula as the one provided by the user. However, the user can provide a PLNfit (typically obtained from a previous fit),
-which sometimes speeds up the inference.}
+\item{inception}{an optional \code{\link{ZIPLNfit}} (typically from a previous fit), used as the
+starting point instead of those of \code{init}.}
 
 \item{init}{starting point of the optimization: \code{"best"} (default) fits the model from
 the two starting points of \code{\link[=compute_ZIPLN_starting_point]{compute_ZIPLN_starting_point()}} and keeps the one with the
@@ -74,7 +62,7 @@ reached from each and the starting points abandoned are given by \verb{$optim_pa
 \code{inception} is given.}
 }
 \value{
-list of parameters used during the fit and post-processing steps
+list of parameters used during the fit
 }
 \description{
 Helper to define list of parameters to control the ZIPLN fit. All arguments have defaults.

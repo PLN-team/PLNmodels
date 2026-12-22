@@ -29,7 +29,7 @@ isNetworkfamily <- function(Robject) {inherits(Robject, "Networkfamily")}
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' plot(fits)
 #' }
 #' @return Produces either a diagnostic plot (with `type = 'diagnostic'`), a stability plot
@@ -132,7 +132,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' ## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread
 #' RhpcBLASctl::blas_set_num_threads(1)
 #' options(mc.cores = 2)
@@ -171,13 +171,13 @@ stability_selection <- function(Robject, subsamples = NULL, control = PLNnetwork
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' nets <- PLNnetwork(Abundance ~ 1 + offset(log(Offset)), data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' stability_selection(nets)
 #' probs <- extract_probs(nets, crit = "StARS", format = "vector")
 #' probs
 #' }
 #'
-#' \dontrun{
+#' \donttest{
 #' ## Add edge attributes to graph using igraph
 #' net_stars <- getBestModel(nets, "StARS")
 #' g <- plot(net_stars, type = "partial_cor", plot=F)

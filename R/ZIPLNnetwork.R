@@ -20,11 +20,11 @@
 #' myZIPLNs <- ZIPLNnetwork(Abundance ~ 1, data = trichoptera, zi = "single")
 #' @seealso The classes [`ZIPLNfit`] and [`ZIPLNnetworkfamily`]
 #' @export
-ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row", "col"), penalties = NULL, control = ZIPLNnetwork_param()) {
+ZIPLNnetwork <- function(formula, data, subset, zi = c("single", "row", "col"), penalties = NULL, control = ZIPLNnetwork_param()) {
 
   check_control(control, "ZIPLNnetwork_param")
 
-  ## extract the data matrices and weights
+  ## extract the data matrices
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
   inform_missing(data_$Y)
   control$ziparam <- zi_model(zi, !missing(zi), data_$zicovar)
@@ -57,7 +57,9 @@ ZIPLNnetwork <- function(formula, data, subset, weights, zi = c("single", "row",
 #'   full inception is the default: a diagonal one makes the top of the path exactly the empty
 #'   network, but was found to lead to a lower BIC along the path, at a higher cost.
 #'
-#' @inherit PLN_param details return
+#' @param inception an optional [`ZIPLNfit`], used as the inception of the penalty path
+#'   instead of a fit with `inception_cov`.
+#' @inherit PLN_param return
 #' @param backend optimization backend, either `"builtin"` (default, cell-wise Newton step on (M,\eqn{\psi}) with R updated in closed form, combined with the partial E-step `maxit_ve = 1`) or `"nlopt"` (CCSAQ). `"builtin"` consistently finds a better ELBO across the penalty path at the cost of being slower.
 #' @details See [PLNnetwork_param()] for a full description of the optimization parameters. Note that some defaults values are different than those used in [PLNnetwork_param()]:
 #' * "ftol_out" (outer loop convergence tolerance the objective function) is set by default to 1e-6
@@ -84,7 +86,6 @@ ZIPLNnetwork_param <- function(
     penalty_weights   = NULL   ,
     penalty_scale     = c("correlation", "covariance"),
     latent_floor      = 1e-3   ,
-    config_post       = list(),
     config_optim      = list(),
     inception         = NULL,
     init              = c("best", "lm", "positive")
@@ -93,7 +94,6 @@ ZIPLNnetwork_param <- function(
   if (!is.null(inception)) stopifnot(isZIPLNfit(inception))
 
   ## post-treatment config
-  config_pst <- make_config_post(config_post_default_PLNnetwork, config_post, trace)
 
   ## optimization config
   backend <- match.arg(backend)
@@ -118,7 +118,6 @@ ZIPLNnetwork_param <- function(
     penalty_scale_implicit = penalty_scale_implicit,
     latent_floor      = latent_floor     ,
     penalty_weights   = penalty_weights  ,
-    config_post       = config_pst       ,
     config_optim      = config_opt       ,
     inception         = inception        ,
     init              = init            ), class = "PLNmodels_param")

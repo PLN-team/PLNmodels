@@ -33,10 +33,10 @@ predict_cond(
 \item{var_par}{Boolean. Should new estimations of the variational parameters of mean and variance be sent back, as attributes of the matrix of predictions. Default to \code{FALSE}.}
 }
 \value{
-A list containing:
-\item{pred}{A matrix of predicted log-counts (if \code{type = "link"}) or predicted counts (if \code{type = "response"})}
-\item{M}{A matrix containing E(Z_uncond | Y_c) for each given site.}
-\item{S}{A matrix containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array)}
+A matrix of predicted log-counts (if \code{type = "link"}) or predicted counts (if \code{type = "response"}) of the
+variables that are not observed. With \code{var_par = TRUE}, it has two additional attributes:
+\item{M}{a matrix containing E(Z_uncond | Y_c) for each given site;}
+\item{S}{an array containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array).}
 }
 \description{
 Predict counts of a new sample conditionally on a (set of) observed variables

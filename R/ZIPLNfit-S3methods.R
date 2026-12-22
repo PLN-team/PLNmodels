@@ -69,7 +69,7 @@ coef.ZIPLNfit <- function(object, type = c("count", "zero", "precision", "covari
 #' @name fitted.ZIPLNfit
 #'
 #' @inheritParams coef.ZIPLNfit
-#' @return A matrix of Fitted values extracted from the object object.
+#' @return A matrix of fitted values (the expected counts), also given where the count is missing (`NA`).
 #'
 #' @importFrom stats fitted
 #' @export
@@ -196,7 +196,7 @@ ICL.ZIPLNfit <- function(object, ...) {
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' fit <- ZIPLN(Abundance ~ 1, data = trichoptera, control = ZIPLN_param(penalty = 0.1))
-#' \dontrun{
+#' \donttest{
 #' plot(fit)
 #' }
 #' @export

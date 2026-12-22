@@ -11,6 +11,8 @@
 #' @details See [PLNLDA_param()] for a full description of the optimization parameters.
 #' Note that unlike [PLN_param()], [PLNLDA_param()] does not expose the `"fixed"` covariance option or the `Omega` parameter, which are not meaningful in the LDA context.
 #'
+#' The counts may have missing values (`NA`), assumed missing at random: see the section "Missing counts" of [PLN()].
+#'
 #' @rdname PLNLDA
 #' @examples
 #' data(trichoptera)

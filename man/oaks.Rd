@@ -34,7 +34,7 @@ For each sample, 11 additional covariates are known.
 }
 \examples{
 data(oaks)
-\dontrun{
+\donttest{
 oaks_networks <- PLNnetwork(formula = Abundance ~ 1 + offset(log(Offset)), data = oaks)
 }
 }

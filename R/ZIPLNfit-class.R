@@ -52,7 +52,7 @@ zi_means <- function(R, observed = NULL, by = c("single", "row", "col")) {
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -679,7 +679,7 @@ ZIPLNfit <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -723,7 +723,7 @@ ZIPLNfit_diagonal <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -767,7 +767,7 @@ ZIPLNfit_spherical <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -819,7 +819,7 @@ ZIPLNfit_fixed <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' # See other examples in function ZIPLN
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
@@ -972,8 +972,8 @@ ZIPLNfit_sparse <- R6Class(
     #' @param type edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).
     #' @param output Output type. Either `igraph` (for the network) or `corrplot` (for the adjacency matrix)
     #' @param edge.color Length 2 color vector. Color for positive/negative edges. Default is `c("#F8766D", "#00BFC4")`. Only relevant for igraph output.
-    #' @param node.labels vector of character. The labels of the nodes. The default will use the column names ot the response matrix.
-    #' @param remove.isolated if `TRUE`, isolated node are remove before plotting. Only relevant for igraph output.
+    #' @param node.labels vector of character. The labels of the nodes. The default uses the column names of the response matrix.
+    #' @param remove.isolated if `TRUE`, isolated nodes are removed before plotting. Only relevant for igraph output.
     #' @param layout an optional igraph layout. Only relevant for igraph output.
     #' @param edge.alpha opacity of the weakest edge, the strongest one being fully
     #' opaque, so that the strength of an edge can be read off a dense network.
@@ -1010,7 +1010,7 @@ ZIPLNfit_sparse <- R6Class(
     latent_floor    = function() {private$floor},
     #' @field floored_species names of the species whose variational means are bounded by `latent_floor`, as in [`PLNnetworkfit`]
     floored_species = function() {flagged_species(private$monitoring$floored, colnames(private$Omega))},
-    #' @field n_edges number of edges if the network (non null coefficient of the sparse precision matrix)
+    #' @field n_edges number of edges of the network (non-null coefficients of the sparse precision matrix)
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param_pln number of parameters in the PLN part of the current model
     nb_param_pln   = function() {

@@ -13,9 +13,12 @@ isPLNfit <- function(Robject) {inherits(Robject, "PLNfit"          )}
 #'
 #' @param object an R6 object with class [`PLNfit`]
 #' @param newdata A data frame in which to look for variables and offsets with which to predict
-#' @param responses Optional data frame containing the count of the observed variables (matching the names of the provided as data in the PLN function), assuming the interest in in testing the model.
+#' @param responses Optional data frame containing the counts of the new samples (with the names of the variables
+#'   of the fit), to predict them from their own variational parameters. Missing counts (`NA`) are allowed.
 #' @param type The type of prediction required. The default is on the scale of the linear predictors (i.e. log average count)
-#' @param level Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if `responses` is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data.
+#' @param level Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the
+#'   population predictions (always used if `responses` is not provided) while level one (default) corresponds to
+#'   predictions after evaluating the variational parameters for the new data.
 #' @param ... additional parameters for S3 compatibility. Not used
 #' @return A matrix of predicted log-counts (if `type = "link"`) or predicted counts (if `type = "response"`).
 #' @export
@@ -33,10 +36,10 @@ predict.PLNfit <- function(object, newdata, responses = NULL, level = 1, type = 
 #' @param newdata A data frame in which to look for variables and offsets with which to predict
 #' @param var_par Boolean. Should new estimations of the variational parameters of mean and variance be sent back, as attributes of the matrix of predictions. Default to \code{FALSE}.
 #' @param type The type of prediction required. The default is on the scale of the linear predictors (i.e. log average count)
-#' @return A list containing:
-#' \item{pred}{A matrix of predicted log-counts (if `type = "link"`) or predicted counts (if `type = "response"`)}
-#' \item{M}{A matrix containing E(Z_uncond | Y_c) for each given site.}
-#' \item{S}{A matrix containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array)}
+#' @return A matrix of predicted log-counts (if `type = "link"`) or predicted counts (if `type = "response"`) of the
+#'   variables that are not observed. With `var_par = TRUE`, it has two additional attributes:
+#' \item{M}{a matrix containing E(Z_uncond | Y_c) for each given site;}
+#' \item{S}{an array containing Var(Z_uncond | Y_c) for each given site (sites are the third dimension of the array).}
 #' @export
 #' @examples
 #' data(trichoptera)
@@ -89,7 +92,7 @@ coef.PLNfit <- function(object, type = c("main", "covariance"), ...) {
 #' @name fitted.PLNfit
 #'
 #' @inheritParams coef.PLNfit
-#' @return A matrix of Fitted values extracted from the object object.
+#' @return A matrix of fitted values (the expected counts), also given where the count is missing (`NA`).
 #'
 #' @export
 fitted.PLNfit <- function(object, ...) {

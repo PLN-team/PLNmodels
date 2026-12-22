@@ -18,9 +18,12 @@
 
 \item{newdata}{A data frame in which to look for variables and offsets with which to predict}
 
-\item{responses}{Optional data frame containing the count of the observed variables (matching the names of the provided as data in the PLN function), assuming the interest in in testing the model.}
+\item{responses}{Optional data frame containing the counts of the new samples (with the names of the variables
+of the fit), to predict them from their own variational parameters. Missing counts (\code{NA}) are allowed.}
 
-\item{level}{Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if \code{responses} is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data.}
+\item{level}{Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the
+population predictions (always used if \code{responses} is not provided) while level one (default) corresponds to
+predictions after evaluating the variational parameters for the new data.}
 
 \item{type}{The type of prediction required. The default is on the scale of the linear predictors (i.e. log average count)}
 

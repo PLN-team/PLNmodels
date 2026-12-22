@@ -5,7 +5,7 @@
 \title{An R6 Class to represent a PLNfit in a standard, general framework}
 \description{
 The function \code{\link[=PLN]{PLN()}} fit a model which is an instance of a object with class \code{\link{PLNfit}}.
-Objects produced by the functions \code{\link[=PLNnetwork]{PLNnetwork()}}, \code{\link[=PLNPCA]{PLNPCA()}}, \code{\link[=PLNmixture]{PLNmixture()}} and \code{\link[=PLNLDA]{PLNLDA()}} also enjoy the methods of \code{\link[=PLNfit]{PLNfit()}} by inheritance.
+The models fitted by \code{\link[=PLNnetwork]{PLNnetwork()}}, \code{\link[=PLNPCA]{PLNPCA()}} and \code{\link[=PLNLDA]{PLNLDA()}}, and the components of the models fitted by \code{\link[=PLNmixture]{PLNmixture()}}, also enjoy the methods of \code{\link{PLNfit}} by inheritance.
 
 This class comes with a set of R6 methods, some of them being useful for the user and exported as S3 methods.
 See the documentation for \code{\link[=coef]{coef()}}, \code{\link[=sigma]{sigma()}}, \code{\link[=predict]{predict()}}, \code{\link[=vcov]{vcov()}} and \code{\link[=standard_error]{standard_error()}}.
@@ -13,7 +13,7 @@ See the documentation for \code{\link[=coef]{coef()}}, \code{\link[=sigma]{sigma
 Fields are accessed via active binding and cannot be changed by the user.
 }
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLN <- PLN(Abundance ~ 1, data = trichoptera)

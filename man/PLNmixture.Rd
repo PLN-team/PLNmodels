@@ -25,10 +25,13 @@ a collection of models with class \code{\link{PLNmixturefit}}
 \description{
 Fit the mixture variants of the Poisson lognormal with a variational algorithm. Use the (g)lm syntax for model specification (covariates, offsets).
 }
+\details{
+The counts may have missing values (\code{NA}), assumed missing at random: see the section "Missing counts" of \code{\link[=PLN]{PLN()}}.
+}
 \examples{
 ## Use parallel to dispatch the computations on 2 workers, with a single BLAS
 ## thread so that the threads of the linear algebra do not compete with them
-\dontrun{
+\donttest{
 RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)
 }
@@ -38,7 +41,7 @@ trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myMixtures <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
                          control = PLNmixture_param(smoothing = 'none'))
 
-\dontrun{
+\donttest{
 options(mc.cores = 1)
 }
 }

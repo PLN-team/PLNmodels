@@ -74,9 +74,8 @@ Fits are better and differ from version 1.3.2; they may take up to twice as long
 
 * **`PLNPCA()` uses the `"builtin"` backend by default** (a profiled trust-region Newton;
   it used `"nlopt"`), now preconditioned by species blocks, and safeguarded against a bug
-  that could stop it far from the optimum. On the benchmark data sets, it reaches a
-  higher bound than `"nlopt"` at 22 ranks out of 24, in about half the time on small and
-  moderate data and in a similar time on large data. To get the former behavior back:
+  that could stop it far from the optimum. It usually reaches a higher bound than
+  `"nlopt"`, faster on small and moderate data. To get the former behavior back:
   `PLNPCA_param(backend = "nlopt")`. Code that uses `PLNPCA_param()$config_optim` as a
   configuration of the `"nlopt"` backend must now ask for it explicitly, with
   `PLNPCA_param(backend = "nlopt")$config_optim`.
@@ -89,8 +88,8 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   it was `"spherical"`): the components may share one covariance matrix
   (`"spherical_shared"`, `"diagonal_shared"`, `"full_shared"`) or have proportional ones
   (`"diagonal_proportional"`, `"full_proportional"`), as in mclust. The spherical model split
-  species of very different latent variances into spurious clusters (6 on oaks, for 3
-  trees). `covariance = "spherical"` gives the former model; an unknown covariance model is
+  species of very different latent variances into spurious clusters.
+  `covariance = "spherical"` gives the former model; an unknown covariance model is
   now an error.
 * **Ridge penalty on the group means** (`ridge = 0.01` in `config_optim`): the mean of a
   species absent from a cluster is finite, instead of drifting towards minus infinity and
@@ -174,7 +173,7 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   `options(mc.cores = )`, benchmarked in the article on optimization. **RhpcBLASctl** is
   suggested.
 * Faster fits with the same results: `PLN()` with a full covariance, `PLNnetwork()`,
-  `PLNPCA()` and `PLNmixture()` take 10 to 40% less time on oaks, and `PLNmixture()` now
+  `PLNPCA()` and `PLNmixture()` are faster, and `PLNmixture()` now
   gains from parallel workers (`options(mc.cores = )`). The approximate R² of a single fit
   is only computed when `$R_squared` is accessed. Saved `ZIPLN()` fits are lighter. The PCA
   displays of a `PLNPCAfit` may flip the signs of the axes.
@@ -205,6 +204,9 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   failed when no network reached the target stability. `plot()` of a `PLNLDAfit` ignored
   `axes`, and showed no criteria.
 * The starting point of the weighted fits squared the weights.
+* `ZIPLNnetwork()` loses its `weights` argument, and `ZIPLN_param()` and `ZIPLNnetwork_param()`
+  their `config_post` argument: the zero-inflated models handle neither observation weights
+  nor post-treatments, and these arguments had no effect on the fit.
 * `ZIPLN()` and `ZIPLNnetwork()` now reject a `control` given as a plain list, like the
   other models. Errors in parallel workers (jackknife, bootstrap, stability selection) are
   now raised instead of being silently returned.

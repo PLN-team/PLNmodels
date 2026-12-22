@@ -27,7 +27,7 @@
 #' @include PLNfit-class.R
 #' @importFrom R6 R6Class
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera)
@@ -367,7 +367,7 @@ PLNLDAfit <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera,
@@ -423,7 +423,7 @@ PLNLDAfit_diagonal <- R6Class(
 #' @importFrom R6 R6Class
 #'
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera,

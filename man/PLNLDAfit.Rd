@@ -11,7 +11,7 @@ See the documentation for the methods inherited by \code{\link[=PLNfit]{PLNfit()
 LDA visualization and \code{\link[=predict]{predict()}} method for prediction
 }
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera)

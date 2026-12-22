@@ -33,7 +33,7 @@ resulting in a count table of n = 880 samples with p = 259 ASV and a mean propor
 }
 \examples{
 data(microcosm)
-\dontrun{
+\donttest{
 my_ZIPLN <- ZIPLN(formula = Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
 }
 }

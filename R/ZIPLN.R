@@ -31,7 +31,7 @@
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' ## Use different models for zero-inflation...
 #' myZIPLN_single <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "single")
-#' \dontrun{
+#' \donttest{
 #' myZIPLN_row    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "row")
 #' myZIPLN_col    <- ZIPLN(Abundance ~ 1, data = trichoptera, zi = "col")
 #' ## ...including logistic regression on covariates
@@ -44,7 +44,7 @@ ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control
 
   check_control(control, "ZIPLN_param")
 
-  ## extract the data matrices and weights
+  ## extract the data matrices
   data_ <- extract_model_zi(match.call(expand.dots = FALSE), parent.frame())
   inform_missing(data_$Y)
   control$ziparam <- zi_model(zi, !missing(zi), data_$zicovar)
@@ -90,9 +90,10 @@ ZIPLN <- function(formula, data, subset, zi = c("single", "row", "col"), control
 #'   reached from each and the starting points abandoned are given by `$optim_par$init`,
 #'   `$optim_par$objective_starts` and `$optim_par$abandoned_starts`. Ignored when
 #'   `inception` is given.
-#' @return list of parameters used during the fit and post-processing steps
+#' @param inception an optional [`ZIPLNfit`] (typically from a previous fit), used as the
+#'   starting point instead of those of `init`.
+#' @return list of parameters used during the fit
 #'
-#' @inherit PLN_param details
 #' @details See [PLN_param()] for a description of the generic `config_optim` entries (`ftol_rel`, `xtol_rel`, etc.). Like [PLNnetwork_param()], ZIPLN_param() has two parameters controlling the outer EM loop:
 #' * "ftol_out" outer solver stops when an optimization step changes the objective function by less than `ftol_out` multiplied by the absolute value of the parameter. Default is 1e-6
 #' * "maxit_out" outer solver stops when the number of iteration exceeds `maxit_out`. Default is 500 for "builtin", 100 for "nlopt"
@@ -115,7 +116,6 @@ ZIPLN_param <- function(
     penalty_weights   = NULL   ,
     penalty_scale     = c("correlation", "covariance"),
     latent_floor      = 1e-3   ,
-    config_post   = list(),
     config_optim  = list(),
     inception     = NULL,    # pretrained ZIPLNfit used as initialization
     init          = c("best", "lm", "positive")
@@ -134,9 +134,6 @@ ZIPLN_param <- function(
   if (penalty > 0 && penalty_scale == "correlation" && penalty_scale_implicit)
     explicit_penalties_on_correlation_scale(penalty)
   if (!is.null(inception)) stopifnot(isZIPLNfit(inception))
-
-  ## post-treatment config
-  config_pst <- make_config_post(config_post_default_PLN, config_post, trace)
 
   ## optimization config — mirrors PLN_param: "builtin" = Newton, "nlopt" = CCSAQ/etc.
   backend    <- match.arg(backend)
@@ -161,7 +158,6 @@ ZIPLN_param <- function(
     penalty_scale     = penalty_scale    ,
     penalty_scale_implicit = penalty_scale_implicit,
     latent_floor      = latent_floor     ,
-    config_post   = config_pst,
     config_optim  = config_opt,
     inception     = inception ,
     init          = init      ), class = "PLNmodels_param")

@@ -34,7 +34,7 @@ The subsamples are fitted in parallel with \code{\link[parallel:mclapply]{parall
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-\dontrun{
+\donttest{
 ## the subsamples are fitted in parallel on 2 workers, with a single BLAS thread
 RhpcBLASctl::blas_set_num_threads(1)
 options(mc.cores = 2)

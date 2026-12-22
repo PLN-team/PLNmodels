@@ -25,7 +25,7 @@
 #' @references Jakuschkin, B., Fievet, V., Schwaller, L. et al. Deciphering the Pathobiome: Intra- and Interkingdom Interactions Involving the Pathogen Erysiphe alphitoides . Microb Ecol 72, 870–880 (2016). \doi{10.1007/s00248-016-0777-x}
 #' @examples
 #' data(oaks)
-#' \dontrun{
+#' \donttest{
 #' oaks_networks <- PLNnetwork(formula = Abundance ~ 1 + offset(log(Offset)), data = oaks)
 #' }
 #' @source Data from B. Jakuschkin and coauthors.

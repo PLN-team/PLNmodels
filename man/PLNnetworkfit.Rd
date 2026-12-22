@@ -9,7 +9,7 @@ This class comes with a set of methods, some of them being useful for the user:
 See the documentation for \code{\link[=plot.PLNnetworkfit]{plot()}} and methods inherited from \code{\link{PLNfit}}.
 }
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 nets <- PLNnetwork(Abundance ~ 1, data = trichoptera)
@@ -39,7 +39,7 @@ The function \code{\link[=PLNnetwork]{PLNnetwork()}}, the class \code{\link{PLNn
 
     \item{\code{floored_species}}{names of the species whose variational means are bounded by \code{latent_floor}: those whose latent variance has exceeded \code{floor_threshold} (see \code{\link[=PLNnetwork_param]{PLNnetwork_param()}}) during the optimization, of this fit or of the previous ones along the penalty path}
 
-    \item{\code{n_edges}}{number of edges if the network (non null coefficient of the sparse precision matrix)}
+    \item{\code{n_edges}}{number of edges of the network (non-null coefficients of the sparse precision matrix)}
 
     \item{\code{nb_param}}{number of parameters in the current PLN model}
 
@@ -170,8 +170,8 @@ gamma |E| log(p (p - 1) / (2 |E|)) of the original EBIC of Chen and Chen (2008).
       \item{\code{type}}{edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).}
       \item{\code{output}}{Output type. Either \code{igraph} (for the network) or \code{corrplot} (for the adjacency matrix)}
       \item{\code{edge.color}}{Length 2 color vector. Color for positive/negative edges. Default is \code{c("#F8766D", "#00BFC4")}. Only relevant for igraph output.}
-      \item{\code{remove.isolated}}{if \code{TRUE}, isolated node are remove before plotting. Only relevant for igraph output.}
-      \item{\code{node.labels}}{vector of character. The labels of the nodes. The default will use the column names ot the response matrix.}
+      \item{\code{remove.isolated}}{if \code{TRUE}, isolated nodes are removed before plotting. Only relevant for igraph output.}
+      \item{\code{node.labels}}{vector of character. The labels of the nodes. The default uses the column names of the response matrix.}
       \item{\code{layout}}{an optional igraph layout. Only relevant for igraph output.}
       \item{\code{edge.alpha}}{opacity of the weakest edge, the strongest one being fully
 opaque, so that the strength of an edge can be read off a dense network.

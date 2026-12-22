@@ -25,7 +25,7 @@ isPLNLDAfit <- function(Robject) {inherits(Robject, "PLNLDAfit"       )}
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' plot(myPLNLDA, map = "individual", nb_axes = 2)
 #' }
 #' @export
@@ -79,7 +79,7 @@ plot.PLNLDAfit <-
 #' myLDA <- PLNLDA(Abundance ~ 0 + offset(log(Offset)),
 #'                 grouping = Group,
 #'                 data = trichoptera)
-#' \dontrun{
+#' \donttest{
 #' post_probs <- predict(myLDA, newdata = trichoptera, type = "posterior", scale = "prob")
 #' head(round(post_probs, digits = 3))
 #' predicted_group <- predict(myLDA, newdata = trichoptera, type = "response")

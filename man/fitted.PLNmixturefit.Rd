@@ -12,7 +12,7 @@
 \item{...}{additional parameters for S3 compatibility. Not used}
 }
 \value{
-A matrix of Fitted values extracted from the object object.
+A matrix of fitted values (the expected counts), also given where the count is missing (\code{NA}).
 }
 \description{
 Extracts model fitted values from objects returned by \code{\link[=PLNmixture]{PLNmixture()}} and its variants

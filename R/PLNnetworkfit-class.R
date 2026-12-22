@@ -18,7 +18,7 @@
 #'
 #' @include PLNnetworkfit-class.R
 #' @examples
-#' \dontrun{
+#' \donttest{
 #' data(trichoptera)
 #' trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 #' nets <- PLNnetwork(Abundance ~ 1, data = trichoptera)
@@ -215,8 +215,8 @@ PLNnetworkfit <- R6Class(
     #' @param type edge value in the network. Either "precision" (coefficient of the precision matrix) or "partial_cor" (partial correlation between species).
     #' @param output Output type. Either `igraph` (for the network) or `corrplot` (for the adjacency matrix)
     #' @param edge.color Length 2 color vector. Color for positive/negative edges. Default is `c("#F8766D", "#00BFC4")`. Only relevant for igraph output.
-    #' @param node.labels vector of character. The labels of the nodes. The default will use the column names ot the response matrix.
-    #' @param remove.isolated if `TRUE`, isolated node are remove before plotting. Only relevant for igraph output.
+    #' @param node.labels vector of character. The labels of the nodes. The default uses the column names of the response matrix.
+    #' @param remove.isolated if `TRUE`, isolated nodes are removed before plotting. Only relevant for igraph output.
     #' @param layout an optional igraph layout. Only relevant for igraph output.
     #' @param edge.alpha opacity of the weakest edge, the strongest one being fully
     #' opaque, so that the strength of an edge can be read off a dense network.
@@ -283,7 +283,7 @@ PLNnetworkfit <- R6Class(
     latent_floor    = function() {private$floor},
     #' @field floored_species names of the species whose variational means are bounded by `latent_floor`: those whose latent variance has exceeded `floor_threshold` (see [PLNnetwork_param()]) during the optimization, of this fit or of the previous ones along the penalty path
     floored_species = function() {flagged_species(private$monitoring$floored, colnames(private$Sigma))},
-    #' @field n_edges number of edges if the network (non null coefficient of the sparse precision matrix)
+    #' @field n_edges number of edges of the network (non-null coefficients of the sparse precision matrix)
     n_edges         = function() {sum(private$Omega[upper.tri(private$Omega, diag = FALSE)] != 0)},
     #' @field nb_param number of parameters in the current PLN model
     nb_param        = function() {self$p * self$d + self$p + self$n_edges},

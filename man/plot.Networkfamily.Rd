@@ -82,7 +82,7 @@ so that they are on the same scale as the model log-likelihood. You can change t
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 fits <- PLNnetwork(Abundance ~ 1, data = trichoptera)
-\dontrun{
+\donttest{
 plot(fits)
 }
 }

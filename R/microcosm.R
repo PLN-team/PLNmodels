@@ -23,7 +23,7 @@
 #' @references  Mariadassou, M., Nouvel, L.X., Constant, F. et al. Microbiota members from body sites of dairy cows are largely shared within individual hosts throughout lactation but sharing is limited in the herd. anim microbiome 5, 32 (2023). \doi{10.1186/s42523-023-00252-w}
 #' @examples
 #' data(microcosm)
-#' \dontrun{
+#' \donttest{
 #' my_ZIPLN <- ZIPLN(formula = Abundance ~ 0 + site + offset(log(Offset)) | 1, data = microcosm)
 #' }
 #' @source Data from M. Mariadassou and coauthors.

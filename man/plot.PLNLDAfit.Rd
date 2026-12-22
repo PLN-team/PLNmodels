@@ -42,7 +42,7 @@ LDA visualization (individual and/or variable factor map(s)) for a \code{\link{P
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPLNLDA <- PLNLDA(Abundance ~ 1, grouping = Group, data = trichoptera)
-\dontrun{
+\donttest{
 plot(myPLNLDA, map = "individual", nb_axes = 2)
 }
 }

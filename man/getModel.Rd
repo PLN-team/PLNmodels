@@ -24,14 +24,17 @@ getModel(Robject, var, index)
 \method{getModel}{ZIPLNnetworkfamily}(Robject, var, index = NULL)
 }
 \arguments{
-\item{Robject}{an R6 object with class \code{\link{PLNPCAfamily}} or \code{\link{PLNnetworkfamily}}}
+\item{Robject}{an R6 object with class \code{\link{PLNPCAfamily}}, \code{\link{PLNmixturefamily}}, \code{\link{PLNnetworkfamily}} or
+\code{\link{ZIPLNnetworkfamily}}}
 
-\item{var}{value of the parameter (\code{rank} for PLNPCA, \code{sparsity} for PLNnetwork) that identifies the model to be extracted from the collection. If no exact match is found, the model with closest parameter value is returned with a warning.}
+\item{var}{value of the parameter that identifies the model to be extracted from the collection: the rank for
+\code{PLNPCA}, the number of clusters for \code{PLNmixture}, the penalty for the networks. If no exact match is found,
+the model with closest parameter value is returned with a warning.}
 
 \item{index}{Integer index of the model to be returned. Only the first value is taken into account.}
 }
 \value{
-Sends back an object with class \code{\link{PLNPCAfit}} or \code{\link{PLNnetworkfit}}.
+an R6 object with class \code{\link{PLNPCAfit}}, \code{\link{PLNmixturefit}}, \code{\link{PLNnetworkfit}} or \code{\link{ZIPLNfit_sparse}}
 }
 \description{
 Model extraction from a collection of models
@@ -50,7 +53,7 @@ Model extraction from a collection of models
 
 }}
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 myPCA <- PLNPCA(Abundance ~ 1 + offset(log(Offset)), data = trichoptera, ranks = 1:5)

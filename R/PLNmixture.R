@@ -10,11 +10,14 @@
 #' @return an R6 object with class [`PLNmixturefamily`], which contains
 #' a collection of models with class [`PLNmixturefit`]
 #'
+#' @details
+#' The counts may have missing values (`NA`), assumed missing at random: see the section "Missing counts" of [PLN()].
+#'
 #' @rdname PLNmixture
 #' @examples
 #' ## Use parallel to dispatch the computations on 2 workers, with a single BLAS
 #' ## thread so that the threads of the linear algebra do not compete with them
-#' \dontrun{
+#' \donttest{
 #' RhpcBLASctl::blas_set_num_threads(1)
 #' options(mc.cores = 2)
 #' }
@@ -24,7 +27,7 @@
 #' myMixtures <- PLNmixture(Abundance ~ 1 + offset(log(Offset)), clusters = 1:4, data = trichoptera,
 #'                          control = PLNmixture_param(smoothing = 'none'))
 #'
-#' \dontrun{
+#' \donttest{
 #' options(mc.cores = 1)
 #' }
 #' @seealso The classes [`PLNmixturefamily`], [`PLNmixturefit`] and [PLNmixture_param()]

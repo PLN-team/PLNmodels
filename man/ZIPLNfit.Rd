@@ -22,7 +22,7 @@ bound and of the estimation of the zero inflation, and its posterior probability
 being a structural zero stays at the prior value.
 }
 \examples{
-\dontrun{
+\donttest{
 # See other examples in function ZIPLN
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)

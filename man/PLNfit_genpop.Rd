@@ -10,7 +10,7 @@ correlation matrix supplied by the user (\code{control$C}) and (sigma2, rho) are
 See \code{GeneticCovTraits} in \code{src/covariance_pln.h} for the C++ side.
 }
 \examples{
-\dontrun{
+\donttest{
 data(trichoptera)
 trichoptera <- prepare_data(trichoptera$Abundance, trichoptera$Covariate)
 p <- ncol(trichoptera$Abundance)
