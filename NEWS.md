@@ -194,6 +194,16 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
   one, and stopped its iterations on a wrong criterion. `PLNmixture()` failed with a
   formula stored in a variable, e.g. inside a function.
 * `predict()` and `predict_cond()` failed with responses when the formula had an offset.
+* `PLNLDA()` with covariates: the group means counted the covariate effects twice. The LDA
+  scores counted the group effects twice.
+* `predict()` of a `ZIPLNfit` with responses ignored the offsets. The new samples now get
+  the zero inflation of the model, and more samples than in the training set can be
+  predicted without responses.
+* `stability_selection()` ignored its `control` argument for `ZIPLNnetwork()`; `ZIPLN_param()`
+  did not stop on a fixed covariance without `Omega` or a sparse one without penalty.
+* `getBestModel(crit = "StARS")` and `plot_stars()` could select different networks, and
+  failed when no network reached the target stability. `plot()` of a `PLNLDAfit` ignored
+  `axes`, and showed no criteria.
 * `stability_selection()` now refits the subsamples with the settings of the collection.
 * `$project()` of a `PLNPCAfit` failed with the `"builtin"` backend.
 * A copy of a sparse `ZIPLNfit` or of a `ZIPLNfit` with fixed covariance (e.g. from

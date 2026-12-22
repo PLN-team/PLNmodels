@@ -67,13 +67,13 @@ Rcpp::List nlopt_optimize_em_impl(
         total_iterations += result.nb_iterations;
         last_status = static_cast<int>(result.status);
 
-        if constexpr (CovTraits::has_em) {
+        if (CovTraits::has_em) {
             arma::mat M_full = metadata.copy<M_ID>(parameters.data());
             arma::mat logS2  = metadata.copy<S_ID>(parameters.data());
             arma::mat S2     = arma::exp(logS2);
             arma::mat B      = P_X * M_full;
             arma::mat M_res  = M_full - d.X * B;
-            state.update(M_res, S2, d.w, w_bar);  // M-step
+            CovTraits::mstep(state, M_res, S2, d.w, w_bar, p);  // M-step
 
             arma::mat Z = d.O + M_full;
             arma::mat A = d.expected(Z, S2);

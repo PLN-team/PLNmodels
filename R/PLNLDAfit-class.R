@@ -62,8 +62,9 @@ PLNLDAfit <- R6Class(
       design_group <- model.matrix( ~ grouping + 0)
       ## extract group means
       if (ncol(covariates) > 0) {
-        ## projection on the orthogonal of the covariates (no n x n projector)
-        P <- qr.resid(qr(covariates), (cbind(covariates, design_group) %*% private$B) + private$M)
+        ## latent means (M is the full latent mean, X B included) projected on the orthogonal
+        ## of the covariates (no n x n projector)
+        P <- qr.resid(qr(covariates), private$M)
         Mu <- t(rowsum(P, private$grouping) / tabulate(private$grouping))
       } else {
         Mu <- t(private$B)
@@ -100,7 +101,7 @@ PLNLDAfit <- R6Class(
     setVisualization = function(scale.unit = FALSE) {
       Wm1C <- solve(private$Sigma) %*% private$C
       private$svdLDA <- svd(scale(Wm1C,TRUE, scale.unit), nv = self$rank)
-      P <- private$M + tcrossprod(model.matrix( ~ private$grouping + 0), private$Mu) ## P = M + G Mu
+      P <- self$latent_pos + tcrossprod(model.matrix( ~ private$grouping + 0), private$Mu) ## P = M - X B + G Mu
       private$P <- scale(P, TRUE, scale.unit)
     },
 
@@ -162,7 +163,7 @@ PLNLDAfit <- R6Class(
         })
 
         ## plot that appear on the diagonal
-        crit <- setNames(c(NA,NA,NA), c("loglikelihood", "BIC", "ICL"))
+        crit <- setNames(c(self$loglik, self$BIC, self$ICL), c("loglik", "BIC", "ICL"))
         criteria.text <- paste("Model Selection\n\n", paste(names(crit), round(crit, 2), sep=" = ", collapse="\n"))
         percentV.text <- paste("Axes contribution\n\n", paste(paste("axis",axes), paste0(": ", round(100*self$percent_var[axes],3), "%"), collapse="\n"))
 
@@ -231,7 +232,7 @@ PLNLDAfit <- R6Class(
         ve_step <- self$optimize_vestep(X, args$O, args$Y, args$w, control = control)
         cond.log.lik[, k] <- ve_step$Ji
         if (type == "scores") {
-          latent_pos[ , k, ] <- ve_step$M + rep(1, n.new) %o% self$group_means[, k]
+          latent_pos[ , k, ] <- ve_step$M - X %*% self$model_par$B + rep(1, n.new) %o% self$group_means[, k]
         }
       }
       ## Compute (unnormalized) posterior probabilities

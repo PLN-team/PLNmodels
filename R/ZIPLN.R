@@ -125,9 +125,9 @@ ZIPLN_param <- function(
   penalty_scale_implicit <- missing(penalty_scale)
   penalty_scale <- match.arg(penalty_scale)
   check_latent_floor(latent_floor)
-  if (covariance == "fixed") stopifnot("Omega must be provied for fixed covariance" = inherits(Omega, "matrix") | inherits(Omega, "Matrix")) %>% try()
+  if (covariance == "fixed") stopifnot("Omega must be provided for fixed covariance" = inherits(Omega, "matrix") | inherits(Omega, "Matrix"))
   if (inherits(Omega, "matrix") | inherits(Omega, "Matrix")) covariance <- "fixed"
-  if (covariance == "sparse") stopifnot("You should provide a positive penalty when chosing 'sparse' covariance" = penalty > 0) %>% try()
+  if (covariance == "sparse") stopifnot("You should provide a positive penalty when choosing 'sparse' covariance" = penalty > 0)
   if (penalty > 0) covariance <- "sparse"
   if (penalty > 0 && penalty_scale == "correlation" && penalty_scale_implicit)
     explicit_penalties_on_correlation_scale(penalty)

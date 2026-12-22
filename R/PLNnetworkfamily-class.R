@@ -154,7 +154,6 @@ Networkfamily <- R6Class(
     #' @param config_optim a list for controlling the optimization parameters used during post_treatments
     postTreatment = function(config_post, config_optim) {
       super$postTreatment(config_post, config_optim)
-      private$params <- self$penalties[seq_along(self$models)]
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -195,11 +194,7 @@ Networkfamily <- R6Class(
       crit <- match.arg(crit)
       if (crit == "StARS") {
         if (is.null(private$stab_path)) self$stability_selection()
-        id_stars <- self$criteria %>%
-          select(param, stability) %>% rename(Stability = stability) %>%
-          filter(Stability > stability) %>%
-          pull(param) %>% min() %>% match(self$penalties)
-        model <- self$models[[id_stars]]$clone()
+        model <- self$models[[match(private$stars_penalty(stability), self$penalties)]]$clone()
       } else {
         ## a failed fit has NA criteria, and is left out of the selection
         failed <- is.na(self$criteria[[crit]])
@@ -245,8 +240,7 @@ Networkfamily <- R6Class(
       dplot <- self$criteria %>% select(param, density, stability) %>%
         rename(Penalty = param) %>%
         gather(key = "Metric", value = "Value", stability:density)
-      penalty_stars <- dplot %>% filter(Metric == "stability" & Value >= stability) %>%
-        pull(Penalty) %>% min()
+      penalty_stars <- private$stars_penalty(stability)
 
       p <- ggplot(dplot, aes(x = Penalty, y = Value, group = Metric, color = Metric)) +
         geom_point() +  geom_line() + theme_bw() +
@@ -315,6 +309,14 @@ Networkfamily <- R6Class(
   private = list(
     penalties_weights = NULL, # a field to store the weights for each penalty,
     stab_path = NULL, # a field to store the stability path,
+
+    ## StARS: the smallest penalty whose network reaches the target stability
+    stars_penalty = function(stability) {
+      stable <- self$penalties[which(self$stability >= stability)]
+      if (length(stable) == 0)
+        stop("No network reaches the target stability ", stability, ": lower `stability`.")
+      min(stable)
+    },
 
     ## Data of a subsample, for the stability selection
     subsample_data = function(subsample) {

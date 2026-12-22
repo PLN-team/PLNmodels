@@ -124,7 +124,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #'
 #' @param Robject an object with class [`PLNnetworkfamily`] or [`ZIPLNnetworkfamily`], i.e. an output from [PLNnetwork()] or [ZIPLNnetwork()]
 #' @param subsamples a list of vectors describing the subsamples. The number of vectors (or list length) determines th number of subsamples used in the stability selection. Automatically set to 20 subsamples with size `10*sqrt(n)` if `n >= 144` and `0.8*n` otherwise following Liu et al. (2010) recommendations.
-#' @param control a list controlling the main optimization process in each call to [PLNnetwork()] or [ZIPLNnetwork()]. See [PLN_param()] or [ZIPLN_param()] for details.
+#' @param control a list controlling the main optimization process in each call to [PLNnetwork()] or [ZIPLNnetwork()]. See [PLNnetwork_param()] or [ZIPLNnetwork_param()] (the default for a [`ZIPLNnetworkfamily`]) for details.
 #' @param force force computation of the stability path, even if a previous one has been detected.
 #'
 #' @return the list of subsamples. The estimated probabilities of selection of the edges are stored in the fields `stability_path` of the initial Robject with class [`Networkfamily`]
@@ -144,7 +144,7 @@ coefficient_path <- function(Robject, precision = TRUE, corr = TRUE) {
 #' @export
 stability_selection <- function(Robject, subsamples = NULL, control = PLNnetwork_param(), force = FALSE) {
   stopifnot(isNetworkfamily(Robject))
-  if (inherits(Robject, "ZIPLNnetworkfamily")) control <- ZIPLNnetwork_param()
+  if (missing(control) && inherits(Robject, "ZIPLNnetworkfamily")) control <- ZIPLNnetwork_param()
   if (force || anyNA(Robject$stability)) {
     Robject$stability_selection(subsamples, control)
   } else {

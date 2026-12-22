@@ -249,7 +249,7 @@ print(myPLN)
       \item{\code{newdata}}{A data frame in which to look for variables with which to predict. If omitted, the fitted values are used.}
       \item{\code{responses}}{Optional data frame containing the count of the observed variables (matching the names of the provided as data in the PLN function), assuming the interest in in testing the model.}
       \item{\code{type}}{Scale used for the prediction. Either \code{"link"} (default, predicted positions in the latent space), \code{"response"} (predicted average counts, accounting for zero-inflation) or \code{"deflated"} (predicted average counts, not accounting for zero-inflation and using only the PLN part of the model).}
-      \item{\code{level}}{Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if \code{responses} is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data.}
+      \item{\code{level}}{Optional integer value the level to be used in obtaining the predictions. Level zero corresponds to the population predictions (default if \code{responses} is not provided) while level one (default) corresponds to predictions after evaluating the variational parameters for the new data. The zero inflation of the new samples is that of the model; with one probability per sample (\code{zi = "row"}), it is estimated from their counts at level one, and is the mean probability of the model at level zero.}
       \item{\code{envir}}{Environment in which the prediction is evaluated}
     }
     \if{html}{\out{</div>}}

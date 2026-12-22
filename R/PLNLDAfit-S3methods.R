@@ -51,9 +51,9 @@ plot.PLNLDAfit <-
     }
 
     if (map == "individual")
-      p <- x$plot_individual_map(main = main, plot = plot)
+      p <- x$plot_individual_map(axes = axes, main = main, plot = plot)
     if (map == "variable")
-      p <- x$plot_correlation_map(cols = var_cols, main = main, plot = plot)
+      p <- x$plot_correlation_map(axes = axes, cols = var_cols, main = main, plot = plot)
     if (map == "both")
       p <- x$plot_LDA(nb_axes = nb_axes, var_cols = var_cols, plot = plot)
 

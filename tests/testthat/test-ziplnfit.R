@@ -215,3 +215,21 @@ test_that("the optimizer of the zero-inflation parameters does not keep the init
     expect_lt(length(serialize(as.list(env), NULL)), 2000)
   }
 })
+
+test_that("ZIPLN predictions use the zero inflation of the model", {
+  for (zi in c("single", "row", "col")) {
+    model <- ZIPLN(Abundance ~ 1 + offset(log(Offset)), zi = zi, data = trichoptera, control = ZIPLN_param(trace = 0))
+    ## with the responses of the training samples, their fitted values
+    pred <- predict(model, newdata = trichoptera, responses = trichoptera$Abundance, type = "response")
+    expect_equal(as.vector(pred), as.vector(model$fitted), tolerance = 1e-2)
+    ## without responses, more samples than in the training set
+    big <- trichoptera[rep(seq_len(nrow(trichoptera)), 2), ]
+    expect_equal(dim(predict(model, newdata = big, type = "response")), c(2 * nrow(trichoptera), model$p))
+  }
+  ## zero inflation depending on covariates: the probabilities of the new samples
+  model <- ZIPLN(Abundance ~ 1 | 1 + Wind, data = trichoptera, control = ZIPLN_param(trace = 0))
+  new <- trichoptera[1:3, ]; new$Wind <- c(-5, 0, 5)
+  pred0 <- predict(model, newdata = new, type = "response")
+  pi0   <- plogis(cbind(1, new$Wind) %*% model$model_par$B0)
+  expect_equal(as.vector(pred0), as.vector((1 - pi0) * predict(model, newdata = new, type = "deflated")), tolerance = 1e-8)
+})

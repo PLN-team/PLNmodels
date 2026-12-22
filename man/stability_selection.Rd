@@ -16,7 +16,7 @@ stability_selection(
 
 \item{subsamples}{a list of vectors describing the subsamples. The number of vectors (or list length) determines th number of subsamples used in the stability selection. Automatically set to 20 subsamples with size \code{10*sqrt(n)} if \code{n >= 144} and \code{0.8*n} otherwise following Liu et al. (2010) recommendations.}
 
-\item{control}{a list controlling the main optimization process in each call to \code{\link[=PLNnetwork]{PLNnetwork()}} or \code{\link[=ZIPLNnetwork]{ZIPLNnetwork()}}. See \code{\link[=PLN_param]{PLN_param()}} or \code{\link[=ZIPLN_param]{ZIPLN_param()}} for details.}
+\item{control}{a list controlling the main optimization process in each call to \code{\link[=PLNnetwork]{PLNnetwork()}} or \code{\link[=ZIPLNnetwork]{ZIPLNnetwork()}}. See \code{\link[=PLNnetwork_param]{PLNnetwork_param()}} or \code{\link[=ZIPLNnetwork_param]{ZIPLNnetwork_param()}} (the default for a \code{\link{ZIPLNnetworkfamily}}) for details.}
 
 \item{force}{force computation of the stability path, even if a previous one has been detected.}
 }

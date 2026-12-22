@@ -31,7 +31,7 @@ Imports:
     cli,
     corrplot,
     dplyr,
-    ggplot2,
+    ggplot2 (>= 4.0.0),
     grDevices,
     grid,
     gridExtra,

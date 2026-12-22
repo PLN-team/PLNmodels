@@ -1036,7 +1036,7 @@ PLNfit_fixedcov <- R6Class(
       S2 <- torch_exp(params$psi[index])
       Z  <- data$O[index] + params$M[index]
       # 0.5 factor: KL term is (1/2)*tr(Omega * Sigma_q); Sigma here is the empirical mean cov
-      res <- 0.5 * sum(data$w) * torch_trace(torch_mm(private$torch_Sigma(data, params, index), private$torch_Omega(data, params))) +
+      res <- 0.5 * sum(data$w[index]) * torch_trace(torch_mm(private$torch_Sigma(data, params, index), private$torch_Omega(data, params))) +
         sum(data$w[index,NULL] * (torch_exp(Z + .5 * S2) - data$Y[index] * Z - .5 * params$psi[index]))
       res
     },
