@@ -170,6 +170,8 @@
 <li>
 <code><a href="../reference/PLNLDA.html">PLNLDA()</a></code> with covariates: the group means counted the covariate effects twice. The LDA scores counted the group effects twice.</li>
 <li>
+<code><a href="../reference/PLNLDA.html">PLNLDA()</a></code>: the discriminant axes were not those of an LDA (<a href="https://github.com/pln-team/PLNmodels/issues/231" class="external-link">#231</a>). The scores and the plots change, not the predicted groups. As in <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda()</a></code>, <code>$percent_var</code> is now the proportion of trace. <code>$setVisualization()</code> loses its <code>scale.unit</code> argument.</li>
+<li>
 <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> of a <code>ZIPLNfit</code> with responses ignored the offsets. The new samples now get the zero inflation of the model, and more samples than in the training set can be predicted without responses.</li>
 <li>
 <code><a href="../reference/stability_selection.html">stability_selection()</a></code> ignored its <code>control</code> argument for <code><a href="../reference/ZIPLNnetwork.html">ZIPLNnetwork()</a></code>; <code><a href="../reference/ZIPLN_param.html">ZIPLN_param()</a></code> did not stop on a fixed covariance without <code>Omega</code> or a sparse one without penalty.</li>

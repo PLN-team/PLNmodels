@@ -40,7 +40,10 @@ The function
 
 - `percent_var`:
 
-  the percent of variance explained by each axis
+  the proportion of trace of each discriminant axis, as in
+  [`MASS::lda()`](https://rdrr.io/pkg/MASS/man/lda.html): its share of
+  the between-group variance, measured in units of the within-group
+  variance. This is not a share of the total variance.
 
 - `corr_map`:
 
@@ -239,17 +242,20 @@ Update R2, fisher and std_err fields and visualization
 
 ### `PLNLDAfit$setVisualization()`
 
-Compute LDA scores in the latent space and update corresponding fields.
+Compute the discriminant axes and the latent positions used for the
+visualization.
 
 #### Usage
 
-    PLNLDAfit$setVisualization(scale.unit = FALSE)
+    PLNLDAfit$setVisualization()
 
-#### Arguments
+#### Details
 
-- `scale.unit`:
-
-  Logical. Should LDA scores be rescaled to have unit variance
+The axes are the solutions \\v\\ of \\C v = \lambda \Sigma v\\, where
+\\C\\ is the between-group covariance of the group means and \\\Sigma\\
+the within-group covariance. They are ordered by \\\lambda\\, the ratio
+of the between- to the within-group variance along the axis, and
+normalized so that \\v^\top \Sigma v = 1\\.
 
 ------------------------------------------------------------------------
 
@@ -470,6 +476,8 @@ print(myPLNLDA)
 #> * Useful S3 methods
 #>     print(), coef(), sigma(), vcov(), fitted()
 #>     predict(), predict_cond(), standard_error()
+#> * Proportion of trace (first 5 of 11 axes)
+#>     LD1: 0.324, LD2: 0.263, LD3: 0.151, LD4: 0.125, LD5: 0.051 
 #> * Additional fields for LDA
 #>     $percent_var, $corr_map, $scores, $group_means
 #> * Additional S3 methods for LDA

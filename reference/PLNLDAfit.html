@@ -82,7 +82,7 @@ LDA visualization and <code><a href="https://rdrr.io/r/stats/predict.html" class
 
 
     <dt><code>percent_var</code></dt>
-<dd><p>the percent of variance explained by each axis</p></dd>
+<dd><p>the proportion of trace of each discriminant axis, as in <code><a href="https://rdrr.io/pkg/MASS/man/lda.html" class="external-link">MASS::lda()</a></code>: its share of the between-group variance, measured in units of the within-group variance. This is not a share of the total variance.</p></dd>
 
 
     <dt><code>corr_map</code></dt>
@@ -240,16 +240,15 @@ latent space, update corresponding fields</p><div class="section">
 
 <p></p><hr><a id="method-PLNLDAfit-setVisualization"></a><div class="section">
 <h3 id="plnldafit-setvisualization-"><code>PLNLDAfit$setVisualization()</code><a class="anchor" aria-label="anchor" href="#plnldafit-setvisualization-"></a></h3>
-<p>Compute LDA scores in the latent space and update corresponding fields.</p><div class="section">
+<p>Compute the discriminant axes and the latent positions used for the visualization.</p><div class="section">
 <h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNLDAfit</span><span class="op">$</span><span class="fu">setVisualization</span><span class="op">(</span>scale.unit <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNLDAfit</span><span class="op">$</span><span class="fu">setVisualization</span><span class="op">(</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>scale.unit</code></dt>
-<dd><p>Logical. Should LDA scores be rescaled to have unit variance</p></dd>
-
-
-</dl><p></p></div>
+<h4 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h4>
+<p>The axes are the solutions \(v\) of \(C v = \lambda \Sigma v\), where \(C\) is
+the between-group covariance of the group means and \(\Sigma\) the within-group covariance.
+They are ordered by \(\lambda\), the ratio of the between- to the within-group variance along the
+axis, and normalized so that \(v^\top \Sigma v = 1\).</p>
 </div>
 
 </div>
@@ -264,7 +263,7 @@ latent space, update corresponding fields</p><div class="section">
 <span>  plot <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>axes</code></dt>
 <dd><p>numeric, the axes to use for the plot when map = "individual" or "variable". Default it c(1,min(rank))</p></dd>
 
@@ -294,7 +293,7 @@ latent space, update corresponding fields</p><div class="section">
 <span>  plot <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>axes</code></dt>
 <dd><p>numeric, the axes to use for the plot when map = "individual" or "variable". Default it c(1,min(rank))</p></dd>
 
@@ -326,7 +325,7 @@ latent space, update corresponding fields</p><div class="section">
 <span>  plot <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>nb_axes</code></dt>
 <dd><p>scalar: the number of axes to be considered when map = "both". The default is min(3,rank).</p></dd>
 
@@ -358,7 +357,7 @@ latent space, update corresponding fields</p><div class="section">
 <span>  envir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sys.parent.html" class="external-link">parent.frame</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
+<h4 id="arguments-6">Arguments<a class="anchor" aria-label="anchor" href="#arguments-6"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>newdata</code></dt>
 <dd><p>A data frame in which to look for variables, offsets and counts  with which to predict.</p></dd>
 
@@ -398,7 +397,7 @@ latent space, update corresponding fields</p><div class="section">
 <h4 id="usage-9">Usage<a class="anchor" aria-label="anchor" href="#usage-9"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">PLNLDAfit</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-8">Arguments<a class="anchor" aria-label="anchor" href="#arguments-8"></a></h4>
+<h4 id="arguments-7">Arguments<a class="anchor" aria-label="anchor" href="#arguments-7"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 
@@ -434,6 +433,8 @@ latent space, update corresponding fields</p><div class="section">
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Useful S3 methods</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     print(), coef(), sigma(), vcov(), fitted()</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     predict(), predict_cond(), standard_error()</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Proportion of trace (first 5 of 11 axes)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     LD1: 0.324, LD2: 0.263, LD3: 0.151, LD4: 0.125, LD5: 0.051 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Additional fields for LDA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     $percent_var, $corr_map, $scores, $group_means</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Additional S3 methods for LDA</span>

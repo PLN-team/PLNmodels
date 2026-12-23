@@ -151,6 +151,8 @@ print(myPLNLDA)
 #> * Useful S3 methods
 #>     print(), coef(), sigma(), vcov(), fitted()
 #>     predict(), predict_cond(), standard_error()
+#> * Proportion of trace (first 5 of 11 axes)
+#>     LD1: 0.534, LD2: 0.198, LD3: 0.115, LD4: 0.079, LD5: 0.033 
 #> * Additional fields for LDA
 #>     $percent_var, $corr_map, $scores, $group_means
 #> * Additional S3 methods for LDA

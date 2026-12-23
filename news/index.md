@@ -328,6 +328,13 @@ Fits, criteria and selected numbers of clusters differ from version
 - [`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md)
   with covariates: the group means counted the covariate effects twice.
   The LDA scores counted the group effects twice.
+- [`PLNLDA()`](https://pln-team.github.io/PLNmodels/reference/PLNLDA.md):
+  the discriminant axes were not those of an LDA
+  ([\#231](https://github.com/pln-team/PLNmodels/issues/231)). The
+  scores and the plots change, not the predicted groups. As in
+  [`MASS::lda()`](https://rdrr.io/pkg/MASS/man/lda.html), `$percent_var`
+  is now the proportion of trace. `$setVisualization()` loses its
+  `scale.unit` argument.
 - [`predict()`](https://rdrr.io/r/stats/predict.html) of a `ZIPLNfit`
   with responses ignored the offsets. The new samples now get the zero
   inflation of the model, and more samples than in the training set can
