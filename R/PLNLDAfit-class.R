@@ -96,13 +96,23 @@ PLNLDAfit <- R6Class(
       self$setVisualization()
     },
 
-    #' @description Compute LDA scores in the latent space and update corresponding fields.
-    #' @param scale.unit Logical. Should LDA scores be rescaled to have unit variance
-    setVisualization = function(scale.unit = FALSE) {
-      Wm1C <- solve(private$Sigma) %*% private$C
-      private$svdLDA <- svd(scale(Wm1C,TRUE, scale.unit), nv = self$rank)
+    #' @description Compute the discriminant axes and the latent positions used for the visualization.
+    #' @details The axes are the solutions \eqn{v} of \eqn{C v = \lambda \Sigma v}, where \eqn{C} is
+    #' the between-group covariance of the group means and \eqn{\Sigma} the within-group covariance.
+    #' They are ordered by \eqn{\lambda}, the ratio of the between- to the within-group variance along the
+    #' axis, and normalized so that \eqn{v^\top \Sigma v = 1}{v' Sigma v = 1}.
+    setVisualization = function() {
+      ## Sigma^-1 C is not symmetric: with Sigma = R'R, solve for the symmetric R'^-1 C R^-1
+      R <- chol(as.matrix(private$Sigma))
+      A <- backsolve(R, t(backsolve(R, private$C, transpose = TRUE)), transpose = TRUE)
+      eig <- eigen((A + t(A)) / 2, symmetric = TRUE)
+      axes <- 1:self$rank
+      private$axesLDA <- list(
+        values  = pmax(eig$values[axes], 0),
+        vectors = backsolve(R, eig$vectors[, axes, drop = FALSE])
+      )
       P <- self$latent_pos + tcrossprod(model.matrix( ~ private$grouping + 0), private$Mu) ## P = M - X B + G Mu
-      private$P <- scale(P, TRUE, scale.unit)
+      private$P <- scale(P, TRUE, FALSE)
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -115,7 +125,7 @@ PLNLDAfit <- R6Class(
       colnames(.scores) <- paste("a",1:ncol(.scores),sep = "")
       .scores$labels <- private$grouping
       .scores$names <- rownames(private$M)
-      axes_label <- paste(paste("axis",axes), paste0("(", round(100*self$percent_var,3)[axes], "%)"))
+      axes_label <- paste0("LD", axes)
 
       p <- get_ggplot_ind_map(.scores, axes_label, main)
       if (plot) print(p)
@@ -132,7 +142,7 @@ PLNLDAfit <- R6Class(
       colnames(correlations) <- paste0("axe", 1:length(axes))
       correlations$labels <- cols
       correlations$names  <- rownames(correlations)
-      axes_label <- paste(paste("axis",axes), paste0("(", round(100*self$percent_var,3)[axes], "%)"))
+      axes_label <- paste0("LD", axes)
 
       p <- get_ggplot_corr_square(correlations, axes_label, main)
 
@@ -165,9 +175,9 @@ PLNLDAfit <- R6Class(
         ## plot that appear on the diagonal
         crit <- setNames(c(self$loglik, self$BIC, self$ICL), c("loglik", "BIC", "ICL"))
         criteria.text <- paste("Model Selection\n\n", paste(names(crit), round(crit, 2), sep=" = ", collapse="\n"))
-        percentV.text <- paste("Axes contribution\n\n", paste(paste("axis",axes), paste0(": ", round(100*self$percent_var[axes],3), "%"), collapse="\n"))
+        trace.text <- paste("Proportion of trace\n\n", paste0("LD", axes, ": ", sprintf("%.3f", self$percent_var[axes]), collapse = "\n"))
 
-        diag.grobs <- list(textGrob(percentV.text),
+        diag.grobs <- list(textGrob(trace.text),
                            g_legend(self$plot_individual_map(plot=FALSE) + ggplot2::guides(colour = ggplot2::guide_legend(nrow = 4, title="classification"))),
                            textGrob(criteria.text))
         p <- arrange_factor_maps(ind.plot, cor.plot, diag.grobs, nb_axes)
@@ -257,8 +267,8 @@ PLNLDAfit <- R6Class(
         ## Center positions using the same origin as for the learning set
         centers <- attr(private$P, 'scaled:center')
         centered_positions <- sweep(average_positions, 2, centers)
-        ## transformation through svd to project in the same space as learning samples
-        scores <- centered_positions %*% t(t(private$svdLDA$u[, 1:self$rank]) * private$svdLDA$d[1:self$rank])
+        ## projection on the same axes as the learning samples
+        scores <- centered_positions %*% private$axesLDA$vectors
         rownames(scores) <- rownames(newdata)
         return(scores)
       }
@@ -276,6 +286,11 @@ PLNLDAfit <- R6Class(
     #' @description User friendly print method
     show = function() {
       super$show(paste0("Linear Discriminant Analysis for Poisson Lognormal distribution\n"))
+      if (self$rank > 1) {
+        axes <- 1:min(5, self$rank)
+        cat("* Proportion of trace", if (self$rank > 5) paste0(" (first 5 of ", self$rank, " axes)"), "\n", sep = "")
+        cat("   ", paste0("LD", axes, ": ", sprintf("%.3f", self$percent_var[axes]), collapse = ", "), "\n")
+      }
       cat("* Additional fields for LDA\n")
       cat("    $percent_var, $corr_map, $scores, $group_means\n")
       cat("* Additional S3 methods for LDA\n")
@@ -294,7 +309,7 @@ PLNLDAfit <- R6Class(
     P        = NULL,
     Mu       = NULL,
     grouping = NULL,
-    svdLDA   = NULL
+    axesLDA  = NULL
   ),
 
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -313,10 +328,10 @@ PLNLDAfit <- R6Class(
       par$Mu <- private$Mu
       par
     },
-    #' @field percent_var the percent of variance explained by each axis
+    #' @field percent_var the proportion of trace of each discriminant axis, as in `MASS::lda()`: its share of the between-group variance, measured in units of the within-group variance. This is not a share of the total variance.
     percent_var = function() {
-      eigen.val <- private$svdLDA$d[1:self$rank]^2
-      setNames(round(eigen.val/sum(eigen.val)*self$R_squared,4), paste0("LD", 1:self$rank))
+      eigen.val <- private$axesLDA$values
+      setNames(round(eigen.val/sum(eigen.val),4), paste0("LD", 1:self$rank))
     },
     #' @field corr_map a matrix of correlations to plot the correlation circles
     corr_map = function() {
@@ -327,7 +342,7 @@ PLNLDAfit <- R6Class(
     },
     #' @field scores a matrix of scores to plot the individual factor maps
     scores     = function() {
-      scores <- private$P %*% t(t(private$svdLDA$u[, 1:self$rank]) * private$svdLDA$d[1:self$rank])
+      scores <- private$P %*% private$axesLDA$vectors
       rownames(scores) <- rownames(private$M)
       colnames(scores) <- paste0("LD", 1:self$rank)
       scores
