@@ -200,6 +200,12 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * `predict()` and `predict_cond()` failed with responses when the formula had an offset.
 * `PLNLDA()` with covariates: the group means counted the covariate effects twice. The LDA
   scores counted the group effects twice.
+* `PLNLDA()`: the discriminant axes were not those of an LDA (#231). They are now the solutions
+  of `C v = lambda Sigma v`, ordered by `lambda` and with a unit variance within the groups, as in
+  `MASS::lda()`. The scores, `$corr_map`, the plots and `predict(type = "scores")` change, not
+  the predicted groups nor their probabilities. `$percent_var` is the share of the
+  between-group variance carried by each axis and sums to 1: it is no longer multiplied by
+  the R squared. `$setVisualization()` loses its `scale.unit` argument.
 * `predict()` of a `ZIPLNfit` with responses ignored the offsets. The new samples now get
   the zero inflation of the model, and more samples than in the training set can be
   predicted without responses.

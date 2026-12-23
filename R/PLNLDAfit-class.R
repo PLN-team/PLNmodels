@@ -96,13 +96,23 @@ PLNLDAfit <- R6Class(
       self$setVisualization()
     },
 
-    #' @description Compute LDA scores in the latent space and update corresponding fields.
-    #' @param scale.unit Logical. Should LDA scores be rescaled to have unit variance
-    setVisualization = function(scale.unit = FALSE) {
-      Wm1C <- solve(private$Sigma) %*% private$C
-      private$svdLDA <- svd(scale(Wm1C,TRUE, scale.unit), nv = self$rank)
+    #' @description Compute the discriminant axes and the latent positions used for the visualization.
+    #' @details The axes are the solutions \eqn{v} of \eqn{C v = \lambda \Sigma v}, where \eqn{C} is
+    #' the between-group covariance of the group means and \eqn{\Sigma} the within-group covariance.
+    #' They are ordered by \eqn{\lambda}, the ratio of the between- to the within-group variance along the
+    #' axis, and normalized so that \eqn{v^\top \Sigma v = 1}{v' Sigma v = 1}.
+    setVisualization = function() {
+      ## Sigma^-1 C is not symmetric: with Sigma = R'R, solve for the symmetric R'^-1 C R^-1
+      R <- chol(as.matrix(private$Sigma))
+      A <- backsolve(R, t(backsolve(R, private$C, transpose = TRUE)), transpose = TRUE)
+      eig <- eigen((A + t(A)) / 2, symmetric = TRUE)
+      axes <- 1:self$rank
+      private$axesLDA <- list(
+        values  = pmax(eig$values[axes], 0),
+        vectors = backsolve(R, eig$vectors[, axes, drop = FALSE])
+      )
       P <- self$latent_pos + tcrossprod(model.matrix( ~ private$grouping + 0), private$Mu) ## P = M - X B + G Mu
-      private$P <- scale(P, TRUE, scale.unit)
+      private$P <- scale(P, TRUE, FALSE)
     },
 
     ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -257,8 +267,8 @@ PLNLDAfit <- R6Class(
         ## Center positions using the same origin as for the learning set
         centers <- attr(private$P, 'scaled:center')
         centered_positions <- sweep(average_positions, 2, centers)
-        ## transformation through svd to project in the same space as learning samples
-        scores <- centered_positions %*% t(t(private$svdLDA$u[, 1:self$rank]) * private$svdLDA$d[1:self$rank])
+        ## projection on the same axes as the learning samples
+        scores <- centered_positions %*% private$axesLDA$vectors
         rownames(scores) <- rownames(newdata)
         return(scores)
       }
@@ -294,7 +304,7 @@ PLNLDAfit <- R6Class(
     P        = NULL,
     Mu       = NULL,
     grouping = NULL,
-    svdLDA   = NULL
+    axesLDA  = NULL
   ),
 
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -313,10 +323,10 @@ PLNLDAfit <- R6Class(
       par$Mu <- private$Mu
       par
     },
-    #' @field percent_var the percent of variance explained by each axis
+    #' @field percent_var the share of the between-group variance carried by each discriminant axis (in units of the within-group variance)
     percent_var = function() {
-      eigen.val <- private$svdLDA$d[1:self$rank]^2
-      setNames(round(eigen.val/sum(eigen.val)*self$R_squared,4), paste0("LD", 1:self$rank))
+      eigen.val <- private$axesLDA$values
+      setNames(round(eigen.val/sum(eigen.val),4), paste0("LD", 1:self$rank))
     },
     #' @field corr_map a matrix of correlations to plot the correlation circles
     corr_map = function() {
@@ -327,7 +337,7 @@ PLNLDAfit <- R6Class(
     },
     #' @field scores a matrix of scores to plot the individual factor maps
     scores     = function() {
-      scores <- private$P %*% t(t(private$svdLDA$u[, 1:self$rank]) * private$svdLDA$d[1:self$rank])
+      scores <- private$P %*% private$axesLDA$vectors
       rownames(scores) <- rownames(private$M)
       colnames(scores) <- paste0("LD", 1:self$rank)
       scores

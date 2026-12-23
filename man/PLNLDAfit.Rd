@@ -34,7 +34,7 @@ The function \code{\link{PLNLDA}}.
 
     \item{\code{model_par}}{a list with the matrices associated with the estimated parameters of the PLN model: B (covariates), Sigma (latent covariance), C (latent loadings), P (latent position) and Mu (group means)}
 
-    \item{\code{percent_var}}{the percent of variance explained by each axis}
+    \item{\code{percent_var}}{the share of the between-group variance carried by each discriminant axis (in units of the within-group variance)}
 
     \item{\code{corr_map}}{a matrix of correlations to plot the correlation circles}
 
@@ -164,18 +164,17 @@ latent space, update corresponding fields
 \if{html}{\out{<a id="method-PLNLDAfit-setVisualization"></a>}}
 \if{latex}{\out{\hypertarget{method-PLNLDAfit-setVisualization}{}}}
 \subsection{\code{PLNLDAfit$setVisualization()}}{
-  Compute LDA scores in the latent space and update corresponding fields.
+  Compute the discriminant axes and the latent positions used for the visualization.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
-    \preformatted{PLNLDAfit$setVisualization(scale.unit = FALSE)}
+    \preformatted{PLNLDAfit$setVisualization()}
     \if{html}{\out{</div>}}
   }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{scale.unit}}{Logical. Should LDA scores be rescaled to have unit variance}
-    }
-    \if{html}{\out{</div>}}
+  \subsection{Details}{
+    The axes are the solutions \eqn{v} of \eqn{C v = \lambda \Sigma v}, where \eqn{C} is
+the between-group covariance of the group means and \eqn{\Sigma} the within-group covariance.
+They are ordered by \eqn{\lambda}, the ratio of the between- to the within-group variance along the
+axis, and normalized so that \eqn{v^\top \Sigma v = 1}{v' Sigma v = 1}.
   }
 }
 
