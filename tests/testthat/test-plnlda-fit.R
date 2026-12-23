@@ -79,7 +79,9 @@ capture_output(print(as.data.frame(round(model$criteria, digits = 3), row.names 
 * Useful S3 methods
     print(), coef(), sigma(), vcov(), fitted()
     predict(), predict_cond(), standard_error()
-* Additional fields for LDA
+* Proportion of trace (first 5 of 11 axes)",
+paste0("    ", paste0("LD", 1:5, ": ", sprintf("%.3f", model$percent_var[1:5]), collapse = ", "), " "),
+"* Additional fields for LDA
     $percent_var, $corr_map, $scores, $group_means
 * Additional S3 methods for LDA
     plot.PLNLDAfit(), predict.PLNLDAfit()",
@@ -96,6 +98,18 @@ test_that("plot_LDA works for binary groups:", {
 
   ## One axis only
   expect_true(inherits(model$plot_LDA(plot = FALSE), "grob"))
+})
+
+test_that("PLNLDA plots: the axes are labelled LD1, LD2, without a percentage of variance", {
+  ind <- model$plot_individual_map(axes = 2:3, plot = FALSE)
+  cor <- model$plot_correlation_map(plot = FALSE)
+  expect_equal(c(ind$labels$x, ind$labels$y), c("LD2", "LD3"))
+  expect_equal(c(cor$labels$x, cor$labels$y), c("LD1", "LD2"))
+  ## the summary grid gives the proportions of trace
+  text <- unlist(lapply(model$plot_LDA(plot = FALSE)$grobs, function(g) g$label))
+  trace <- paste0("LD", 1:3, ": ", sprintf("%.3f", model$percent_var[1:3]), collapse = "\n")
+  expect_match(text, paste("Proportion of trace\n\n", trace), fixed = TRUE, all = FALSE)
+  expect_false(any(grepl("%", text, fixed = TRUE)))
 })
 
 test_that("plot_LDA works for 4 or more axes:", {

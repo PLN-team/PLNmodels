@@ -125,7 +125,7 @@ PLNLDAfit <- R6Class(
       colnames(.scores) <- paste("a",1:ncol(.scores),sep = "")
       .scores$labels <- private$grouping
       .scores$names <- rownames(private$M)
-      axes_label <- paste(paste("axis",axes), paste0("(", round(100*self$percent_var,3)[axes], "%)"))
+      axes_label <- paste0("LD", axes)
 
       p <- get_ggplot_ind_map(.scores, axes_label, main)
       if (plot) print(p)
@@ -142,7 +142,7 @@ PLNLDAfit <- R6Class(
       colnames(correlations) <- paste0("axe", 1:length(axes))
       correlations$labels <- cols
       correlations$names  <- rownames(correlations)
-      axes_label <- paste(paste("axis",axes), paste0("(", round(100*self$percent_var,3)[axes], "%)"))
+      axes_label <- paste0("LD", axes)
 
       p <- get_ggplot_corr_square(correlations, axes_label, main)
 
@@ -175,9 +175,9 @@ PLNLDAfit <- R6Class(
         ## plot that appear on the diagonal
         crit <- setNames(c(self$loglik, self$BIC, self$ICL), c("loglik", "BIC", "ICL"))
         criteria.text <- paste("Model Selection\n\n", paste(names(crit), round(crit, 2), sep=" = ", collapse="\n"))
-        percentV.text <- paste("Axes contribution\n\n", paste(paste("axis",axes), paste0(": ", round(100*self$percent_var[axes],3), "%"), collapse="\n"))
+        trace.text <- paste("Proportion of trace\n\n", paste0("LD", axes, ": ", sprintf("%.3f", self$percent_var[axes]), collapse = "\n"))
 
-        diag.grobs <- list(textGrob(percentV.text),
+        diag.grobs <- list(textGrob(trace.text),
                            g_legend(self$plot_individual_map(plot=FALSE) + ggplot2::guides(colour = ggplot2::guide_legend(nrow = 4, title="classification"))),
                            textGrob(criteria.text))
         p <- arrange_factor_maps(ind.plot, cor.plot, diag.grobs, nb_axes)
@@ -286,6 +286,11 @@ PLNLDAfit <- R6Class(
     #' @description User friendly print method
     show = function() {
       super$show(paste0("Linear Discriminant Analysis for Poisson Lognormal distribution\n"))
+      if (self$rank > 1) {
+        axes <- 1:min(5, self$rank)
+        cat("* Proportion of trace", if (self$rank > 5) paste0(" (first 5 of ", self$rank, " axes)"), "\n", sep = "")
+        cat("   ", paste0("LD", axes, ": ", sprintf("%.3f", self$percent_var[axes]), collapse = ", "), "\n")
+      }
       cat("* Additional fields for LDA\n")
       cat("    $percent_var, $corr_map, $scores, $group_means\n")
       cat("* Additional S3 methods for LDA\n")
@@ -323,7 +328,7 @@ PLNLDAfit <- R6Class(
       par$Mu <- private$Mu
       par
     },
-    #' @field percent_var the share of the between-group variance carried by each discriminant axis (in units of the within-group variance)
+    #' @field percent_var the proportion of trace of each discriminant axis, as in `MASS::lda()`: its share of the between-group variance, measured in units of the within-group variance. This is not a share of the total variance.
     percent_var = function() {
       eigen.val <- private$axesLDA$values
       setNames(round(eigen.val/sum(eigen.val),4), paste0("LD", 1:self$rank))

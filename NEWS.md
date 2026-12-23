@@ -203,9 +203,11 @@ Fits, criteria and selected numbers of clusters differ from version 1.3.2.
 * `PLNLDA()`: the discriminant axes were not those of an LDA (#231). They are now the solutions
   of `C v = lambda Sigma v`, ordered by `lambda` and with a unit variance within the groups, as in
   `MASS::lda()`. The scores, `$corr_map`, the plots and `predict(type = "scores")` change, not
-  the predicted groups nor their probabilities. `$percent_var` is the share of the
-  between-group variance carried by each axis and sums to 1: it is no longer multiplied by
-  the R squared. `$setVisualization()` loses its `scale.unit` argument.
+  the predicted groups nor their probabilities. `$percent_var` is the proportion of
+  trace of each axis (its share of the between-group variance) and sums to 1: it is no longer
+  multiplied by the R squared. `print()` and the summary grid of `plot()` show it under this
+  name, and the axes of the maps are labelled `LD1`, `LD2`, without a percentage of variance.
+  `$setVisualization()` loses its `scale.unit` argument.
 * `predict()` of a `ZIPLNfit` with responses ignored the offsets. The new samples now get
   the zero inflation of the model, and more samples than in the training set can be
   predicted without responses.

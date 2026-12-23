@@ -34,7 +34,7 @@ The function \code{\link{PLNLDA}}.
 
     \item{\code{model_par}}{a list with the matrices associated with the estimated parameters of the PLN model: B (covariates), Sigma (latent covariance), C (latent loadings), P (latent position) and Mu (group means)}
 
-    \item{\code{percent_var}}{the share of the between-group variance carried by each discriminant axis (in units of the within-group variance)}
+    \item{\code{percent_var}}{the proportion of trace of each discriminant axis, as in \code{MASS::lda()}: its share of the between-group variance, measured in units of the within-group variance. This is not a share of the total variance.}
 
     \item{\code{corr_map}}{a matrix of correlations to plot the correlation circles}
 
